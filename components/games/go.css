@@ -39,7 +39,7 @@
   }
   .go .go-setup {
     display: grid;
-    grid-template-columns: minmax(76px, 1fr) repeat(2, minmax(0, 1.25fr));
+    grid-template-columns: minmax(96px, 1fr) repeat(2, minmax(0, 1.25fr));
     gap: 6px;
   }
   .go .go-setup select:nth-child(2) {
