@@ -1,3 +1,11 @@
+#workbench .demo-network {
+  --b-action: #f3bb8e;
+  --b-wire: #859e97;
+}
+html[data-theme='tech'] #workbench .demo-network {
+  --b-action: var(--accent);
+  --b-wire: var(--ink-soft);
+}
 #workbench .demo-screen-label {
   display: flex;
   justify-content: space-between;
@@ -24,7 +32,7 @@
   right: 12%;
   top: 42px;
   height: 1px;
-  background: #b0bea665;
+  background: var(--b-wire);
   z-index: -1;
 }
 #workbench .demo-node {
@@ -133,8 +141,8 @@
   width: 52px;
 }
 #workbench .demo-plan-button {
-  background: #c7d2bb;
-  color: #263022;
+  background: var(--b-action);
+  color: var(--b-screen);
   border-radius: 3px;
   padding: 7px 13px;
   min-height: 34px;
@@ -162,7 +170,9 @@
 }
 #workbench .demo-config pre {
   min-height: 124px;
-  max-height: 124px;
+  max-height: 210px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   overflow: auto;
   margin: 0;
   padding: 11px;
@@ -179,13 +189,10 @@
   margin-top: 13px;
 }
 #workbench .demo-primary {
-  background: linear-gradient(#eb9466, #d97744);
-  box-shadow:
-    inset 0 1px #ffd3b277,
-    0 2px 2px #131a1533;
+  background: var(--b-action);
   padding: 9px 12px;
   border-radius: 4px;
-  color: #202b22;
+  color: var(--b-screen);
   font-weight: 550;
   font-size: 13px;
   display: flex;
