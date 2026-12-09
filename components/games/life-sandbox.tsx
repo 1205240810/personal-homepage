@@ -55,16 +55,16 @@ import {
   type PatternId,
 } from '@/lib/games/life';
 import { THEME_EVENT } from '@/lib/theme';
+import { resizedView, type View } from './canvas-view';
 import './life.css';
 
 export const SANDBOX_SIZE = { width: 160, height: 120 } as const;
-const MIN_CELL = 2;
+const MIN_CELL = 1;
 const MAX_CELL = 48;
 const SPEEDS = [1, 2, 4, 8, 12, 20, 30, 60] as const;
 
 type Tool = 'draw' | 'erase' | 'pan' | 'stamp';
 type Mode = 'sandbox' | 'challenge';
-type View = { cell: number; x: number; y: number };
 type Sim = {
   board: Board;
   spare: Uint8Array;
@@ -154,13 +154,16 @@ function makeSim(mode: Mode): Sim {
   };
 }
 
-function resizeCanvas(canvas: HTMLCanvasElement, s: Sim) {
+function resizeCanvas(canvas: HTMLCanvasElement, s: Sim, previous: View) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
+  const next = fittedView(s, canvas);
+  s.view = resizedView(s.view, previous, next, s.board.width, s.board.height);
   s.dirty = true;
+  return next;
 }
-function fitView(s: Sim, c: HTMLCanvasElement) {
+function fittedView(s: Sim, c: HTMLCanvasElement): View {
   const w = c.clientWidth,
     h = c.clientHeight;
   const raw = Math.min(w / s.board.width, h / s.board.height) || 8;
@@ -168,11 +171,14 @@ function fitView(s: Sim, c: HTMLCanvasElement) {
     MIN_CELL,
     Math.min(MAX_CELL, Math.floor(raw * 10) / 10),
   );
-  s.view = {
+  return {
     cell,
     x: (w - s.board.width * cell) / 2,
     y: (h - s.board.height * cell) / 2,
   };
+}
+function fitView(s: Sim, c: HTMLCanvasElement) {
+  s.view = fittedView(s, c);
   s.dirty = true;
 }
 
@@ -332,9 +338,12 @@ export function LifeSandbox() {
     const ctx = canvas.getContext('2d');
     let colors = readColors(canvas);
     const s = simRef.current ?? (simRef.current = makeSim(mode));
-    const resize = () => resizeCanvas(canvas, s);
-    resize();
     fitView(s, canvas);
+    let fit = fittedView(s, canvas);
+    const resize = () => {
+      fit = resizeCanvas(canvas, s, fit);
+    };
+    resize();
     const ro =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     ro?.observe(canvas);
@@ -365,22 +374,22 @@ export function LifeSandbox() {
       const y0 = Math.max(0, Math.floor(-oy / cell));
       const x1 = Math.min(W, Math.ceil((canvas.clientWidth - ox) / cell));
       const y1 = Math.min(H, Math.ceil((canvas.clientHeight - oy) / cell));
-      if (cell >= 6) {
-        ctx.strokeStyle = colors.grid;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let x = x0; x <= x1; x++) {
-          const px = Math.round(ox + x * cell) + 0.5;
-          ctx.moveTo(px, oy + y0 * cell);
-          ctx.lineTo(px, oy + y1 * cell);
-        }
-        for (let y = y0; y <= y1; y++) {
-          const py = Math.round(oy + y * cell) + 0.5;
-          ctx.moveTo(ox + x0 * cell, py);
-          ctx.lineTo(ox + x1 * cell, py);
-        }
-        ctx.stroke();
+      // At full-board scale mark larger blocks instead of a dense pixel grid.
+      const stride = cell >= 6 ? 1 : cell >= 3 ? 5 : 10;
+      ctx.strokeStyle = colors.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = Math.ceil(x0 / stride) * stride; x <= x1; x += stride) {
+        const px = Math.round(ox + x * cell) + 0.5;
+        ctx.moveTo(px, oy + y0 * cell);
+        ctx.lineTo(px, oy + y1 * cell);
       }
+      for (let y = Math.ceil(y0 / stride) * stride; y <= y1; y += stride) {
+        const py = Math.round(oy + y * cell) + 0.5;
+        ctx.moveTo(ox + x0 * cell, py);
+        ctx.lineTo(ox + x1 * cell, py);
+      }
+      ctx.stroke();
       const ch = challengeRef.current;
       if (ch) {
         const z = challengeZone(ch);
@@ -533,6 +542,27 @@ export function LifeSandbox() {
     resetCounts();
     setAnnounce('已清空');
   }
+  function tryGlider() {
+    const s = sim();
+    const c = canvasRef.current;
+    if (!c || mode !== 'sandbox' || population(s.board)) return;
+    const { width, height, cells } = s.board;
+    const x = Math.floor(width / 2) - 1;
+    const y = Math.floor(height / 2) - 1;
+    for (const [dx, dy] of patternCells(getPattern('glider').rows))
+      cells[(y + dy) * width + x + dx] = 1;
+    const cell = Math.max(8, Math.min(22, Math.floor(c.clientWidth / 18)));
+    s.view = {
+      cell,
+      x: (c.clientWidth - width * cell) / 2,
+      y: (c.clientHeight - height * cell) / 2,
+    };
+    s.seed = null;
+    s.dirty = true;
+    setCursor([x, y]);
+    resetCounts();
+    setAnnounce('已放入滑翔机，播放或单步观察它移动');
+  }
   function randomFill() {
     const s = sim();
     setRunning(false);
@@ -576,6 +606,7 @@ export function LifeSandbox() {
     if (id === 'daily') setToday(todayParts());
     if (id) setChallengeId(id);
     if (next !== mode) {
+      setCursor([0, 0]);
       simRef.current = makeSim(next);
       setMode(next);
       setCounts({ generation: 0, population: 0 });
@@ -1036,6 +1067,18 @@ export function LifeSandbox() {
         </span>
       </div>
 
+      {mode === 'sandbox' && (
+        <div className="life-start">
+          <span>画出细胞后点播放。也可以从每四代斜移一格的滑翔机开始。</span>
+          <button
+            type="button"
+            disabled={!!counts.population || running || !!counts.generation}
+            onClick={tryGlider}
+          >
+            放入滑翔机
+          </button>
+        </div>
+      )}
       <div className="life-board">
         <canvas
           ref={canvasRef}

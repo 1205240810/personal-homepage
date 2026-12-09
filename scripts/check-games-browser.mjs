@@ -128,6 +128,16 @@ async function exercise(
         'market refill',
       );
     } else if (id === 'brocade') {
+      check(
+        await at(p, '.bc-table').evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth + 1 &&
+            [...el.querySelectorAll('.bc-card')].every(
+              (card) => card.scrollHeight <= card.clientHeight + 1,
+            ),
+        ),
+        'loom clips playable columns',
+      );
       await hit(p, '.bc-deck:enabled');
       await tap(p, /暗订一张/);
       await at(p, '.bc-reserved:not(.is-opp) .bc-pick').waitFor();
@@ -181,12 +191,24 @@ async function exercise(
         const counter = p.getByTestId(
           id === 'life' ? 'life-generation' : 'langton-steps',
         );
+        if (id === 'life') {
+          await tap(p, /放入滑翔机/);
+          check(
+            (await p.getByTestId('life-population').innerText()) === '5',
+            'glider',
+          );
+        }
         const before = Number(await counter.innerText());
         await tap(p, /单步/);
         await wait(
           async () => Number(await counter.innerText()) === before + 1,
           'single step',
         );
+        if (id === 'life')
+          check(
+            (await p.getByTestId('life-population').innerText()) === '5',
+            'glider evolution',
+          );
         break;
       }
       case 'sand': {
@@ -349,6 +371,19 @@ async function exercise(
         if (!(await at(p, '.poker-finish').isVisible())) {
           await tap(p, /^弃牌/);
           await at(p, '.poker-seat.is-hero.is-folded').waitFor();
+          if (width <= 700)
+            check(
+              await p.evaluate(() => {
+                const box = (s) =>
+                  document.querySelector(s).getBoundingClientRect();
+                const seat = box('.poker-seat-0');
+                return (
+                  box('.poker-center').bottom <= seat.top + 1 &&
+                  seat.bottom <= box('.poker-action-ribbon').top + 1
+                );
+              }),
+              'poker hand overlaps the board or status',
+            );
         }
         break;
       case 'chess':
