@@ -1,9 +1,9 @@
 export const ARRIVAL_ART = [
   {
-    id: 'alpine',
-    title: '雪山检修站',
-    src: '/art/alpine-hangar.webp',
-    alt: '雪峰与朱红落日下，一位穿红外套的检修员站在栈桥上，仰望松绿色机甲的琥珀色独眼。',
+    id: 'forest',
+    title: '林间沉睡',
+    src: '/art/forest-giant.webp',
+    alt: '林光穿过薄雾，溪边的白色机甲覆满青苔。一位穿黄外套的旅人站在倒木上，仰望它低垂的头。',
     desktop: '50% 50%',
     mobile: '50% 50%',
   },

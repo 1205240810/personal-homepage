@@ -63,7 +63,7 @@ function Cover() {
           fetchPriority="high"
           srcSet={
             index === 0
-              ? '/art/alpine-hangar-small.webp 840w, /art/alpine-hangar.webp 1536w'
+              ? '/art/forest-giant-small.webp 840w, /art/forest-giant.webp 1536w'
               : undefined
           }
           sizes={
