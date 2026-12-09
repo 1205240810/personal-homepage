@@ -165,15 +165,36 @@
   z-index: 5;
 }
 /* The standalone tables keep their dark felt in the light site theme. */
-html:not([data-theme='tech']) .game-rules-bar .game-rules-trigger {
+html:not([data-theme='tech'])
+  :is(
+    .poker-immersive,
+    .blackjack-room-shell,
+    .standalone-room-stud,
+    .standalone-room-yahtzee
+  )
+  .game-rules-trigger {
   color: #ecebe1;
   border-color: #e2e6d74d;
   background: #ffffff09;
 }
-html:not([data-theme='tech']) .game-rules-bar .game-rules-trigger:hover {
+html:not([data-theme='tech'])
+  :is(
+    .poker-immersive,
+    .blackjack-room-shell,
+    .standalone-room-stud,
+    .standalone-room-yahtzee
+  )
+  .game-rules-trigger:hover {
   border-color: #e2e6d7aa;
 }
-html:not([data-theme='tech']) .game-rules-bar .game-rules-mark {
+html:not([data-theme='tech'])
+  :is(
+    .poker-immersive,
+    .blackjack-room-shell,
+    .standalone-room-stud,
+    .standalone-room-yahtzee
+  )
+  .game-rules-mark {
   background: #dfce9c;
   color: #172620;
 }
