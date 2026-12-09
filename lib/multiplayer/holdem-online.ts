@@ -255,7 +255,12 @@ export const holdemOnline: GameModule<OnlineHoldemState, HoldemOptions> = {
     // Bind the choice to the cards the player saw. Another ready vote or
     // reconnect does not change the decision, but dealing or acting does.
     if (a.positionRevision !== st.positionRevision)
-      return { error: '牌局已更新，请核对后重新操作' };
+      return {
+        error:
+          a.positionRevision === undefined
+            ? '联机版本已更新，请刷新页面后继续对局'
+            : '牌局已更新，请核对后重新操作',
+      };
     if (a.type === 'next') {
       if (!st.game?.result) return { error: '这一手还没结束' };
       const ready: [boolean, boolean] = [...st.ready];

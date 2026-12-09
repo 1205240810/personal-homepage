@@ -339,6 +339,9 @@ void describe('go-online over the relay', () => {
     b.join(a.snapshot.code!);
     await until(() => a.snapshot.view?.started && b.snapshot.view?.started);
     assert.equal(b.snapshot.view?.you, WHITE);
+    a.act({ type: 'move', p: 40 });
+    await until(() => a.snapshot.error?.includes('请刷新页面'));
+    assert.equal(a.snapshot.view?.moves.length, 0);
     send(a, { type: 'move', p: 40 });
     await until(() => b.snapshot.view?.board[40] === BLACK);
     send(b, { type: 'move', p: 20 });

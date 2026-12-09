@@ -371,6 +371,9 @@ void describe('blackjack duel over the relay', () => {
         );
         const first = va.banker === 0 ? b : a;
         const second = va.banker === 0 ? a : b;
+        first.act({ type: 'stand' });
+        await until(() => first.snapshot.error?.includes('请刷新页面'));
+        assert.equal(first.snapshot.view?.phase, 'player');
         first.act({
           positionRevision: first.snapshot.view!.positionRevision,
           type: 'stand',

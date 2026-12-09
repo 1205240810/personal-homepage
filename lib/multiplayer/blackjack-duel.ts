@@ -246,7 +246,12 @@ export const blackjackDuel: GameModule<DuelState, DuelOptions> = {
     // Bind the choice to the cards the player saw. Another ready vote or
     // reconnect does not change the decision, but dealing or acting does.
     if (a.positionRevision !== st0.positionRevision)
-      return { error: '牌局已更新，请核对后重新操作' };
+      return {
+        error:
+          a.positionRevision === undefined
+            ? '联机版本已更新，请刷新页面后继续对局'
+            : '牌局已更新，请核对后重新操作',
+      };
     if (a.type === 'next' || a.type === 'rematch') {
       if (a.type === 'next' && st0.phase !== 'done')
         return { error: '这一局还没结束' };

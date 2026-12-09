@@ -167,7 +167,12 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
       a.type !== 'undo-answer' &&
       a.positionRevision !== s.positionRevision
     )
-      return { error: '棋局已更新，请核对后重新操作' };
+      return {
+        error:
+          a.positionRevision === undefined
+            ? '联机版本已更新，请刷新页面后继续对局'
+            : '棋局已更新，请核对后重新操作',
+      };
     const positionRevision = s.positionRevision + 1;
     switch (a.type) {
       case 'move':

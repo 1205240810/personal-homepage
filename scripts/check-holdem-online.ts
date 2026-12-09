@@ -341,6 +341,9 @@ void describe('holdem online over the relay', () => {
         original.seats.find((s) => s.kind === 'ai')!.style,
         'tricky',
       );
+      a.act({ type: 'fold' });
+      await until(() => a.snapshot.error?.includes('请刷新页面'));
+      assert.equal(a.snapshot.view?.positionRevision, original.positionRevision);
       b.act({
         positionRevision: b.snapshot.view!.positionRevision,
         type: 'raise',
