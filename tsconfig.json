@@ -27,5 +27,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "examples", "standalone"]
+  "exclude": ["node_modules", "examples", "standalone", "content/backups", "output", "work", "dist"]
 }

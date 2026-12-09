@@ -21,10 +21,10 @@
   --radius-lg: 8px;
 }
 :root {
-  --background: #f7f8f0;
-  --foreground: #314a39;
+  --background: var(--paper);
+  --foreground: var(--ink);
   --popover: #fffdf5;
-  --primary: #4f7049;
+  --primary: var(--accent);
   --muted: #e8eddf;
   --muted-foreground: #64715e;
   --border: #4f654326;
@@ -57,8 +57,8 @@ a:focus-visible {
   outline-offset: 5px;
 }
 ::selection {
-  background: #4f704920;
-  color: #314a39;
+  background: color-mix(in srgb, var(--accent) 24%, var(--paper));
+  color: var(--ink);
 }
 .world-shell {
   height: 100dvh;
@@ -262,7 +262,8 @@ kbd {
 .directory-sheet {
   width: min(570px, 100%) !important;
   max-width: 570px !important;
-  background: #fffdf5f5 !important;
+  background: var(--surface) !important;
+  color: var(--ink);
   backdrop-filter: blur(24px);
   border-left: 1px solid #4f654333 !important;
   padding: 36px 40px;
@@ -573,7 +574,8 @@ kbd {
   width: min(880px, 100%) !important;
   max-width: 880px !important;
   padding: 28px 50px !important;
-  background: #fffdf5fa !important;
+  background: var(--surface) !important;
+  color: var(--ink);
 }
 .reader-sheet .panel-heading {
   position: sticky;
@@ -1036,8 +1038,8 @@ kbd {
 .draft-notice {
   border-left: 2px solid #4f654333;
   padding: 10px 16px;
-  background: #4f704920;
-  color: #314a39;
+  background: color-mix(in srgb, var(--accent) 24%, var(--paper));
+  color: var(--ink);
   font-size: 12px;
   line-height: 1.8;
 }
@@ -2018,7 +2020,8 @@ kbd {
 .game-sheet {
   width: min(670px, 100%) !important;
   max-width: 670px !important;
-  background: #fffdf5fc !important;
+  background: var(--surface) !important;
+  color: var(--ink);
 }
 .game-description p {
   font-size: 16px;
@@ -2555,7 +2558,8 @@ kbd {
 }
 .reader-sheet,
 .game-sheet {
-  background: #fffdf5 !important;
+  background: var(--surface) !important;
+  color: var(--ink);
 }
 .reader-sheet .panel-heading {
   background: #fffdf5;
@@ -2767,7 +2771,8 @@ kbd {
 .world-help {
   font-size: 14px;
   line-height: 2;
-  background: #fffdf5 !important;
+  background: var(--surface) !important;
+  color: var(--ink);
   max-width: 290px;
 }
 .world-help p + p {
@@ -3266,17 +3271,9 @@ kbd {
 
 /* Dual entry: the direct workbench and the optional mecha archive share content. */
 :root {
-  --background: #f6f5f1;
-  --foreground: #282a28;
-  --popover: #fcfbf8;
-  --popover-foreground: #282a28;
-  --primary: #a3502f;
-  --secondary: #eeeee7;
-  --muted: #efefe9;
-  --muted-foreground: #737670;
-  --accent: #eaeae2;
-  --border: #d6d7d0;
-  --ring: #bd673e;
+  --popover-foreground: var(--ink);
+  --secondary: var(--surface-sunk);
+  --ring: var(--accent);
 }
 .world-shell {
   background: #202e35;

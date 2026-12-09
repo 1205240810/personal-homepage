@@ -1,0 +1,340 @@
+/* Keep the illustrated world unobstructed. The atlas is a modal navigation surface. */
+.world-shell .game-mount canvas {
+  filter: brightness(1.14);
+}
+.world-shell .world-art {
+  image-rendering: auto;
+}
+.world-shell .world-header nav {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.world-shell .world-header .nav-button,
+.world-shell .world-header .music-options {
+  color: var(--ink);
+}
+.world-shell .world-header .direct-home-link {
+  color: var(--accent);
+}
+.world-shell .quiet-world-tools .world-tool-button:has(.atlas-label) {
+  width: auto;
+  padding: 0 15px;
+  display: inline-flex;
+  gap: 7px;
+  border-radius: 24px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.world-shell.is-compact .journey-status {
+  max-width: calc(100% - 220px);
+}
+.world-shell .mecha-atlas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  backdrop-filter: none;
+  padding: 0 max(20px, 5vw) max(36px, env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+.mecha-atlas::backdrop {
+  background: var(--paper);
+}
+.mecha-atlas .mecha-atlas-header {
+  top: 0;
+  background: var(--paper);
+  padding: max(24px, env(safe-area-inset-top)) 0 20px;
+  border-bottom: 1px solid var(--line-strong);
+  margin-bottom: 26px;
+}
+.mecha-atlas-header .eyebrow,
+.mecha-atlas .mecha-atlas-links small {
+  color: var(--rust);
+  font: 12px var(--font-mono);
+  letter-spacing: 0.1em;
+}
+.mecha-atlas .mecha-atlas-header h2 {
+  font: 700 clamp(24px, 3vw, 40px)/1.3 var(--font-display);
+  margin: 6px 0;
+}
+.mecha-atlas .mecha-atlas-header p,
+.mecha-atlas .mecha-atlas-links p,
+.mecha-atlas .mecha-atlas-note,
+.mecha-atlas .discovery-notebook {
+  color: var(--ink-soft);
+}
+.mecha-atlas .mecha-atlas-header button {
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  flex: none;
+}
+.atlas-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+  gap: clamp(28px, 4vw, 58px);
+  max-width: 1100px;
+  margin: auto;
+  align-items: start;
+}
+.atlas-spread .mecha-atlas-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3/2;
+  border: 0;
+  border-radius: 6px;
+}
+.atlas-spread .mecha-atlas-image img {
+  filter: brightness(1.28);
+}
+.atlas-spread .mecha-atlas-image button {
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 30px;
+  font: 600 13px var(--font-sans);
+  background: #fffaf0;
+  color: #173b37;
+  box-shadow: 0 2px 15px #0007;
+}
+.atlas-spread .mecha-atlas-image button:is(:hover, [data-current='true']) {
+  background: #ffd094;
+}
+.atlas-spread .mecha-atlas-links {
+  width: 100%;
+  margin: 0;
+  display: block;
+}
+.atlas-spread .mecha-atlas-links section {
+  border-color: var(--line-strong);
+  padding: 16px 0 10px;
+}
+.atlas-spread .mecha-atlas-links section:first-child {
+  border: 0;
+  padding-top: 0;
+}
+.atlas-spread .mecha-atlas-links h3 {
+  display: inline;
+  margin-left: 12px;
+  font-weight: 650;
+}
+.atlas-spread .mecha-atlas-links p {
+  min-height: 0;
+  margin: 6px 0 2px;
+}
+.atlas-spread .mecha-atlas-links button {
+  color: var(--accent);
+  font-weight: 600;
+}
+.atlas-spread .mecha-atlas-links button:hover {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.mecha-atlas .mecha-atlas-arcade {
+  background: #153b39;
+  color: #fffdf4;
+  border: 0;
+  padding: 22px;
+}
+.mecha-atlas .mecha-atlas-arcade :is(p, small) {
+  color: #c3d9d2;
+}
+.mecha-atlas .mecha-atlas-arcade button {
+  font-size: 14px;
+  color: #fff;
+  border-color: #ffffff60;
+}
+.mecha-atlas .mecha-atlas-arcade button:last-child {
+  background: #fff6de;
+  color: #143430;
+}
+.mecha-atlas .discovery-notebook {
+  max-width: 1100px;
+  margin: 20px auto;
+}
+.world-search {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 16px 0;
+}
+.world-search input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 14px;
+  font-size: 16px;
+}
+.world-search output {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.directory-sheet .directory-theme-trigger {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  min-height: 44px;
+  width: 100%;
+  border-block: 1px solid var(--line-strong);
+  color: var(--accent);
+  font-size: 14px;
+}
+.directory-sheet .empty-message button {
+  display: block;
+  min-height: 44px;
+  color: var(--accent);
+  text-decoration: underline;
+}
+html .directory-sheet,
+html .directory-sheet .panel-heading {
+  background: var(--surface);
+  color: var(--ink);
+}
+html .directory-sheet .panel-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink);
+}
+html .directory-sheet .article-item {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+html .directory-sheet .article-item :is(p, small, .article-tags) {
+  color: var(--ink-soft);
+}
+@media (max-width: 820px) {
+  .atlas-spread {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .mecha-atlas .mecha-atlas-header {
+    padding-block: max(12px, env(safe-area-inset-top)) 12px;
+    margin-bottom: 18px;
+    gap: 8px;
+  }
+  .mecha-atlas .mecha-atlas-header p {
+    display: block;
+    font-size: 12px;
+  }
+  .mecha-atlas .mecha-atlas-header button {
+    padding-inline: 10px;
+  }
+  .atlas-spread .mecha-atlas-image button {
+    padding: 0 8px;
+    justify-content: center;
+  }
+  .atlas-spread .mecha-atlas-image button span {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .mecha-atlas .mecha-atlas-header {
+    position: static;
+  }
+}
+
+.directory-sheet
+  :is(
+    .directory-bottom,
+    .game-description p,
+    .game-best,
+    .game-status,
+    .game-reset,
+    .empty-message,
+    .tag-filters button,
+    .eyebrow
+  ) {
+  color: var(--ink-soft);
+}
+.directory-sheet .tag-filters button[data-active='true'],
+.directory-sheet .article-item:hover h3 {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.directory-sheet .directory-tabs {
+  margin-top: 0;
+  overflow-x: auto;
+  min-height: 46px;
+}
+.directory-sheet .directory-tabs [data-slot='tabs-trigger'] {
+  margin-right: 4px;
+  min-height: 42px;
+  color: var(--ink-soft);
+}
+.directory-sheet .directory-tabs [data-active] {
+  color: var(--accent);
+}
+.directory-sheet .world-search {
+  margin: 4px 0;
+}
+.directory-sheet .article-item h3 {
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 9px 0;
+}
+.directory-sheet .article-item {
+  padding: 20px 0;
+}
+.directory-sheet .pipe-tile {
+  background: var(--surface-sunk);
+  border-color: var(--line-strong);
+}
+.directory-sheet .pipe-tile svg {
+  stroke: var(--ink-soft);
+  fill: var(--ink-soft);
+}
+.directory-sheet .pipe-tile.energized {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.directory-sheet .pipe-tile.energized svg {
+  stroke: var(--accent);
+  fill: var(--accent);
+}
+.directory-sheet .pipe-tile:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.directory-sheet :is(.pipe-tile > span, .circuit-input, .circuit-output) {
+  color: var(--ink-soft);
+}
+.directory-sheet .circuit-board-wrap {
+  max-width: 380px;
+  margin: 20px auto;
+  padding: 0 26px;
+}
+.directory-sheet .circuit-input {
+  left: 0;
+}
+.directory-sheet .circuit-output {
+  right: 0;
+}
+.directory-sheet .game-reset {
+  min-height: 44px;
+}
+@media (max-width: 520px) {
+  .atlas-spread .mecha-atlas-image button:nth-of-type(2) {
+    margin-left: -24px;
+    margin-top: 7px;
+  }
+  .atlas-spread .mecha-atlas-image button:nth-of-type(1) {
+    margin-left: 8px;
+    margin-top: -5px;
+  }
+}

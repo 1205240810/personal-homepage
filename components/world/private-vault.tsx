@@ -16,6 +16,7 @@ export function PrivateVault({
     [error, setError] = useState('');
   const [records, setRecords] = useState<PrivateSummary[]>([]),
     [article, setArticle] = useState<PrivateRecord | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [signIn, setSignIn] = useState(false);
   const form = useRef<HTMLFormElement>(null),
     controller = useRef<AbortController | null>(null);
@@ -63,6 +64,10 @@ export function PrivateVault({
           article: PrivateRecord;
         };
         if (!r.ok) {
+          if (r.status === 503) {
+            setUnavailable(true);
+            return;
+          }
           setSignIn(r.status === 401);
           throw new Error(d.error);
         }
@@ -219,7 +224,18 @@ export function PrivateVault({
           </button>
         )}
       </header>
-      {!authenticated ? (
+      {unavailable ? (
+        <div className="vault-door">
+          <div className="vault-keyhole">
+            <LockKeyhole size={26} />
+          </div>
+          <h2>私藏室暂未开放</h2>
+          <p>这里的私人记录没有公开。公开笔记可以在文章目录中阅读。</p>
+          <a href="/archive">
+            浏览公开文章 <ArrowUpRight size={16} />
+          </a>
+        </div>
+      ) : !authenticated ? (
         <div className="vault-door">
           <div className="vault-keyhole">
             <KeyRound size={26} strokeWidth={1.2} />

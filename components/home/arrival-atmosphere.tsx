@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, type RefObject } from 'react';
 
-/** Light and suspended dust share the camera motion of the existing hall art. */
+/** Subtle dust follows the pointer without moving or resampling the cover. */
 export function ArrivalAtmosphere({
   surfaceRef,
   lightsOn,
@@ -56,8 +56,6 @@ export function ArrivalAtmosphere({
       x += (tx - x) * ease;
       y += (ty - y) * ease;
       brightness += ((power.current ? 1 : 0) - brightness) * ease;
-      surface.style.setProperty('--look-x', `${-x * 10}px`);
-      surface.style.setProperty('--look-y', `${-y * 6}px`);
       ctx.clearRect(0, 0, width, height);
       // Small, deterministic dust motes stay in the window light, away from the copy.
       for (let i = 0; i < 42; i++) {
@@ -77,17 +75,21 @@ export function ArrivalAtmosphere({
       }
       frame = requestAnimationFrame(draw);
     };
+    let visible = true;
     const sync = () => {
       cancelAnimationFrame(frame);
       previous = 0;
-      if (document.hidden || motion.matches) {
+      if (!visible || document.hidden || motion.matches) {
         ctx.clearRect(0, 0, width, height);
-        surface.style.setProperty('--look-x', '0px');
-        surface.style.setProperty('--look-y', '0px');
       } else frame = requestAnimationFrame(draw);
     };
     const observer = new ResizeObserver(resize);
     observer.observe(surface);
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    visibility.observe(surface);
     resize();
     sync();
     surface.addEventListener('pointermove', pointer);
@@ -98,6 +100,7 @@ export function ArrivalAtmosphere({
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      visibility.disconnect();
       surface.removeEventListener('pointermove', pointer);
       surface.removeEventListener('pointerleave', reset);
       window.removeEventListener('blur', reset);

@@ -52,10 +52,11 @@ npm run build:forest
 
 ## 查看和运行历史版本
 
-两处历史标签用于定位经过隐私清理的历史快照，不随新开发移动。清理改变了提交编号，因此文档通过标签引用版本：
+以下历史标签用于定位经过隐私清理的历史快照，不随新开发移动。清理改变了提交编号，因此文档通过标签引用版本：
 
 | 标签 | 版本 |
 | --- | --- |
+| [`archive/pre-redesign-20261209`](https://github.com/1205240810/personal-homepage/tree/archive/pre-redesign-20261209) | 全站改版前的正式版 a2e9d43 |
 | [`archive/forest-courtyard`](https://github.com/1205240810/personal-homepage/tree/archive/forest-courtyard) | 林间小院 |
 | [`archive/river-journey`](https://github.com/1205240810/personal-homepage/tree/archive/river-journey) | 后来的河谷漫游 |
 

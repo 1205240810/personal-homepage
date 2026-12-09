@@ -24,7 +24,8 @@ html:not([data-theme='tech']) .blackjack-room-shell > .site-header {
   --rust: #dfc28a;
 }
 html:not([data-theme='tech'])
-  :is(.standalone-room-yahtzee, .standalone-room-stud) > .site-header {
+  :is(.standalone-room-yahtzee, .standalone-room-stud)
+  > .site-header {
   --ink: var(--arcade-ink);
   --ink-soft: var(--arcade-muted);
   --ink-faint: var(--arcade-muted);
@@ -35,7 +36,7 @@ html:not([data-theme='tech'])
 }
 /* Inside pages that already provide the page gutter. */
 #workbench .site-header {
-  max-width: 1220px;
+  max-width: var(--page-max);
   margin: 0 auto;
   padding: 0;
   box-sizing: border-box;
@@ -59,20 +60,25 @@ html:not([data-theme='tech'])
   white-space: nowrap;
 }
 .site-brand-mark {
-  position: relative;
-  width: 16px;
-  height: 19px;
-  border-inline: 4.5px solid currentColor;
-  transform: skewY(-14deg);
+  width: 34px;
+  height: 34px;
+  flex: none;
+  background: url('/favicon.svg') center / contain no-repeat;
 }
-.site-brand-mark::after {
-  content: '';
-  position: absolute;
-  left: 0.5px;
-  top: 7px;
-  width: 4.5px;
-  height: 4.5px;
-  background: var(--rust);
+.site-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.site-tools .music-controls button {
+  color: var(--ink-soft);
+  width: 40px !important;
+  height: 44px !important;
+  background: transparent;
+}
+.site-tools .music-controls button:hover {
+  color: var(--accent);
 }
 .site-nav {
   margin-left: auto;
@@ -88,7 +94,7 @@ html:not([data-theme='tech'])
   gap: 5px;
   min-height: 44px;
   color: var(--ink-soft);
-  font-size: var(--text-sm);
+  font-size: 15px;
   text-decoration: none;
   white-space: nowrap;
   transition: color var(--dur) var(--ease);
@@ -98,8 +104,8 @@ html:not([data-theme='tech'])
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 10px;
-  height: 1px;
+  bottom: 4px;
+  height: 2px;
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
@@ -136,10 +142,10 @@ html:not([data-theme='tech'])
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: 40px;
   padding: 0 12px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
+  border-radius: 7px;
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
@@ -160,7 +166,7 @@ html:not([data-theme='tech'])
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   background: var(--accent-soft);
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .site-header {
     flex-wrap: wrap;
     gap: 0 var(--space-4);
@@ -174,12 +180,59 @@ html:not([data-theme='tech'])
     order: 3;
     width: 100%;
     margin-left: 0;
-    gap: var(--space-4);
-    overflow-x: auto;
-    scrollbar-width: none;
-    mask-image: linear-gradient(90deg, #000 88%, transparent);
+    flex-wrap: wrap;
+    gap: 0 12px;
+    justify-content: space-between;
   }
-  .site-nav::-webkit-scrollbar {
+  .site-header .site-nav a {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .site-nav .site-nav-back {
+    order: 2;
+    border: 0;
+    padding: 0;
+  }
+  .site-tools {
+    gap: 4px;
+  }
+  .site-header .site-theme {
+    padding-inline: 9px;
+  }
+  .site-brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+  .site-nav-explore svg {
     display: none;
+  }
+  .site-nav a::after {
+    bottom: 1px;
+  }
+}
+@media (max-width: 390px) {
+  .site-header .site-nav {
+    column-gap: 5px;
+  }
+  .site-header .site-nav a {
+    font-size: 12px;
+  }
+  .site-brand {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .site-tools .music-controls button {
+    width: 34px !important;
+  }
+}
+@media (min-width: 901px) and (max-width: 1120px) {
+  .site-header {
+    gap: 14px;
+  }
+  .site-header .site-nav {
+    gap: 13px;
+  }
+  .site-header .site-nav a {
+    font-size: 14px;
   }
 }

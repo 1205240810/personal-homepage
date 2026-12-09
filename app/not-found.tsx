@@ -1,11 +1,13 @@
+import { SiteHeader } from '@/components/site/site-header';
 export default function NotFound() {
   return (
-    <main className="reading-page">
-      <span className="eyebrow">档案未找到</span>
-      <h1>这一页，还没有归档。</h1>
-      <p>记录可能尚未发布，或地址已经变化。</p>
+    <main className="reading-page missing-page">
+      <SiteHeader />
+      <p className="eyebrow">404 / 未找到</p>
+      <h1>没有找到这一页</h1>
+      <p>地址可能已变更。可以按标题、主题或年份查找文章。</p>
       <a className="quiet-link" href="/archive">
-        返回文章目录 →
+        打开文章目录 →
       </a>
     </main>
   );
