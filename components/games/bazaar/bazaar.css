@@ -318,9 +318,23 @@ html[data-theme='tech'] .kit .bz-slot.is-selected .bz-card {
   margin: 0;
   line-height: 1.8;
 }
-.bz-intro span {
+.bz-intro > span {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
+}
+/* Only the strip lays out cards. Each card keeps its own illustration grid. */
+.bz-intro .bz-card {
+  padding-top: 6px;
+}
+@media (max-width: 580px) {
+  .bz-intro > span {
+    width: min(100%, 258px);
+  }
+  .bz-intro .bz-card {
+    width: calc((100% - 18px) / 4);
+  }
 }
 .bz-online-link {
   font-size: 13px;
