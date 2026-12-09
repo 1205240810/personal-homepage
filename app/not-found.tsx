@@ -1,3 +1,4 @@
+/* oxlint-disable nextjs/no-html-link-for-pages -- A missing URL can be outside the client router. Start a fresh archive document. */
 import { SiteHeader } from '@/components/site/site-header';
 export default function NotFound() {
   return (

@@ -1,3 +1,4 @@
+/* oxlint-disable nextjs/no-img-element -- The map uses the same pre-encoded WebP as the exploration canvas. */
 import { useEffect, useRef } from 'react';
 import { ArrowLeft, ArrowUpRight, DoorOpen, Gamepad2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';

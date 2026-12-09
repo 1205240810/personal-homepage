@@ -1,3 +1,4 @@
+/* oxlint-disable nextjs/no-img-element -- The cover has pre-encoded WebP variants and an explicit responsive source set. */
 /* oxlint-disable nextjs/no-html-link-for-pages -- Each interactive room owns its document and audio lifecycle. */
 'use client';
 import { useRef, useState, type CSSProperties } from 'react';

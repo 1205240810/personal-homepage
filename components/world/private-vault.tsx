@@ -1,3 +1,4 @@
+/* oxlint-disable nextjs/no-html-link-for-pages -- Leave the private session document when opening the public archive or signing in. */
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, KeyRound, LockKeyhole } from 'lucide-react';
