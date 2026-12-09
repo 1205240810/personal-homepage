@@ -1,29 +1,3 @@
-#workbench .demo-projects {
-  gap: 10px;
-}
-#workbench .demo-tabs {
-  width: 100%;
-  height: auto;
-  padding: 3px;
-  background: #bfc5ba80;
-  border-radius: 7px;
-}
-#workbench .demo-tabs button {
-  padding: 10px 20px;
-  border-radius: 5px;
-  min-height: 42px;
-  color: #596052;
-  background: transparent;
-  font-size: 14px;
-  gap: 9px;
-}
-#workbench .demo-tabs button[data-active] {
-  background: linear-gradient(#fafbf5, #e4e7de);
-  box-shadow:
-    0 1px 3px #49523c35,
-    inset 0 1px white;
-  color: #292f25;
-}
 #workbench .demo-screen-label {
   display: flex;
   justify-content: space-between;
@@ -223,7 +197,7 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
-#workbench .demo-acceptance > span {
+#workbench .demo-acceptance > output {
   font-size: 12px;
   color: #c1cdb6;
   line-height: 1.5;
@@ -406,13 +380,6 @@
   }
 }
 
-#workbench .b-project-note p {
-  max-width: none;
-  flex: 1;
-}
-#workbench .b-project-note .b-text-link {
-  flex-shrink: 0;
-}
 @media (min-width: 1000px) {
   #workbench .demo-photo-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -435,78 +402,6 @@
   }
   #workbench .demo-photo-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #workbench .b-project-note {
-    flex-direction: column;
-    gap: 5px;
-  }
-  #workbench .b-project-note p {
-    max-width: none;
-  }
-}
-
-#workbench .project-disclosure {
-  min-width: 0;
-}
-#workbench .demo-expand-button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 12px;
-  margin: 10px 0;
-  border: 1px solid #a8b39e;
-  border-radius: 5px;
-  background: #f1f3eb;
-  color: #334233;
-  font-size: 14px;
-}
-#workbench .demo-expand-button[data-panel-open] svg {
-  transform: rotate(180deg);
-}
-#workbench .demo-compact-preview {
-  padding: 12px 2px 0;
-}
-#workbench .demo-compact-preview p {
-  color: #606a5e;
-  font-size: 14px;
-  line-height: 1.75;
-  margin: 12px 0 0;
-}
-#workbench .demo-compact-network {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 14px 8px;
-  background: #293630;
-  border-radius: 4px;
-}
-#workbench .demo-compact-network span {
-  flex: 1;
-  text-align: center;
-  color: #e0e5d8;
-  font:
-    13px ui-monospace,
-    monospace;
-}
-#workbench .demo-compact-network span + span {
-  border-left: 1px solid #96a58a77;
-}
-#workbench .demo-compact-photos {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-}
-#workbench .demo-compact-photos img {
-  width: 100%;
-  aspect-ratio: 1.4;
-  object-fit: cover;
-  border-radius: 3px;
-}
-@media (min-width: 761px) {
-  #workbench .demo-expand-button {
-    display: none;
   }
 }
 @media (max-width: 760px) {
@@ -557,8 +452,10 @@
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 760px) {
-  #workbench .b-project-note.is-compact-note p {
-    display: none;
-  }
+#workbench .demo-photo-evidence a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

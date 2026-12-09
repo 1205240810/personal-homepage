@@ -1,8 +1,8 @@
+/* oxlint-disable nextjs/no-html-link-for-pages -- Use full-document navigation to avoid Vinext prefetch failures. */
 'use client';
 import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
-  ChevronDown,
   Network,
   Images,
   Route,
@@ -15,11 +15,6 @@ import {
 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import {
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsibleContent,
-} from '@/components/ui/collapsible';
 import {
   PROJECT_CATEGORIES,
   PROJECT_GUIDES,
@@ -35,9 +30,7 @@ import {
   deliveryRoute,
 } from '@/lib/workbench-demos';
 import projects from '@/content/data/projects.json';
-import photos from '@/content/data/album-preview.json';
 import { AlbumPreview, NetworkPreview } from './project-workbench';
-import './project-library.css';
 
 const ICONS = {
   network: Network,
@@ -59,7 +52,7 @@ function CostPreview() {
         <span>一台设备，每一天</span>
         <span>独立计算示例</span>
       </div>
-      <div className="cost-result" role="status">
+      <div className="cost-result" aria-live="polite" aria-atomic="true">
         <span>日均持有成本</span>
         <strong>
           {result ? `¥ ${result.daily.toFixed(2)}` : '—'}
@@ -172,7 +165,7 @@ function DeliveryPreview() {
           ))}
         </select>
       </label>
-      <div className="delivery-result" role="status">
+      <div className="delivery-result" aria-live="polite" aria-atomic="true">
         <p>{route.path.map((i) => DELIVERY_NODES[i].name).join(' → ')}</p>
         <strong>
           {route.distance}
@@ -259,12 +252,21 @@ function Preview({ kind, url }: { kind: PreviewKind; url: string }) {
   return <GuidePreview kind={kind} url={url} />;
 }
 
-export function ProjectWorkbench() {
+export function ProjectWorkbench({
+  initialProject,
+}: {
+  initialProject?: string;
+}) {
   const [category, setCategory] = useState<ProjectCategory>('全部');
   const [selectedId, setSelectedId] = useState<string>(
-    WORKBENCH_PROJECTS[0].id,
+    initialProject || WORKBENCH_PROJECTS[0].id,
   );
-  const [expanded, setExpanded] = useState(false);
+  function select(id: string) {
+    setSelectedId(id);
+    const url = new URL(location.href);
+    url.searchParams.set('project', id);
+    history.replaceState(history.state, '', url);
+  }
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     const query = matchMedia('(min-width: 761px)');
@@ -282,13 +284,12 @@ export function ProjectWorkbench() {
   const presentation = PROJECT_PRESENTATION[selected.kind];
   return (
     <section
+      id="lab"
       className="project-library"
       aria-labelledby="project-library-title"
     >
       <header className="b-section-head">
-        <h2 id="project-library-title">
-          <span className="b-section-number b-mono">01</span>作品，打开来看看
-        </h2>
+        <h2 id="project-library-title">作品试用</h2>
         <a className="b-text-link" href="/projects">
           全部作品 <ArrowUpRight size={14} />
         </a>
@@ -299,7 +300,10 @@ export function ProjectWorkbench() {
         value={[category]}
         onValueChange={(values) => {
           const next = values[0] as ProjectCategory | undefined;
-          if (next) setCategory(next);
+          if (!next) return;
+          setCategory(next);
+          if (next !== '全部' && selected.category !== next)
+            select(WORKBENCH_PROJECTS.find((p) => p.category === next)!.id);
         }}
       >
         {PROJECT_CATEGORIES.map((item) => (
@@ -315,29 +319,17 @@ export function ProjectWorkbench() {
       </ToggleGroup>
       <Tabs
         value={selected.id}
-        onValueChange={(value) => setSelectedId(String(value))}
+        orientation={desktop ? 'vertical' : 'horizontal'}
+        onValueChange={(value) => select(String(value))}
         className="library-projects"
       >
-        <TabsList
-          aria-label="选择工作台项目"
-          className={`library-project-list ${category !== '全部' ? 'is-filtered' : ''}`}
-        >
+        <TabsList aria-label="选择工作台项目" className="library-project-list">
           {visible.map((p) => {
             const ItemIcon = ICONS[p.kind];
             return (
               <TabsTrigger value={p.id} key={p.id} data-project-kind={p.kind}>
                 <span className="library-item-mark" aria-hidden="true">
-                  {p.kind === 'album' ? (
-                    <img
-                      src={photos[0].url}
-                      alt=""
-                      width={44}
-                      height={44}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <ItemIcon size={23} strokeWidth={1.5} />
-                  )}
+                  <ItemIcon size={23} strokeWidth={1.5} />
                 </span>
                 <span className="library-item-copy">
                   <strong>{p.title}</strong>
@@ -358,7 +350,7 @@ export function ProjectWorkbench() {
             key={p.id}
             className="library-project-panel"
           >
-            <article className="b-instrument" data-project-kind={selected.kind}>
+            <article className="library-demo" data-project-kind={selected.kind}>
               <header className="b-hardware-head">
                 <div>
                   <span className="b-hardware-tag b-mono">
@@ -378,23 +370,9 @@ export function ProjectWorkbench() {
                   <span key={feature}>{feature}</span>
                 ))}
               </div>
-              <Collapsible
-                open={desktop || expanded}
-                onOpenChange={setExpanded}
-                className="project-disclosure"
-              >
-                <CollapsibleTrigger className="demo-expand-button">
-                  {expanded ? '收起项目内容' : `展开${selected.mode}`}
-                  <ChevronDown size={17} />
-                </CollapsibleTrigger>
-                <CollapsibleContent keepMounted>
-                  <div className="b-screen-bezel">
-                    <div className="b-screen" key={selected.id}>
-                      <Preview kind={selected.kind} url={source.url} />
-                    </div>
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
+              <div className="b-screen" key={selected.id}>
+                <Preview kind={selected.kind} url={source.url} />
+              </div>
               <div className="library-project-footer">
                 <span className="library-preview-kind">{selected.mode}</span>
                 <div>

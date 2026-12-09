@@ -1,3 +1,5 @@
+/* oxlint-disable nextjs/no-html-link-for-pages -- Use full-document navigation to avoid Vinext prefetch failures. */
+/* oxlint-disable nextjs/no-img-element -- Pre-sized local WebP variants are served directly on both deployment targets. */
 'use client';
 import { useEffect, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
@@ -10,7 +12,7 @@ export function ArticleBody({ html }: { html: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let canceled = false;
-    import('katex/contrib/auto-render').then(({ default: renderMath }) => {
+    void import('katex/contrib/auto-render').then(({ default: renderMath }) => {
       if (!canceled && ref.current)
         renderMath(ref.current, {
           delimiters: [
@@ -70,27 +72,39 @@ export function ArticleView({
         <p className="draft-notice">编辑草稿 · 等待本人核对，尚未公开发布。</p>
       )}
       <div className="reading-tags">
-        {article.tags.map((t) => (
-          <span key={t}>{t}</span>
-        ))}
+        {article.tags.map((t) =>
+          embedded ? (
+            <span key={t}>{t}</span>
+          ) : (
+            <a key={t} href={`/archive?tag=${encodeURIComponent(t)}`}>
+              #{t}
+            </a>
+          ),
+        )}
       </div>
-      {article.headings.length > 2 && (
-        <details className="reading-toc">
-          <summary>文章目录 · {article.headings.length} 节</summary>
-          <nav>
-            {article.headings.map((h) => (
-              <a
-                key={h.id}
-                href={`#${h.id}`}
-                style={{ paddingLeft: Math.max(0, h.level - 2) * 12 }}
-              >
-                {h.title}
-              </a>
-            ))}
-          </nav>
-        </details>
-      )}
-      <ArticleBody html={article.html} />
+      <div
+        className={
+          article.headings.length > 2 && !embedded ? 'ed-with-toc' : undefined
+        }
+      >
+        {article.headings.length > 2 && (
+          <details className="reading-toc" open={!embedded || undefined}>
+            <summary>文章目录 · {article.headings.length} 节</summary>
+            <nav aria-label="文章目录">
+              {article.headings.map((h) => (
+                <a
+                  key={h.id}
+                  href={`#${encodeURIComponent(h.id)}`}
+                  style={{ paddingLeft: Math.max(0, h.level - 2) * 12 }}
+                >
+                  {h.title}
+                </a>
+              ))}
+            </nav>
+          </details>
+        )}
+        <ArticleBody html={article.html} />
+      </div>
       <footer className="article-source">
         {article.sourceURL && (
           <a href={article.sourceURL} target="_blank" rel="noreferrer">
@@ -102,7 +116,14 @@ export function ArticleView({
             独立阅读页面 <ArrowUpRight size={13} />
           </a>
         )}
-        <span>徒手拆机甲 · 留下一份记录</span>
+        {embedded ? (
+          <span>徒手拆机甲 · 留下一份记录</span>
+        ) : (
+          <>
+            <a href="/archive">全部文章</a>
+            <a href="#article-top">回到开头 ↑</a>
+          </>
+        )}
         <IcpFilingLink />
       </footer>
     </article>
@@ -110,34 +131,66 @@ export function ArticleView({
 }
 export function ProfileView({
   section = 'profile',
+  standalone = false,
   onArticle,
 }: {
   section?: string;
+  standalone?: boolean;
   onArticle?: (id: string) => void;
 }) {
   return (
     <div className="profile-view">
       {section === 'profile' && (
-        <>
-          <span className="eyebrow">关于我</span>
-          <h2>
-            {profile.displayName}<span>算法、工程与日常</span>
-          </h2>
-          <p className="profile-intro">
-            你好，我是「徒手拆机甲」，目前在西北工业大学读软件工程硕士。这里放着我的文章、作品，以及一些日常记录。
-          </p>
-          <p className="profile-intro">
-            这个博客从本科时的算法笔记开始。后来，写下来的东西慢慢多了起来：比赛后的总结、做工程时遇到的问题，还有代码之外的想法。旧文章也都留着，算是一份持续更新的个人记录。
-          </p>
-          <a
-            className="quiet-link"
-            href={profile.blogURL}
-            target="_blank"
-            rel="noreferrer"
-          >
-            博客园旧址 <ArrowUpRight size={14} />
-          </a>
-        </>
+        <div className={standalone ? 'ed-bio' : undefined}>
+          <div>
+            {standalone ? (
+              <header className="ed-title">
+                <p>ABOUT</p>
+                <h1>{profile.displayName}</h1>
+              </header>
+            ) : (
+              <>
+                <span className="eyebrow">关于我</span>
+                <h2>
+                  {profile.displayName}
+                  <span>算法、工程与日常</span>
+                </h2>
+              </>
+            )}
+            <p className="profile-intro">
+              你好，我是「徒手拆机甲」，目前在西北工业大学读软件工程硕士。这里放着我的文章、作品，以及一些日常记录。
+            </p>
+            <p className="profile-intro">
+              这个博客从本科时的算法笔记开始。后来，写下来的东西慢慢多了起来：比赛后的总结、做工程时遇到的问题，还有代码之外的想法。旧文章也都留着，算是一份持续更新的个人记录。
+            </p>
+            <a
+              className="quiet-link"
+              href={profile.blogURL}
+              target="_blank"
+              rel="noreferrer"
+            >
+              博客园旧址 <ArrowUpRight size={14} />
+            </a>
+          </div>
+          {standalone && (
+            <a
+              href="/workbench?project=intelligent-album-demo#lab"
+              className="ed-bio-photo"
+            >
+              <img
+                src="/art/album/preview/68-1280.webp"
+                srcSet="/art/album/preview/68-480.webp 480w, /art/album/preview/68-1280.webp 1280w"
+                sizes="(max-width: 760px) 90vw, (max-width: 1352px) 40vw, 540px"
+                width="1280"
+                height="960"
+                alt="海面与远山"
+              />
+              <span>
+                相册里的春天 <ArrowUpRight size={15} />
+              </span>
+            </a>
+          )}
+        </div>
       )}
       {['profile', 'education', 'graduate-log'].includes(section) && (
         <section>
