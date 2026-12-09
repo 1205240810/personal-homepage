@@ -104,7 +104,15 @@ export function GoOnline({ fromExplore = false }: { fromExplore?: boolean }) {
           }),
         }}
       >
-        {v && <Table v={v} act={(a) => client.act(a)} seat={snap.seat} />}
+        {v && (
+          <Table
+            v={v}
+            act={(a) =>
+              client.act({ ...a, positionRevision: v.positionRevision })
+            }
+            seat={snap.seat}
+          />
+        )}
       </Lobby>
       <p className="kit-help">
         开一个房间，把邀请链接发给朋友，对方打开就入座；不需要注册。断线或刷新后会自动回到原来的座位。悔棋需要对方同意；双方连续停一手后进入点目：系统先标出死子，任何一方可以点棋子改判，双方都确认后按中国规则数子。
@@ -120,7 +128,7 @@ function Table({
 }: {
   v: GoOnlineView;
   seat: number | null;
-  act: (a: unknown) => void;
+  act: (a: Record<string, unknown>) => void;
 }) {
   const n = v.size;
   const stars = starPoints(n);

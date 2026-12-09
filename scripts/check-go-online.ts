@@ -13,8 +13,14 @@ const start = (o = {}) =>
     [true, true],
     0,
   );
-const act = (s: ReturnType<typeof start>, seat: number, a: unknown) => {
-  const r = goOnline.act(s, seat, a, rnd, 0);
+const act = (s: ReturnType<typeof start>, seat: number, a: object) => {
+  const r = goOnline.act(
+    s,
+    seat,
+    { positionRevision: s.positionRevision, ...a },
+    rnd,
+    0,
+  );
   if (r.error !== undefined) throw new Error(r.error);
   return r.state;
 };
@@ -35,12 +41,36 @@ void describe('go-online rules', () => {
   });
   void it('waits for both players and enforces turn order', () => {
     const s0 = goOnline.create(goOnline.options({ creator: 'black' }), rnd, 0);
-    assert.ok(goOnline.act(s0, 0, { type: 'move', p: 40 }, rnd, 0).error);
+    assert.ok(
+      goOnline.act(
+        s0,
+        0,
+        { type: 'move', p: 40, positionRevision: s0.positionRevision },
+        rnd,
+        0,
+      ).error,
+    );
     const s = start({ creator: 'black' });
     assert.deepEqual(s.colors, [BLACK, WHITE]);
-    assert.ok(goOnline.act(s, 1, { type: 'move', p: 40 }, rnd, 0).error);
+    assert.ok(
+      goOnline.act(
+        s,
+        1,
+        { type: 'move', p: 40, positionRevision: s.positionRevision },
+        rnd,
+        0,
+      ).error,
+    );
     const s1 = act(s, 0, { type: 'move', p: 40 });
-    assert.ok(goOnline.act(s1, 1, { type: 'move', p: 40 }, rnd, 0).error);
+    assert.ok(
+      goOnline.act(
+        s1,
+        1,
+        { type: 'move', p: 40, positionRevision: s1.positionRevision },
+        rnd,
+        0,
+      ).error,
+    );
   });
   void it('undo needs consent and takes back to before the asker’s move', () => {
     let s = start({ creator: 'black' });
@@ -87,7 +117,15 @@ void describe('go-online rules', () => {
     s = act(s, 1, { type: 'move', p: 41 });
     s = act(s, 0, { type: 'undo-request' });
     const oldRevision = s.undoRevision;
-    assert.ok(goOnline.act(s, 1, { type: 'undo-request' }, rnd, 0).error);
+    assert.ok(
+      goOnline.act(
+        s,
+        1,
+        { type: 'undo-request', positionRevision: s.positionRevision },
+        rnd,
+        0,
+      ).error,
+    );
     s = act(s, 0, { type: 'move', p: 42 });
     assert.equal(s.undoFrom, null);
     s = act(s, 0, { type: 'undo-request' });
@@ -109,6 +147,56 @@ void describe('go-online rules', () => {
     });
     assert.deepEqual(s.game.moves, [40, 41]);
     assert.equal(s.game.toPlay, BLACK);
+  });
+  void it('rejects delayed actions even after undo, resumed scoring or a colour swap', () => {
+    let s = start({ creator: 'black' });
+    const initial = s.positionRevision;
+    s = act(s, 0, { type: 'move', p: 40 });
+    s = act(s, 1, { type: 'move', p: 41 });
+    assert.throws(
+      () => act(s, 0, { type: 'move', p: 42, positionRevision: initial }),
+      /已更新/,
+    );
+    s = act(s, 0, { type: 'undo-request' });
+    s = act(s, 1, {
+      type: 'undo-answer',
+      accept: true,
+      undoRevision: s.undoRevision,
+    });
+    assert.throws(
+      () => act(s, 0, { type: 'pass', positionRevision: initial }),
+      /已更新/,
+    );
+    s = act(s, 0, { type: 'move', p: 40 });
+    s = act(s, 1, { type: 'pass' });
+    s = act(s, 0, { type: 'pass' });
+    const scoring = s.positionRevision;
+    s = act(s, 0, { type: 'toggle-dead', p: 40 });
+    assert.throws(
+      () =>
+        act(s, 1, { type: 'toggle-dead', p: 40, positionRevision: scoring }),
+      /已更新/,
+    );
+    s = act(s, 0, { type: 'resume' });
+    s = act(s, 1, { type: 'pass' });
+    s = act(s, 0, { type: 'pass' });
+    assert.throws(
+      () => act(s, 1, { type: 'resume', positionRevision: scoring }),
+      /已更新/,
+    );
+    s = act(s, 0, { type: 'resign' });
+    const firstResult = s.positionRevision;
+    s = act(s, 0, { type: 'rematch' });
+    s = act(s, 1, { type: 'rematch' });
+    assert.throws(
+      () => act(s, 0, { type: 'resign', positionRevision: initial }),
+      /已更新/,
+    );
+    s = act(s, 1, { type: 'resign' });
+    assert.throws(
+      () => act(s, 1, { type: 'rematch', positionRevision: firstResult }),
+      /已更新/,
+    );
   });
   void it('resign ends the game for the opponent', () => {
     const s = act(start({ creator: 'white' }), 0, { type: 'resign' });
@@ -241,17 +329,22 @@ void describe('go-online over the relay', () => {
       a.close();
       b.close();
     });
+    const send = (client: PlayClient<GoOnlineView>, action: object) =>
+      client.act({
+        ...action,
+        positionRevision: client.snapshot.view!.positionRevision,
+      });
     a.create('go', { size: 9, creator: 'black' });
     await until(() => a.snapshot.code);
     b.join(a.snapshot.code!);
     await until(() => a.snapshot.view?.started && b.snapshot.view?.started);
     assert.equal(b.snapshot.view?.you, WHITE);
-    a.act({ type: 'move', p: 40 });
+    send(a, { type: 'move', p: 40 });
     await until(() => b.snapshot.view?.board[40] === BLACK);
-    b.act({ type: 'move', p: 20 });
+    send(b, { type: 'move', p: 20 });
     await until(() => a.snapshot.view?.board[20] === WHITE);
     // White can't move twice.
-    b.act({ type: 'move', p: 21 });
+    send(b, { type: 'move', p: 21 });
     await until(() => b.snapshot.error);
     (a as unknown as { ws: WebSocket }).ws.close();
     await until(() => a.snapshot.status === 'reconnecting');
@@ -262,46 +355,46 @@ void describe('go-online over the relay', () => {
     assert.equal(a.snapshot.view?.you, BLACK);
     assert.equal(a.snapshot.view?.board[40], BLACK);
     assert.equal(a.snapshot.view?.board[20], WHITE);
-    a.act({ type: 'undo-request' });
+    send(a, { type: 'undo-request' });
     await until(() => b.snapshot.view?.undoFrom === 0);
-    b.act({
+    send(b, {
       type: 'undo-answer',
       accept: true,
       undoRevision: b.snapshot.view!.undoRevision,
     });
     await until(() => a.snapshot.view?.moves.length === 0);
-    a.act({ type: 'move', p: 40 });
+    send(a, { type: 'move', p: 40 });
     await until(() => b.snapshot.view?.board[40] === BLACK);
-    b.act({ type: 'pass' });
+    send(b, { type: 'pass' });
     await until(() => a.snapshot.view?.toPlay === BLACK);
-    a.act({ type: 'pass' });
+    send(a, { type: 'pass' });
     await until(() => b.snapshot.view?.phase === 'scoring');
     const revision = b.snapshot.view!.scoringRevision;
-    a.act({ type: 'confirm', scoringRevision: revision });
+    send(a, { type: 'confirm', scoringRevision: revision });
     await until(() => b.snapshot.view?.confirmed[0]);
-    b.act({ type: 'toggle-dead', p: 40 });
+    send(b, { type: 'toggle-dead', p: 40 });
     await until(() => a.snapshot.view!.scoringRevision > revision);
-    b.act({
+    send(b, {
       type: 'confirm',
       scoringRevision: b.snapshot.view!.scoringRevision,
     });
     await until(() => a.snapshot.view?.confirmed[1]);
-    a.act({ type: 'confirm', scoringRevision: revision });
+    send(a, { type: 'confirm', scoringRevision: revision });
     await until(() => a.snapshot.error?.includes('点目结果已更新'));
     assert.equal(a.snapshot.view?.phase, 'scoring');
     assert.deepEqual(a.snapshot.view?.confirmed, [false, true]);
-    a.act({
+    send(a, {
       type: 'confirm',
       scoringRevision: a.snapshot.view!.scoringRevision,
     });
     await until(() => b.snapshot.view?.phase === 'over');
-    a.act({ type: 'rematch' });
+    send(a, { type: 'rematch' });
     await until(() => b.snapshot.view?.rematch[0]);
-    b.act({ type: 'rematch' });
+    send(b, { type: 'rematch' });
     await until(() => a.snapshot.view?.phase === 'play');
     assert.equal(a.snapshot.view?.you, WHITE);
     assert.equal(b.snapshot.view?.you, BLACK);
-    a.act({ type: 'resign' });
+    send(a, { type: 'resign' });
     await until(() => b.snapshot.view?.result?.winner === BLACK);
     a.close();
     b.close();

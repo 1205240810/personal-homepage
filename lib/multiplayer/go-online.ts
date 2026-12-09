@@ -37,6 +37,7 @@ export type GoOnlineState = {
   /** Colour of each seat. */
   colors: [Player, Player];
   game: GoState;
+  positionRevision: number;
   started: boolean;
   phase: 'play' | 'scoring' | 'over';
   dead: number[];
@@ -60,6 +61,7 @@ export type GoOnlineView = {
   handicap: number;
   you: Player | null;
   colors: [Player, Player];
+  positionRevision: number;
   started: boolean;
   phase: GoOnlineState['phase'];
   dead: number[];
@@ -79,6 +81,7 @@ function fresh(opts: GoOnlineOptions, colors: [Player, Player]): GoOnlineState {
     komi: komiFor(opts.handicap),
     colors,
     game: newGame(opts.size, opts.handicap),
+    positionRevision: 0,
     started: false,
     phase: 'play',
     dead: [],
@@ -149,12 +152,23 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
     const a = (raw ?? {}) as {
       type?: unknown;
       p?: unknown;
+      positionRevision?: unknown;
       accept?: unknown;
       scoringRevision?: unknown;
       undoRevision?: unknown;
     };
     const me = s.colors[seat];
     const opp = (1 - seat) as Seat;
+    // An earlier turn can have the same player and even the same board after
+    // an undo. Confirmation and undo answers already bind to their own
+    // monotonic proposals, allowing simultaneous confirmations.
+    if (
+      a.type !== 'confirm' &&
+      a.type !== 'undo-answer' &&
+      a.positionRevision !== s.positionRevision
+    )
+      return { error: '棋局已更新，请核对后重新操作' };
+    const positionRevision = s.positionRevision + 1;
     switch (a.type) {
       case 'move':
       case 'pass': {
@@ -171,7 +185,12 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
           return { error: '落点无效' };
         const r = play(s.game, p);
         if (!r.ok) return { error: r.reason };
-        const next: GoOnlineState = { ...s, game: r.state, undoFrom: null };
+        const next: GoOnlineState = {
+          ...s,
+          positionRevision,
+          game: r.state,
+          undoFrom: null,
+        };
         if (r.state.passes >= 2) {
           next.phase = 'scoring';
           next.dead = guessDead(r.state, 160);
@@ -202,6 +221,7 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
         if (n === 0) return ok({ ...s, undoFrom: null });
         return ok({
           ...s,
+          positionRevision,
           game: replay(s.opts, moves.slice(0, n - 1)),
           undoFrom: null,
         });
@@ -211,6 +231,7 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
         if (!s.started) return { error: '对局还没开始' };
         return ok({
           ...s,
+          positionRevision,
           phase: 'over',
           undoFrom: null,
           result: { winner: s.colors[opp], reason: 'resign' },
@@ -224,6 +245,7 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
         const dead = toggleDead(s.game, new Set(s.dead), p);
         return ok({
           ...s,
+          positionRevision,
           dead: [...dead],
           confirmed: [false, false],
           scoringRevision: s.scoringRevision + 1,
@@ -240,6 +262,7 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
         return ok({
           ...s,
           confirmed,
+          positionRevision,
           phase: 'over',
           result: {
             winner: sc.winner,
@@ -255,6 +278,7 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
         // Disagreement: play on. Passes reset so two more are needed.
         return ok({
           ...s,
+          positionRevision,
           phase: 'play',
           dead: [],
           confirmed: [false, false],
@@ -270,6 +294,7 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
         const next = fresh(s.opts, [s.colors[1], s.colors[0]]);
         return ok({
           ...next,
+          positionRevision,
           started: true,
           scoringRevision: s.scoringRevision,
           undoRevision: s.undoRevision,
@@ -297,6 +322,7 @@ export const goOnline: GameModule<GoOnlineState, GoOnlineOptions> = {
       handicap: s.opts.handicap,
       you: seat === null ? null : s.colors[seat],
       colors: s.colors,
+      positionRevision: s.positionRevision,
       started: s.started,
       phase: s.phase,
       dead: s.dead,
