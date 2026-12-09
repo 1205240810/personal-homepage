@@ -1,0 +1,356 @@
+'use client';
+/* oxlint-disable nextjs/no-img-element -- Local vector originals are already resolution-independent, with explicit aspect ratios. */
+/* oxlint-disable nextjs/no-html-link-for-pages -- Games own timers and Workers, so each opens in a fresh document. */
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowUpRight,
+  CalendarDays,
+  Search,
+  Shuffle,
+  Users,
+  X,
+} from 'lucide-react';
+import { GAMES, type GameDefinition, type GameId } from '@/lib/games/catalog';
+import { RecentGames } from './recent-games';
+import './arcade-directory.css';
+
+const modes = {
+  solo: { name: '单机', games: GAMES },
+  online: { name: '联机对战', games: GAMES.filter((g) => g.online) },
+  daily: { name: '今日挑战', games: GAMES.filter((g) => g.daily) },
+};
+type Mode = keyof typeof modes;
+const modeIds = Object.keys(modes) as Mode[];
+const asMode = (value?: string | null): Mode =>
+  modeIds.find((m) => m === value) ?? 'solo';
+const groups = [
+  '全部',
+  '牌桌与骰子',
+  '棋类',
+  '策略桌游',
+  '解谜',
+  '模拟',
+] as const;
+type Group = (typeof groups)[number];
+const shelves: Record<GameId, [Exclude<Group, '全部'>, string, string?]> = {
+  'holdem-lab': [
+    '牌桌与骰子',
+    '自定牌桌与对手，逐手回看每次下注。',
+    'poker texas holdem 德州扑克',
+  ],
+  blackjack: [
+    '牌桌与骰子',
+    '要牌还是停牌？跟着教练练习每一次选择。',
+    '二十一点 21点',
+  ],
+  sudoku: ['解谜', '120 道唯一解，记下候选数，逐格推理。'],
+  yahtzee: ['牌桌与骰子', '掷出五颗骰子，在十三个计分栏之间取舍。'],
+  stud: ['牌桌与骰子', '一暗四明，读懂对手的牌与下注。'],
+  'signal-pulse': ['解谜', '一按牵动相邻的灯，用更少的步数全部熄灭。'],
+  'circuit-repair': ['解谜', '旋转线路，让每个节点重新通电。'],
+  'mech-sweeper': ['解谜', '读懂相邻读数，标记藏在舱内的故障。', 'minesweeper'],
+  'fault-finder': ['解谜', '交叉比对行列读数，锁定每个故障模块。'],
+  life: ['模拟', '画下细胞，观察它们生长、迁移和消亡。', '康威'],
+  langton: ['模拟', '改变蚂蚁的转向规则，观察路径怎样形成。'],
+  sand: ['模拟', '把沙、水、油和火倒进同一个世界。'],
+  laser: ['解谜', '摆放反射镜与分光镜，让光线照亮所有目标。'],
+  flow: ['解谜', '连接同色圆点，用互不交叉的线铺满棋盘。'],
+  hashi: ['解谜', '看数字搭桥，让所有小岛连成一片。'],
+  maze: ['解谜', '看迷宫现场生成，找出通往出口的捷径。'],
+  rulewords: ['解谜', '推动文字，改写墙壁、机甲和终点的规则。'],
+  timeloop: ['解谜', '回到起点，和上几轮的自己配合开门。'],
+  chess: ['棋类', '十档对手，另有战术题与残局练习。', '西洋棋'],
+  go: ['棋类', '从九路到十九路，练习死活，也能完整对局。'],
+  gomoku: ['棋类', '抢先连成五子，可选禁手或同屏对弈。'],
+  hanami: ['策略桌游', '分配手牌，争取七席青睐。', '花见小路'],
+  quoridor: ['棋类', '向前走一步，或放一堵墙改变对手的路线。'],
+  junqi: ['棋类', '布阵、试探、夺旗，可选明棋或暗棋。', '陆战棋'],
+  expedition: ['策略桌游', '沿五条商路远行，算好每一次启程的代价。'],
+  bazaar: ['策略桌游', '在泉州港换货、赶驼队，挑准出手时机。'],
+  glaze: ['策略桌游', '从窑口选取釉砖，拼出得分更高的照壁。'],
+  brocade: ['策略桌游', '收集丝线，购入织品，经营自己的织坊。'],
+};
+const normalize = (v: string) =>
+  v
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[\s’'·-]/g, '');
+function destination(game: GameDefinition, mode: Mode, fromExplore: boolean) {
+  return (
+    (mode === 'online' ? game.online!.href : game.href) +
+    (fromExplore ? '?from=explore' : '')
+  );
+}
+type Filters = { mode: Mode; group: Group; query: string };
+
+function cleanFilters(
+  mode: Mode,
+  group?: string | null,
+  query?: string | null,
+): Filters {
+  return {
+    mode,
+    group:
+      groups.find(
+        (g) =>
+          g === group &&
+          modes[mode].games.some((game) => shelves[game.id][0] === g),
+      ) ?? '全部',
+    query: query ?? '',
+  };
+}
+function readFilters(): Filters {
+  const url = new URL(location.href);
+  // Preserve old bookmarks to the separate #solo / #online lists.
+  const mode = asMode(url.hash.slice(1) || url.searchParams.get('mode'));
+  return cleanFilters(
+    mode,
+    url.searchParams.get('group'),
+    url.searchParams.get('q'),
+  );
+}
+function filterUrl({ mode, group, query }: Filters, fromExplore: boolean) {
+  const params = new URLSearchParams();
+  if (fromExplore) params.set('from', 'explore');
+  if (mode !== 'solo') params.set('mode', mode);
+  if (group !== '全部') params.set('group', group);
+  if (query) params.set('q', query);
+  return params.size ? '/games?' + params.toString() : '/games';
+}
+
+export function ArcadeDirectory({
+  initialMode,
+  initialGroup,
+  initialQuery,
+  fromExplore,
+}: {
+  initialMode?: string;
+  initialGroup?: string;
+  initialQuery?: string;
+  fromExplore: boolean;
+}) {
+  const [filters, setFilters] = useState<Filters>(() =>
+    cleanFilters(asMode(initialMode), initialGroup, initialQuery),
+  );
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const restore = () => setFilters(readFilters());
+    restore();
+    window.addEventListener('popstate', restore);
+    window.addEventListener('hashchange', restore);
+    return () => {
+      window.removeEventListener('popstate', restore);
+      window.removeEventListener('hashchange', restore);
+    };
+  }, []);
+  const update = (next: Filters, push = false) => {
+    const url = filterUrl(next, fromExplore);
+    if (push) history.pushState(history.state, '', url);
+    else history.replaceState(history.state, '', url);
+    setFilters(next);
+  };
+  const { mode, group, query } = filters;
+  const options = groups.filter(
+    (g) =>
+      g === '全部' ||
+      modes[mode].games.some((game) => shelves[game.id][0] === g),
+  );
+  const terms = query.trim().split(/\s+/).map(normalize);
+  const matches = modes[mode].games.filter((game) => {
+    const [shelf, caption, aliases] = shelves[game.id];
+    const words = normalize(
+      [
+        game.title,
+        game.id,
+        game.category,
+        shelf,
+        caption,
+        aliases,
+        game.online?.title,
+        game.daily,
+      ].join(' '),
+    );
+    return (
+      (group === '全部' || shelf === group) &&
+      terms.every((t) => words.includes(t))
+    );
+  });
+  return (
+    <>
+      <header className="arcade-cover">
+        <div>
+          <p className="arcade-kicker">THE ARCADE</p>
+          <h1>游戏室</h1>
+          <p>独自解题，约友对弈。</p>
+          <button
+            type="button"
+            className="arcade-shuffle"
+            disabled={!matches.length}
+            onClick={() =>
+              location.assign(
+                destination(
+                  matches[Math.floor(Math.random() * matches.length)],
+                  mode,
+                  fromExplore,
+                ),
+              )
+            }
+          >
+            <Shuffle size={17} aria-hidden="true" /> 随机玩一款
+          </button>
+        </div>
+        <img
+          src="/art/arcade/table.svg"
+          alt=""
+          width="620"
+          height="280"
+          fetchPriority="high"
+        />
+      </header>
+      <RecentGames fromExplore={fromExplore} />
+      <div className="arcade-tools">
+        <nav aria-label="游戏模式" className="arcade-modes">
+          {modeIds.map((id) => {
+            const next: Filters = { mode: id, group: '全部', query };
+            return (
+              <a
+                key={id}
+                href={filterUrl(next, fromExplore)}
+                aria-current={id === mode ? 'page' : undefined}
+                onClick={(e) => {
+                  if (
+                    e.defaultPrevented ||
+                    e.button !== 0 ||
+                    e.ctrlKey ||
+                    e.metaKey ||
+                    e.shiftKey ||
+                    e.altKey
+                  )
+                    return;
+                  e.preventDefault();
+                  if (id !== mode) update(next, true);
+                }}
+              >
+                {modes[id].name}
+                <span>{modes[id].games.length}</span>
+              </a>
+            );
+          })}
+        </nav>
+        <search className="arcade-search">
+          <Search size={18} aria-hidden="true" />
+          <input
+            ref={search}
+            type="search"
+            aria-label="搜索游戏"
+            placeholder="搜索游戏"
+            value={query}
+            onChange={(e) => update({ ...filters, query: e.target.value })}
+          />
+          {query && (
+            <button
+              type="button"
+              aria-label="清空搜索"
+              onClick={() => {
+                search.current?.focus();
+                update({ ...filters, query: '' });
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </search>
+      </div>
+      <div className="arcade-filters">
+        <fieldset aria-label="游戏分类">
+          {options.map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={group === g}
+              onClick={() => update({ ...filters, group: g })}
+            >
+              {g}
+            </button>
+          ))}
+        </fieldset>
+        <output>{matches.length} 款游戏</output>
+      </div>
+      <section aria-label={modes[mode].name}>
+        {mode !== 'solo' && (
+          <p className="arcade-help">
+            {mode === 'online'
+              ? '选好游戏后创建房间，或用朋友发来的六位房间码加入。'
+              : '每天换新题。选一款游戏，在游戏内打开今日题。'}
+          </p>
+        )}
+        {matches.length ? (
+          <ul className="arcade-grid">
+            {matches.map((game, i) => {
+              const online = mode === 'online' ? game.online : undefined;
+              return (
+                <li key={game.id}>
+                  <article className="arcade-print">
+                    <div className="arcade-picture">
+                      <img
+                        src={'/art/arcade/' + game.id + '.svg'}
+                        alt=""
+                        width="400"
+                        height="220"
+                        loading={i < 4 ? 'eager' : 'lazy'}
+                      />
+                    </div>
+                    <div className="arcade-caption">
+                      <div className="arcade-meta">
+                        <span>{online?.format ?? game.estimatedDuration}</span>
+                        {mode === 'solo' && game.online && (
+                          <a
+                            className="arcade-online"
+                            aria-label={game.online.title + '，进入联机房间'}
+                            href={destination(game, 'online', fromExplore)}
+                          >
+                            <Users size={14} aria-hidden="true" />
+                            联机
+                          </a>
+                        )}
+                        {mode === 'solo' && game.daily && (
+                          <span>
+                            <CalendarDays size={14} aria-hidden="true" />
+                            每日题
+                          </span>
+                        )}
+                      </div>
+                      <h2>
+                        <a
+                          className="arcade-open"
+                          href={destination(game, mode, fromExplore)}
+                        >
+                          {online?.title ?? game.title}
+                          <ArrowUpRight size={19} aria-hidden="true" />
+                        </a>
+                      </h2>
+                      <p>
+                        {online?.pitch ??
+                          (mode === 'daily' ? game.daily : shelves[game.id][1])}
+                      </p>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="arcade-empty">
+            <p>当前分类里没有匹配的游戏。</p>
+            <button
+              type="button"
+              onClick={() => update({ mode: 'solo', group: '全部', query: '' })}
+            >
+              查看全部游戏
+            </button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

@@ -1,4 +1,3 @@
-import '@/components/play/play.css';
 import { GamePageFrame } from '@/components/games/game-room';
 import { GoGame } from '@/components/games/go';
 import { getGame } from '@/lib/games/catalog';
@@ -18,11 +17,6 @@ export default async function Page({
   return (
     <GamePageFrame game={getGame('go')} fromExplore={from === 'explore'}>
       <GoGame />
-      <p className="play-entry">
-        <a href={`/games/go/online${from === 'explore' ? '?from=explore' : ''}`}>
-          和朋友联机对弈 →
-        </a>
-      </p>
     </GamePageFrame>
   );
 }

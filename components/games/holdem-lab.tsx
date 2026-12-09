@@ -2329,7 +2329,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
       </main>
       <footer className="poker-footer">
         <span>虚拟筹码 · 本地 AI</span>
-        <a className="poker-online-entry" href="/games/holdem-lab/online">
+        <a className="poker-online-entry" href={`/games/holdem-lab/online${fromExplore ? '?from=explore' : ''}`}>
           和朋友联手打 AI →
         </a>
         <button

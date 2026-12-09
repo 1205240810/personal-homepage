@@ -2,9 +2,24 @@
 
 import { Check, Copy, Link2, LogIn, Plus, Wifi, WifiOff } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { isRoomCode, ROOM_CODE_LENGTH } from '@/lib/multiplayer/protocol';
 import type { PlayClient, PlaySnapshot } from '@/lib/multiplayer/client';
 import { inviteLink, roomFromUrl } from './use-room';
 import './play.css';
+
+// Only extract the code. Pasting a URL never navigates away or changes the
+// selected game, even if the text contains a different host.
+function normalizeCode(input: string) {
+  let value = input.trim();
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      value = new URL(value).searchParams.get('room') ?? value;
+    } catch {
+      return value;
+    }
+  }
+  return value.normalize('NFKC').replace(/[\s-]/g, '').toUpperCase();
+}
 
 /**
  * Shared room chrome for every online game: create (with game-specific
@@ -44,15 +59,21 @@ export function Lobby<V>({
   }, [snap.code]);
 
   if (!snap.code) {
+    const connecting = snap.status === 'connecting';
+    const valid = isRoomCode(code);
+    const invalid = code.length >= ROOM_CODE_LENGTH && !valid;
     return (
       <section className="play-lobby" aria-label="联机房间">
         <div className="play-card">
           <h3>开一个房间</h3>
+          <p className="play-instructions">
+            建好房间后，把邀请链接或房间码发给朋友。
+          </p>
           {options?.node}
           <button
             type="button"
             className="kit-primary"
-            disabled={snap.status === 'connecting'}
+            disabled={connecting}
             onClick={() => client.create(game, options?.value())}
           >
             <Plus size={15} aria-hidden="true" /> {createLabel}
@@ -62,37 +83,56 @@ export function Lobby<V>({
           className="play-card"
           onSubmit={(e) => {
             e.preventDefault();
-            if (code.trim()) client.join(code);
+            if (valid && !connecting) client.join(code);
           }}
         >
           <h3>加入房间</h3>
+          <p className="play-instructions">
+            输入朋友发来的六位房间码，也可以直接粘贴邀请链接。
+          </p>
           <label className="play-code">
             <span>房间码</span>
             <input
               type="text"
               inputMode="text"
               autoCapitalize="characters"
-              maxLength={6}
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={invalid}
+              aria-describedby={invalid ? 'play-code-error' : undefined}
               placeholder="如 K7M2QX"
               value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              onChange={(e) => setCode(normalizeCode(e.target.value))}
             />
           </label>
-          <button type="submit" disabled={code.trim().length !== 6}>
+          {invalid && (
+            <p id="play-code-error" className="kit-bad" role="alert">
+              请核对房间码，应为六位字母或数字。
+            </p>
+          )}
+          <button type="submit" disabled={!valid || connecting}>
             <LogIn size={15} aria-hidden="true" /> 加入
           </button>
         </form>
         {snap.status === 'connecting' && (
-          <p className="kit-help play-wide">正在连接…</p>
+          <output className="kit-help play-wide">正在连接…</output>
         )}
-        {snap.error && <p className="kit-bad play-wide">{snap.error}</p>}
+        {snap.error && (
+          <p className="kit-bad play-wide" role="alert">
+            {snap.error}
+          </p>
+        )}
       </section>
     );
   }
   return (
     <>
       <RoomBar snap={snap} />
-      {snap.error && <p className="kit-bad">{snap.error}</p>}
+      {snap.error && (
+        <p className="kit-bad" role="alert">
+          {snap.error}
+        </p>
+      )}
       {children}
     </>
   );
@@ -100,11 +140,17 @@ export function Lobby<V>({
 
 function RoomBar<V>({ snap }: { snap: PlaySnapshot<V> }) {
   const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const waiting = snap.seats.some((s) => !s.taken);
   const link = snap.code ? inviteLink(snap.code) : '';
   const online = snap.status === 'open';
   return (
-    <div className="play-bar" role="status">
+    <div className="play-bar" aria-live="polite">
       <span className={`play-conn${online ? ' is-on' : ''}`}>
         {online ? (
           <Wifi size={14} aria-hidden="true" />
@@ -134,11 +180,15 @@ function RoomBar<V>({ snap }: { snap: PlaySnapshot<V> }) {
           把链接发给朋友：
           <button
             type="button"
-            onClick={() => {
-              void navigator.clipboard?.writeText(link).then(() => {
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
                 setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-              });
+                setManual(false);
+              } catch {
+                setCopied(false);
+                setManual(true);
+              }
             }}
           >
             {copied ? (
@@ -148,6 +198,18 @@ function RoomBar<V>({ snap }: { snap: PlaySnapshot<V> }) {
             )}
             {copied ? '已复制' : '复制邀请链接'}
           </button>
+          {manual && (
+            <label className="play-manual">
+              请手动复制邀请链接
+              <input
+                type="text"
+                readOnly
+                value={link}
+                onFocus={(e) => e.target.select()}
+                onClick={(e) => e.currentTarget.select()}
+              />
+            </label>
+          )}
         </span>
       )}
     </div>

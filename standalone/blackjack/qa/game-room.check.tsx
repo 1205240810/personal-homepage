@@ -1,22 +1,84 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Lobby } from '../../../components/play/lobby';
+import { PlayClient } from '../../../lib/multiplayer/client';
 import { GameRoom, GamePageFrame } from '../../../components/games/game-room';
 import { RecentGames } from '../../../components/games/recent-games';
 import { GAMES, getGame } from '../../../lib/games/catalog';
 import { RECENT_GAMES_KEY } from '../../../lib/games/recent';
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  history.replaceState(null, '', '/games');
+});
 afterEach(cleanup);
 
 describe('game room shortcuts', () => {
+  it('extracts an invitation code without following the pasted URL and rejects malformed codes', () => {
+    const client = new PlayClient();
+    const join = vi.spyOn(client, 'join').mockImplementation(() => {});
+    render(<Lobby snap={client.getSnapshot()} client={client} game="go" />);
+    const input = screen.getByLabelText('房间码');
+    const submit = screen.getByRole('button', { name: '加入' });
+    fireEvent.change(input, { target: { value: 'AAAA01' } });
+    fireEvent.submit(submit.closest('form')!);
+    expect(join).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('核对');
+    fireEvent.change(input, {
+      target: { value: 'https://example.org/games/go/online?room=k7m2qx' },
+    });
+    fireEvent.click(submit);
+    expect(join).toHaveBeenCalledWith('K7M2QX');
+    expect(location.pathname).toBe('/games');
+  });
+
+  it('offers the actual invitation to copy by hand if clipboard access is denied', async () => {
+    const client = new PlayClient();
+    const snap = {
+      ...client.getSnapshot(),
+      code: 'K7M2QX',
+      seats: [{ taken: false, name: '', online: false }],
+    };
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error('denied')) },
+    });
+    try {
+      render(<Lobby snap={snap} client={client} game="go" />);
+      fireEvent.click(screen.getByRole('button', { name: '复制邀请链接' }));
+      const fallback = await screen.findByLabelText('请手动复制邀请链接');
+      expect(fallback.getAttribute('value')).toBe(location.href);
+      expect(location.search).toBe('?room=K7M2QX');
+    } finally {
+      if (previous) Object.defineProperty(navigator, 'clipboard', previous);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+    }
+  });
   it.each([false, true])(
     'lists playable online rooms separately and preserves explore=%s',
     (fromExplore) => {
       render(<GameRoom fromExplore={fromExplore} />);
-      const online = screen.getByRole('region', { name: '联机对战' });
       const solo = screen.getByRole('region', { name: '单机' });
       const suffix = fromExplore ? '?from=explore' : '';
+      expect(
+        within(solo)
+          .getAllByRole('heading')
+          .map((heading) =>
+            within(heading).getByRole('link').getAttribute('href'),
+          ),
+      ).toEqual(GAMES.map((game) => `${game.href}${suffix}`));
+      const modes = screen.getByRole('navigation', { name: '游戏模式' });
+      fireEvent.click(within(modes).getByRole('link', { name: /联机对战/ }));
+      const online = screen.getByRole('region', { name: '联机对战' });
       expect(
         within(online)
           .getAllByRole('link')
@@ -26,22 +88,13 @@ describe('game room shortcuts', () => {
           (game) => `${game.online!.href}${suffix}`,
         ),
       );
-      expect(
-        within(solo)
-          .getAllByRole('link')
-          .map((link) => link.getAttribute('href')),
-      ).toEqual(GAMES.map((game) => `${game.href}${suffix}`));
-      const modes = screen.getByRole('navigation', { name: '游戏模式' });
-      expect(
-        within(modes)
-          .getAllByRole('link')
-          .map((link) => link.getAttribute('href')),
-      ).toEqual(['#solo', '#online']);
+      expect(new URL(location.href).searchParams.get('mode')).toBe('online');
     },
   );
 
   it('lists the date-seeded games under 今日挑战 and keeps the explore return path', () => {
     render(<GameRoom fromExplore />);
+    fireEvent.click(screen.getByRole('link', { name: /今日挑战/ }));
     const daily = screen.getByRole('region', { name: '今日挑战' });
     const links = within(daily).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
@@ -55,6 +108,59 @@ describe('game room shortcuts', () => {
       '/games/hashi?from=explore',
       '/games/maze?from=explore',
     ]);
+  });
+
+  it('combines category and normalized search, restores a shared filter, and offers recovery from empty results', () => {
+    history.replaceState(null, '', '/games?from=explore&group=棋类&q=陆战');
+    render(<GameRoom fromExplore />);
+    expect(
+      screen.getByRole('button', { name: '棋类' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(
+      screen.getByRole('link', { name: '军棋' }).getAttribute('href'),
+    ).toBe('/games/junqi?from=explore');
+    expect(
+      screen.getByRole('link', { name: /军棋联机/ }).getAttribute('href'),
+    ).toBe('/games/junqi/online?from=explore');
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: '２１ 点' },
+    });
+    expect(
+      screen
+        .getByRole('button', { name: '随机玩一款' })
+        .hasAttribute('disabled'),
+    ).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '全部' }));
+    expect(screen.getByRole('link', { name: '暗牌 21' })).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: '无匹配' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '查看全部游戏' }));
+    expect(
+      within(screen.getByRole('region', { name: '单机' })).getAllByRole(
+        'heading',
+      ),
+    ).toHaveLength(GAMES.length);
+    expect(location.search).toBe('?from=explore');
+  });
+
+  it('remembers online mode without keeping an invitation, and understands old #online bookmarks', () => {
+    history.replaceState(null, '', '/games/go/online?room=K7M2QX');
+    const page = render(
+      <GamePageFrame game={getGame('go')} online>
+        <p>board</p>
+      </GamePageFrame>,
+    );
+    page.unmount();
+    expect(localStorage.getItem(RECENT_GAMES_KEY)).not.toContain('K7M2QX');
+    history.replaceState(null, '', '/games#online');
+    render(<GameRoom />);
+    expect(screen.getByRole('region', { name: '联机对战' })).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: '最近玩过' }))
+        .getByRole('link')
+        .getAttribute('href'),
+    ).toBe('/games/go/online');
   });
 
   it('renders no recent list on the server or for a first visit', () => {

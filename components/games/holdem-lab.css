@@ -1704,6 +1704,13 @@
   }
   .poker-seat-0 {
     width: min(190px, 70%);
+    /* Anchor the full hand above the action log, even on short two-seat tables. */
+    top: auto;
+    bottom: 30px;
+    transform: translateX(-50%);
+  }
+  .poker-arena:has(.poker-next-config) .poker-seat-0 {
+    bottom: 48px;
   }
   .poker-seat-0 .poker-person-window {
     width: 80px;
@@ -1843,18 +1850,24 @@
   .poker-action-ribbon {
     left: 13px;
     right: 13px;
-    bottom: 3px;
+    bottom: 7px;
     justify-content: center;
     gap: 8px;
-    font-size: 7px;
+    color: #b8c7b4;
+    font-size: 10px;
+    line-height: 1.45;
   }
   .poker-action-ribbon span {
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .poker-next-config {
-    right: 13px;
-    bottom: 18px;
-    font-size: 7px;
+    right: 0;
+    left: 0;
+    bottom: 26px;
+    text-align: center;
+    font-size: 10px;
   }
   /* Keep 开始练习 / betting controls on screen while the tall table scrolls. */
   .poker-control-deck {

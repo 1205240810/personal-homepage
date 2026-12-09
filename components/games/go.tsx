@@ -762,7 +762,7 @@ export function GoGame() {
         </select>
       </header>
       {!problem && (
-        <div className="kit-row">
+        <div className="kit-row go-setup">
           <select
             ref={sizeSel}
             aria-label="棋盘"

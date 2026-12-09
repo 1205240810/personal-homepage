@@ -12,10 +12,16 @@ import {
 } from '@/lib/games/recent';
 
 /** Mount on a game page to remember the visit for the game room. */
-export function RecentGameMark({ gameId }: { gameId: GameId }) {
+export function RecentGameMark({
+  gameId,
+  online = false,
+}: {
+  gameId: GameId;
+  online?: boolean;
+}) {
   useEffect(() => {
-    markRecent(gameId, Date.now());
-  }, [gameId]);
+    markRecent(gameId, Date.now(), undefined, online);
+  }, [gameId, online]);
   return null;
 }
 
@@ -51,7 +57,9 @@ export function RecentGames({
       </h2>
       <ul>
         {recent.map((item) => {
-          const game = getGame(item.id);
+          const definition = getGame(item.id);
+          const game =
+            item.online && definition.online ? definition.online : definition;
           return (
             <li key={item.id}>
               <a href={`${game.href}${fromExplore ? '?from=explore' : ''}`}>

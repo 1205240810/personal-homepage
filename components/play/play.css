@@ -1,25 +1,45 @@
 .play-lobby {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: clamp(18px, 4vw, 56px);
+  padding-block: 10px;
 }
 .play-wide {
   grid-column: 1 / -1;
 }
 .play-card {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   align-content: start;
-  padding: 20px;
-  border: 1px solid var(--line, #cfd3c9);
-  border-radius: var(--radius-lg, 12px);
-  background: var(--surface-gradient, transparent);
-  box-shadow: var(--shadow-2, none);
+  min-width: 0;
+  padding: 22px 0;
+  border-top: 2px solid var(--accent);
+}
+.play-card > * {
+  min-width: 0;
+}
+.play-card.play-card > button {
+  justify-content: center;
+  min-height: 46px;
+}
+.play-card.play-card > .kit-primary {
+  background: var(--accent);
+  color: var(--paper);
+  box-shadow: none;
+}
+.play-card.play-card > button:not(:disabled):hover {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.play-instructions {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.75;
 }
 .play-card h3 {
   margin: 0;
-  font-size: var(--text-md, 17px);
-  font-weight: 600;
+  font: 700 24px/1.4 var(--font-display);
 }
 .play-card label {
   display: grid;
@@ -27,11 +47,44 @@
   font-size: var(--text-sm, 13.5px);
   color: var(--games-muted, #626b61);
 }
-.play-code input {
+.kit .play-code input[type='text'] {
+  width: 100%;
+  min-height: 48px;
+  background: var(--surface);
+  color: var(--ink);
   font-family: var(--font-mono, monospace);
   letter-spacing: 0.3em;
   text-transform: uppercase;
   font-size: 18px;
+}
+.kit .play-code input[aria-invalid='true'] {
+  border-color: var(--kit-bad);
+}
+.play-manual {
+  display: grid;
+  gap: 6px;
+  flex-basis: 100%;
+  min-width: 0;
+}
+.play-manual input {
+  min-width: 0;
+  width: 100%;
+}
+.play-invite {
+  min-width: 0;
+}
+@media (max-width: 680px) {
+  .play-lobby {
+    gap: 4px;
+    padding-block: 0;
+  }
+  .play-card {
+    padding: 14px 0 20px;
+    gap: 10px;
+  }
+  .play-card h3 {
+    font-size: 21px;
+  }
 }
 .play-bar {
   display: flex;
@@ -119,20 +172,5 @@
 .play-result span {
   flex: 1 1 200px;
   color: var(--games-ink, #282d29);
-  font-size: var(--text-sm, 13.5px);
-}
-.play-entry {
-  margin: 0;
-  text-align: center;
-}
-.play-entry a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 18px;
-  border: 1px solid var(--line-strong, #cfd3c9);
-  border-radius: 999px;
-  background: var(--surface-gradient, transparent);
-  box-shadow: var(--shadow-1, none);
   font-size: var(--text-sm, 13.5px);
 }

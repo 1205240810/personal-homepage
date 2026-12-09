@@ -23,7 +23,50 @@
 }
 @media (max-width: 720px) {
   .kit .go-board {
-    width: min(100%, max(220px, var(--board-available-height, 100%)));
+    /* Reserve a usable intersection pitch on 15/19-line boards even when
+       scrolling is necessary. A 220px board makes 19 lines just 11px apart. */
+    width: min(
+      100%,
+      max(254px, calc(var(--n) * 21px), var(--board-available-height, 100%))
+    );
+  }
+  .go .kit-head {
+    align-items: center;
+    gap: 8px;
+  }
+  .go .kit-head select {
+    width: min(44%, 220px);
+  }
+  .go .go-setup {
+    display: grid;
+    grid-template-columns: minmax(76px, 1fr) repeat(2, minmax(0, 1.25fr));
+    gap: 6px;
+  }
+  .go .go-setup select:nth-child(2) {
+    grid-column: span 2;
+  }
+  .go .go-setup :is(select, button) {
+    justify-content: center;
+    padding-inline: 6px;
+  }
+  .go .kit-row .kit-stats {
+    flex-basis: 100%;
+    gap: 4px 14px;
+  }
+  .go .kit-row:has(.kit-stats) {
+    gap: 5px;
+  }
+  .go .kit-row:has(.kit-stats) button {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+  .go .go-check {
+    min-height: 36px;
+  }
+  .go .go-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
   }
 }
 .kit .go-pt {
