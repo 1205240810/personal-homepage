@@ -22,8 +22,8 @@ html[data-theme='tech'] .kit {
   padding: 6px 12px;
   border: 1px solid var(--line-strong, #cfd3c9);
   border-radius: var(--radius-sm, 6px);
-  background: var(--surface-gradient, transparent);
-  box-shadow: var(--shadow-1, none);
+  background: var(--surface, transparent);
+  box-shadow: none;
 }
 .kit select {
   max-width: 100%;
@@ -60,7 +60,16 @@ html[data-theme='tech'] .kit {
   box-shadow: none;
 }
 .kit select option {
-  color: #222;
+  color: var(--ink);
+  background: var(--surface);
+}
+.kit .kit-row > .kit-primary:not([aria-pressed]) {
+  background: var(--accent);
+  color: var(--paper);
+  border-color: var(--accent);
+}
+.kit .kit-row > .kit-primary:not([aria-pressed]):hover:not(:disabled) {
+  background: var(--ink);
 }
 .kit button:hover:not(:disabled) {
   border-color: var(--games-accent, #6f7f2e);
@@ -118,8 +127,8 @@ html[data-theme='tech'] .kit {
 }
 .kit-kicker {
   margin: 0;
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
+  font-size: 0.8rem;
+  letter-spacing: 0.045em;
   color: var(--games-muted, #626b61);
 }
 .kit-row {
@@ -182,7 +191,7 @@ html[data-theme='tech'] .kit {
 }
 .kit-help {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--games-muted, #626b61);
 }
 .kit-sr {

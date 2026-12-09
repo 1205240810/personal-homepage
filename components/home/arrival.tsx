@@ -1,136 +1,186 @@
+/* oxlint-disable nextjs/no-img-element -- The cover has pre-encoded WebP variants and an explicit responsive source set. */
+/* oxlint-disable nextjs/no-html-link-for-pages -- Each interactive room owns its document and audio lifecycle. */
 'use client';
-import { ThemeSwitcher } from '@/components/theme/theme-switcher';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ArrowRight, Gamepad2, SunMedium } from 'lucide-react';
+import { useRef, useState, type CSSProperties } from 'react';
+import {
+  ArrowDownRight,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  SunMedium,
+  Dices,
+  Orbit,
+  Map,
+} from 'lucide-react';
+import { SiteHeader } from '@/components/site/site-header';
 import { MusicControl } from '@/components/world/music-control';
 import { IcpFilingLink } from '@/components/icp-filing-link';
+import { ARRIVAL_ART } from '@/lib/arrival-art';
 import { ArrivalAtmosphere } from './arrival-atmosphere';
-import type { CSSProperties } from 'react';
-import type { ArrivalArt } from '@/lib/arrival-art';
 import './arrival.css';
-export default function Arrival({ art }: { art: ArrivalArt }) {
-  const [leaving, setLeaving] = useState(false);
-  const [lightsOn, setLightsOn] = useState(false);
-  const surface = useRef<HTMLElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    // Browsers restore this page from the back/forward cache with its last
-    // state: faded out, blurred and with pointer events disabled. Undo the
-    // exit transition so 返回 always lands on a usable welcome page.
-    const restore = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = null;
-      setLeaving(false);
-    };
-    window.addEventListener('pageshow', restore);
-    return () => {
-      window.removeEventListener('pageshow', restore);
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, []);
-  function enter(e: React.MouseEvent<HTMLAnchorElement>, href: string) {
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)
-      return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    e.preventDefault();
-    if (leaving) return;
-    setLeaving(true);
-    timer.current = setTimeout(() => location.assign(href), 280);
-  }
+
+const experiences = [
+  {
+    href: '/explore',
+    title: '沉睡机甲档案馆',
+    note: '沿栈道走进机甲，翻看舱室里的收藏',
+    icon: Map,
+  },
+  {
+    href: '/games/junqi',
+    title: '军棋',
+    note: '布阵、推演暗子，和 AI 或朋友对弈',
+    icon: Dices,
+  },
+  {
+    href: '/projects',
+    title: '交互作品',
+    note: '从相册分析到网络拓扑，动手试一试',
+    icon: Orbit,
+  },
+];
+
+function Cover() {
+  const [index, setIndex] = useState(0);
+  const [lights, setLights] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const art = ARRIVAL_ART[index];
+  const step = (by: number) =>
+    setIndex((i) => (i + by + ARRIVAL_ART.length) % ARRIVAL_ART.length);
   return (
-    <main
-      ref={surface}
-      className={`arrival ${leaving ? 'is-leaving' : ''} ${lightsOn ? 'lights-on' : ''}`}
-      style={
-        {
-          '--art-desktop': art.desktop,
-          '--art-mobile': art.mobile,
-        } as CSSProperties
-      }
-    >
-      <div className="arrival-scene">
+    <figure className="cover" aria-label="机甲画集">
+      <div
+        ref={frame}
+        className={lights ? 'cover-frame lit' : 'cover-frame'}
+        style={
+          { '--crop': art.desktop, '--crop-small': art.mobile } as CSSProperties
+        }
+      >
         <img
-          className="arrival-art"
           src={art.src}
           alt={art.alt}
+          width={1536}
+          height={1024}
           fetchPriority="high"
+          srcSet={
+            index === 0
+              ? '/art/forest-giant-small.webp 840w, /art/forest-giant.webp 1536w'
+              : undefined
+          }
+          sizes={
+            index === 0
+              ? '(max-width: 780px) 94vw, (max-width: 1350px) 54vw, 726px'
+              : undefined
+          }
         />
-        <div className="arrival-window-light" aria-hidden="true" />
-        <div className="arrival-inspection-beam" aria-hidden="true" />
-        <ArrivalAtmosphere surfaceRef={surface} lightsOn={lightsOn} />
+        <ArrivalAtmosphere surfaceRef={frame} lightsOn={lights} />
+        <div className="cover-light" aria-hidden="true" />
       </div>
-      <div className="arrival-shade" aria-hidden="true" />
-      <header className="arrival-header">
-        <span className="arrival-brand">
-          徒手拆机甲<span>个人档案馆</span>
+      <figcaption>
+        <span className="cover-caption" aria-live="polite" aria-atomic="true">
+          <b>FIG. {String(index + 1).padStart(2, '0')}</b>
+          {art.title}
         </span>
-        <div className="arrival-controls">
-          <ThemeSwitcher />
-          <button
-            className="arrival-light-switch"
-            aria-label={lightsOn ? '关闭检修灯' : '打开检修灯'}
-            aria-pressed={lightsOn}
-            onClick={() => setLightsOn((v) => !v)}
-            title={lightsOn ? '关闭检修灯' : '打开检修灯'}
-          >
-            <SunMedium size={17} strokeWidth={1.4} />
-            <span>检修灯</span>
-          </button>
-          <MusicControl reading={false} />
+        <button
+          type="button"
+          title="检修灯"
+          aria-label={lights ? '关闭检修灯' : '打开检修灯'}
+          aria-pressed={lights}
+          onClick={() => setLights((v) => !v)}
+        >
+          <SunMedium size={18} />
+        </button>
+        <button
+          type="button"
+          aria-label="上一幅机甲画"
+          onClick={() => step(-1)}
+        >
+          <ArrowLeft size={19} />
+        </button>
+        <button type="button" aria-label="下一幅机甲画" onClick={() => step(1)}>
+          <ArrowRight size={19} />
+        </button>
+      </figcaption>
+    </figure>
+  );
+}
+
+export default function Arrival({
+  reading,
+  count,
+}: {
+  reading: { slug: string; title: string; date: string }[];
+  count: number;
+}) {
+  return (
+    <div className="edition">
+      <SiteHeader tools={<MusicControl reading={false} />} />
+      <main>
+        <section className="edition-hero" aria-labelledby="edition-title">
+          <div className="edition-intro">
+            <p className="edition-kicker" lang="en">
+              TSCJJ / PERSONAL JOURNAL
+            </p>
+            <h1 id="edition-title">
+              徒手拆机甲<span>。</span>
+            </h1>
+            <p className="edition-deck">写算法，做些好玩的东西。</p>
+            <p className="edition-note">
+              这里收着我的竞赛笔记、工程作品和自制游戏。也可以走进机甲，沿着舱室慢慢逛。
+            </p>
+            <div className="edition-actions">
+              <a href="/workbench">
+                打开工作台 <ArrowRight size={19} />
+              </a>
+              <a href="/games">
+                游戏室 <ArrowUpRight size={18} />
+              </a>
+            </div>
+          </div>
+          <Cover />
+        </section>
+        <div className="edition-index">
+          <section aria-labelledby="edition-read">
+            <header>
+              <h2 id="edition-read">选读</h2>
+              <a href="/archive">
+                全部 {count} 篇 <ArrowUpRight size={16} />
+              </a>
+            </header>
+            {reading.map((p) => (
+              <a
+                key={p.slug}
+                className="edition-story"
+                href={'/posts/' + p.slug}
+              >
+                <time dateTime={p.date}>{p.date.replaceAll('-', '.')}</time>
+                <span>{p.title}</span>
+                <ArrowUpRight size={17} />
+              </a>
+            ))}
+          </section>
+          <section aria-labelledby="edition-play">
+            <header>
+              <h2 id="edition-play">去体验</h2>
+              <ArrowDownRight aria-hidden="true" size={22} />
+            </header>
+            {experiences.map(({ href, title, note, icon: Icon }) => (
+              <a className="edition-experience" href={href} key={href}>
+                <Icon size={24} strokeWidth={1.5} />
+                <span>
+                  {title}
+                  <small>{note}</small>
+                </span>
+                <ArrowUpRight size={17} />
+              </a>
+            ))}
+          </section>
         </div>
-      </header>
-      <div className="arrival-copy">
-        <p className="arrival-index">A PERSONAL ARCHIVE</p>
-        <h1>
-          徒手
-          <br />
-          拆机甲<span className="arrival-period">.</span>
-        </h1>
-        <p className="arrival-description">
-          阅读文章与作品，
-          <br />
-          或者，走进机甲慢慢探索。
-        </p>
-        <nav className="arrival-choices" aria-label="选择进入方式">
-          <a
-            href="/workbench"
-            onClick={(e) => enter(e, '/workbench')}
-            className="arrival-workbench"
-          >
-            <span>
-              打开工作台<small>直接阅读 · 试用作品</small>
-            </span>
-            <ArrowUpRight size={23} strokeWidth={1.4} />
-          </a>
-          <a
-            href="/explore"
-            onClick={(e) => enter(e, '/explore')}
-            className="arrival-explore"
-          >
-            <span>
-              进入机甲<small>自由行走 · 探索档案</small>
-            </span>
-            <ArrowRight size={23} strokeWidth={1.4} />
-          </a>
-          {/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- Preserve the welcome transition and start games in an isolated document. */}
-          <a
-            href="/games"
-            onClick={(e) => enter(e, '/games')}
-            className="arrival-games"
-          >
-            <Gamepad2 size={19} strokeWidth={1.4} aria-hidden="true" />
-            <span>
-              游戏室<small>牌桌 · 数独 · 解谜小游戏</small>
-            </span>
-            <ArrowUpRight size={18} strokeWidth={1.4} aria-hidden="true" />
-          </a>
-        </nav>
-      </div>
-      <footer className="arrival-footer">
-        <span>徒手拆机甲 · 算法、工程与日常</span>
+      </main>
+      <footer>
+        <a href="/about">关于徒手拆机甲</a>
         <IcpFilingLink />
       </footer>
-    </main>
+    </div>
   );
 }

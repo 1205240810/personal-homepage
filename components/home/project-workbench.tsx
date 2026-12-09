@@ -1,9 +1,9 @@
+/* oxlint-disable nextjs/no-img-element -- Pre-sized local WebP variants are served directly on both deployment targets. */
 'use client';
 import { useState } from 'react';
 import { ArrowUpRight, Network, Images, Check, RotateCcw } from 'lucide-react';
 import { addressPlan } from '@/lib/project-preview';
 import photos from '@/content/data/album-preview.json';
-import './project-workbench.css';
 
 export function NetworkPreview() {
   const [lan, setLan] = useState('1'),
@@ -109,13 +109,13 @@ export function NetworkPreview() {
               : '重新验收'}
           {stage === 2 ? <RotateCcw size={14} /> : <ArrowUpRight size={14} />}
         </button>
-        <span role="status">
+        <output>
           {stage === 0
             ? '规划完成，等待应用'
             : stage === 1
               ? '配置已模拟下发，可继续 Ping'
               : `目标 ${plan[3].ip.split('/')[0]} 已在地址计划中 ✓`}
-        </span>
+        </output>
       </div>
       <p className="demo-disclosure">
         地址规划在本地计算；应用、下发和 Ping 使用模拟回执。
@@ -195,7 +195,7 @@ export function AlbumPreview() {
               onClick={() => setSelected(selected === p.id ? null : p.id)}
             >
               <img
-                src={p.url}
+                src={`/art/album/preview/${p.id}-480.webp`}
                 alt={`${p.season}季${p.time}的${p.type}照片`}
                 loading="lazy"
               />
@@ -226,7 +226,7 @@ export function AlbumPreview() {
           </div>
         )}
       </div>
-      <div className="demo-photo-stats" role="status">
+      <output className="demo-photo-stats">
         <span>
           命中 <strong>{visible.length}</strong> / 6
         </span>
@@ -236,7 +236,7 @@ export function AlbumPreview() {
         <span>
           纹理均值 <strong>{avg('texture_complexity')}</strong>
         </span>
-      </div>
+      </output>
       {current ? (
         <div className="demo-photo-evidence">
           <strong>PHOTO {String(current.id).padStart(3, '0')}</strong>
@@ -247,6 +247,9 @@ export function AlbumPreview() {
             原始规则分值：色彩 {current.features.color_score} / 纹理{' '}
             {current.features.texture_complexity}
           </span>
+          <a href={current.url} target="_blank" rel="noreferrer">
+            查看原图 ↗
+          </a>
           <button onClick={() => setSelected(null)}>收起</button>
         </div>
       ) : (

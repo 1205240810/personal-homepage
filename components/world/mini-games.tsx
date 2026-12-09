@@ -69,7 +69,7 @@ function CircuitGame({ onComplete }: { onComplete: (moves: number) => void }) {
               className={`pipe-tile ${lit.has(index) ? 'energized' : ''}`}
               onClick={() => rotate(index)}
               disabled={solved}
-              aria-label={`${index + 1} 号接头，顺时针旋转`}
+              aria-label={`${index + 1} 号接头，连接${['上', '右', '下', '左'].filter((_, i) => mask & (1 << i)).join('和')}，${lit.has(index) ? '已通电' : '未通电'}，顺时针旋转`}
               data-mask={mask}
             >
               <svg viewBox="0 0 100 100" aria-hidden="true">

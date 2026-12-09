@@ -7,6 +7,9 @@
   /* Type scale (1.2 ratio around a 15px body). */
   --font-sans:
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-display:
+    'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun,
+    serif;
   --font-mono: 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace;
   --text-2xs: 11px;
   --text-xs: 12px;
@@ -32,7 +35,7 @@
   --space-7: 48px;
   --space-8: 72px;
   --space-9: 112px;
-  --page-max: 1180px;
+  --page-max: 1240px;
   --page-gutter: clamp(20px, 5vw, 56px);
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -40,17 +43,17 @@
   --radius-pill: 999px;
 
   /* Palette: warm paper, deep pine ink, one green accent, one rust highlight. */
-  --paper: #f6f5ee;
-  --surface: #fcfbf6;
-  --surface-sunk: #efeee5;
-  --ink: #23302a;
-  --ink-soft: #57655b;
-  --ink-faint: #8a958b;
+  --paper: #f8f7f2;
+  --surface: #fffefa;
+  --surface-sunk: #eeeee7;
+  --ink: #152c2c;
+  --ink-soft: #506260;
+  --ink-faint: #667573;
   --line: rgba(35, 48, 42, 0.1);
   --line-strong: rgba(35, 48, 42, 0.18);
-  --accent: #4f7049;
-  --accent-soft: rgba(79, 112, 73, 0.1);
-  --rust: #ac562f;
+  --accent: #08685f;
+  --accent-soft: rgba(8, 104, 95, 0.09);
+  --rust: #b94222;
 
   /* Soft layered shadows: a hairline top highlight, a contact shadow and a
      wide ambient one. Never a single hard drop shadow. */
@@ -81,7 +84,7 @@ html[data-theme='tech'] {
   --surface-sunk: #0d151c;
   --ink: #e4ecf1;
   --ink-soft: #9fb0bc;
-  --ink-faint: #6c7d89;
+  --ink-faint: #899ead;
   --line: rgba(170, 205, 230, 0.1);
   --line-strong: rgba(170, 205, 230, 0.2);
   --accent: #7cc7df;

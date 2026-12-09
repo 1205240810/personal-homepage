@@ -773,22 +773,50 @@ export function createWorld(
       transitionTimer = setTimeout(finish, 330);
     } else finish();
   }
+  // Render at display density without changing world coordinates. FIT keeps
+  // pointer conversion in Phaser. Cap the backing store on large monitors.
+  const viewport = () => {
+    const width = Math.max(1, parent.clientWidth);
+    const height = Math.max(1, parent.clientHeight);
+    const density = Math.max(
+      1,
+      Math.min(
+        window.devicePixelRatio || 1,
+        2,
+        Math.sqrt(4_000_000 / (width * height)),
+      ),
+    );
+    return {
+      width: Math.round(width * density),
+      height: Math.round(height * density),
+    };
+  };
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    width: parent.clientWidth,
-    height: parent.clientHeight,
+    ...viewport(),
     backgroundColor: '#202e35',
     pixelArt: false,
     antialias: true,
     roundPixels: false,
-    scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     scene: [ArchiveScene],
     audio: { noAudio: true },
     input: { keyboard: true, touch: true },
     fps: { target: 60 },
     banner: false,
   });
+  const resize = () => {
+    if (destroyed || !game.isBooted || !game.canvas) return;
+    const { width, height } = viewport();
+    game.scale.getParentBounds();
+    if (game.scale.width !== width || game.scale.height !== height)
+      game.scale.setGameSize(width, height);
+    else game.scale.refresh();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(parent);
+  window.addEventListener('resize', resize);
   const blur = () => {
     active?.resetInput();
     input = { x: 0, y: 0 };
@@ -812,6 +840,8 @@ export function createWorld(
   return {
     destroy() {
       destroyed = true;
+      observer.disconnect();
+      window.removeEventListener('resize', resize);
       if (transitionTimer) clearTimeout(transitionTimer);
       save();
       window.removeEventListener('blur', blur);

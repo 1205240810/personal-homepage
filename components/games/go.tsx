@@ -762,7 +762,7 @@ export function GoGame() {
         </select>
       </header>
       {!problem && (
-        <div className="kit-row">
+        <div className="kit-row go-setup">
           <select
             ref={sizeSel}
             aria-label="棋盘"
@@ -794,6 +794,7 @@ export function GoGame() {
           <select
             ref={handicapSel}
             aria-label="让子"
+            title="让子时黑方先摆子，白方先行"
             value={handicap}
             onChange={(e) => setHandicap(Number(e.target.value))}
           >
@@ -802,7 +803,7 @@ export function GoGame() {
               .filter((k) => size > 9 || k <= 5)
               .map((k) => (
                 <option key={k} value={k}>
-                  让 {k} 子（黑）
+                  让{k}子
                 </option>
               ))}
           </select>

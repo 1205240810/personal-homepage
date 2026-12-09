@@ -7,6 +7,7 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resizedView } from '../../../components/games/canvas-view';
 import { LifeSandbox } from '../../../components/games/life-sandbox';
 import {
   CHALLENGE_BOARD,
@@ -50,6 +51,31 @@ afterEach(() => {
 });
 
 describe('生命游戏沙盒', () => {
+  it('旋转屏幕后全盘重新适配，手动缩放保留视口中心', () => {
+    const oldFit = { cell: 2, x: 0, y: 80 };
+    const fit = { cell: 4, x: 80, y: 0 };
+    expect(resizedView(oldFit, oldFit, fit, 160, 120)).toEqual(fit);
+    expect(
+      resizedView({ cell: 12, x: -800, y: -520 }, oldFit, fit, 160, 120),
+    ).toEqual({ cell: 12, x: -560, y: -480 });
+  });
+
+  it('从空棋盘放入滑翔机，演化与重置都保留五个细胞', () => {
+    mount();
+    const add = screen.getByRole('button', { name: '放入滑翔机' });
+    fireEvent.click(add);
+    expect(pop()).toBe(5);
+    expect(add.hasAttribute('disabled')).toBe(true);
+    for (let i = 0; i < 4; i++) key('n');
+    expect(gen()).toBe(4);
+    expect(pop()).toBe(5);
+    fireEvent.click(screen.getByRole('button', { name: '回到第 0 代' }));
+    expect(pop()).toBe(5);
+    key('c');
+    expect(pop()).toBe(0);
+    expect(add.hasAttribute('disabled')).toBe(false);
+  });
+
   it('键盘光标逐格编辑，单步演化并更新代数和人口', () => {
     mount();
     board().focus();

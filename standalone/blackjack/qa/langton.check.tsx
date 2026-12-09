@@ -29,6 +29,15 @@ describe('朗顿蚂蚁', () => {
     const drawImage = vi.fn();
     const putImageData = vi.fn();
     const ctx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      rotate: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      stroke: vi.fn(),
       clearRect: vi.fn(),
       fillRect: vi.fn(),
       setTransform: vi.fn(),
@@ -61,6 +70,13 @@ describe('朗顿蚂蚁', () => {
     expect(ants()).toBe('1');
     expect(putImageData).toHaveBeenCalledOnce();
     expect(drawImage).toHaveBeenCalledOnce();
+    expect(ctx.rotate).toHaveBeenCalledWith(0);
+    expect(ctx.stroke).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /单步/ }));
+    act(() => {
+      [...frames.values()][0](32);
+    });
+    expect(ctx.rotate).toHaveBeenLastCalledWith(Math.PI / 2);
   });
 
   it('单步、+1000、键盘 N 与 A 放蚂蚁', () => {

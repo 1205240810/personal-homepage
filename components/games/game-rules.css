@@ -11,13 +11,13 @@
   gap: 0.45rem;
   padding: 0.3rem 0.8rem 0.3rem 0.35rem;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface-gradient);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-size: 0.8125rem;
   cursor: pointer;
-  box-shadow: var(--shadow-1);
+  box-shadow: none;
   transition:
     border-color 0.15s,
     transform 0.15s;
@@ -39,7 +39,7 @@
   width: 1.35rem;
   height: 1.35rem;
   border-radius: 50%;
-  background: var(--rust);
+  background: var(--accent);
   color: var(--paper);
   font-weight: 700;
   font-size: 0.75rem;
@@ -49,12 +49,14 @@
   padding: 1rem 1.15rem 1.1rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg, 14px);
-  background: var(--surface-gradient);
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
   box-shadow: var(--shadow-2);
   text-align: left;
-  max-width: 980px;
+  max-width: 1080px;
+  font-size: 0.9375rem;
+  line-height: 1.8;
   animation: game-rules-in 0.18s ease-out;
 }
 .game-rules-panel:focus {
@@ -98,7 +100,7 @@
 .game-rules-goal b,
 .game-rules-panel h3 {
   color: var(--rust);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -107,7 +109,7 @@
 }
 .game-rules-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
   gap: 0.25rem 1.6rem;
 }
 .game-rules-panel h3 {
@@ -162,6 +164,40 @@
   position: relative;
   z-index: 5;
 }
+/* The standalone tables keep their dark felt in the light site theme. */
+html:not([data-theme='tech'])
+  :is(
+    .poker-immersive,
+    .blackjack-room-shell,
+    .standalone-room-stud,
+    .standalone-room-yahtzee
+  )
+  .game-rules-trigger {
+  color: #ecebe1;
+  border-color: #e2e6d74d;
+  background: #ffffff09;
+}
+html:not([data-theme='tech'])
+  :is(
+    .poker-immersive,
+    .blackjack-room-shell,
+    .standalone-room-stud,
+    .standalone-room-yahtzee
+  )
+  .game-rules-trigger:hover {
+  border-color: #e2e6d7aa;
+}
+html:not([data-theme='tech'])
+  :is(
+    .poker-immersive,
+    .blackjack-room-shell,
+    .standalone-room-stud,
+    .standalone-room-yahtzee
+  )
+  .game-rules-mark {
+  background: #dfce9c;
+  color: #172620;
+}
 @media (max-width: 640px) {
   .game-rules-panel::backdrop {
     background: rgb(0 0 0 / 0.32);
@@ -189,7 +225,8 @@
     position: sticky;
     top: -1rem;
     padding-top: 0.2rem;
-    background: inherit;
+    background: var(--surface);
+    z-index: 1;
   }
   @keyframes game-rules-up {
     from {
@@ -217,10 +254,4 @@
 .game-page-head .game-rules-panel {
   flex-basis: 100%;
   margin-top: 0;
-}
-@media (max-width: 640px) {
-  .game-page-head .game-rules-trigger {
-    margin-left: 0;
-    margin-top: 6px;
-  }
 }

@@ -32,8 +32,23 @@ function rigged(p: Card[], b: Card[], shoe: Card[] = []): DuelState {
     deadline: TURN_MS,
   };
 }
+// Mirror the revision attached by the browser. Tests can supply an earlier
+// revision explicitly to simulate an action queued from an obsolete view.
+function request(
+  s: DuelState,
+  seat: number,
+  action: unknown,
+  random: () => number,
+  now: number,
+) {
+  const message =
+    action && typeof action === 'object' && !Array.isArray(action)
+      ? { positionRevision: s.positionRevision, ...action }
+      : action;
+  return m.act(s, seat, message, random, now);
+}
 const act = (s: DuelState, seat: number, a: unknown, now = 0) => {
-  const r = m.act(s, seat, a, rng, now);
+  const r = request(s, seat, a, rng, now);
   if (r.error !== undefined) throw new Error(r.error);
   return r.state;
 };
@@ -55,7 +70,7 @@ void describe('blackjack duel rules', () => {
   });
   void it('player first, banker second; turn order enforced; ties push', () => {
     const s = rigged([C(10), C(7)], [C(9), C(8)]);
-    assert.ok(m.act(s, 1, { type: 'stand' }, rng, 0).error);
+    assert.ok(request(s, 1, { type: 'stand' }, rng, 0).error);
     const s1 = act(s, 0, { type: 'stand' });
     assert.equal(s1.phase, 'banker');
     const s2 = act(s1, 1, { type: 'stand' });
@@ -139,12 +154,12 @@ void describe('blackjack duel rules', () => {
       [0, null],
       [0, []],
     ] as const) {
-      assert.ok(m.act(s, seat, action, rng, 0).error);
+      assert.ok(request(s, seat, action, rng, 0).error);
       assert.deepEqual(s, before);
     }
     const hit = act(s, 0, { type: 'hit' });
     assert.equal((m.view(hit, 0, 0) as DuelView).canDouble, false);
-    assert.ok(m.act(hit, 0, { type: 'double' }, rng, 0).error);
+    assert.ok(request(hit, 0, { type: 'double' }, rng, 0).error);
     assert.deepEqual(
       s,
       before,
@@ -159,7 +174,7 @@ void describe('blackjack duel rules', () => {
     ] as [number, number][]) {
       const poor = { ...s, chips };
       assert.equal((m.view(poor, 0, 0) as DuelView).canDouble, false);
-      assert.ok(m.act(poor, 0, { type: 'double' }, rng, 0).error);
+      assert.ok(request(poor, 0, { type: 'double' }, rng, 0).error);
     }
     const doubled = act(s, 0, { type: 'double' });
     assert.equal(
@@ -175,16 +190,31 @@ void describe('blackjack duel rules', () => {
     );
     assert.deepEqual(done.chips, [1080, 920]);
   });
+  void it('ignores duplicate hits from the same displayed hand, including at the same timestamp', () => {
+    const s = rigged([C(2), C(3)], [C(7), C(8)], [C(4), C(5)]);
+    const first = act(s, 0, { type: 'hit' });
+    assert.equal(first.phase, 'player');
+    assert.equal(first.deadline, s.deadline);
+    assert.throws(
+      () =>
+        act(first, 0, { type: 'hit', positionRevision: s.positionRevision }),
+      /已更新/,
+    );
+    assert.equal(first.hands[0].length, 3);
+    assert.equal(act(first, 0, { type: 'hit' }).hands[0].length, 4);
+    const timed = m.tick!(first, rng, first.deadline!);
+    assert.ok(timed.positionRevision > first.positionRevision);
+  });
   void it('enforces each 30-second deadline, including actions that arrive before a delayed timer', () => {
     const s = rigged([C(10), C(7)], [C(9), C(8)]);
     assert.equal(m.nextTick!(s), TURN_MS);
     assert.equal(m.tick!(s, rng, TURN_MS - 1), s);
     for (const type of ['hit', 'stand', 'double']) {
       assert.ok(
-        m.act(s, 0, { type }, rng, TURN_MS).error,
+        request(s, 0, { type }, rng, TURN_MS).error,
         `${type} at deadline must be rejected`,
       );
-      assert.ok(m.act(s, 0, { type }, rng, TURN_MS + 1000).error);
+      assert.ok(request(s, 0, { type }, rng, TURN_MS + 1000).error);
     }
     const t = m.tick!(s, rng, TURN_MS);
     assert.equal(t.phase, 'banker');
@@ -196,7 +226,7 @@ void describe('blackjack duel rules', () => {
     assert.equal(done.deadline, null);
     assert.match(done.log.join(), /庄家超时/);
     assert.equal(m.tick!(done, rng, 3 * TURN_MS), done);
-    assert.ok(m.act(done, 0, { type: 'hit' }, rng, 3 * TURN_MS).error);
+    assert.ok(request(done, 0, { type: 'hit' }, rng, 3 * TURN_MS).error);
   });
   void it('new decisions get 30 seconds, but reconnects do not reset the clock or hand', () => {
     const s = rigged([C(3), C(4)], [C(2), C(5)], [C(2)]);
@@ -216,7 +246,7 @@ void describe('blackjack duel rules', () => {
     );
     assert.equal(bankrupt.phase, 'over');
     assert.deepEqual(bankrupt.chips, [0, 2000]);
-    assert.ok(m.act(bankrupt, 0, { type: 'next' }, rng, 0).error);
+    assert.ok(request(bankrupt, 0, { type: 'next' }, rng, 0).error);
     const ready = act(bankrupt, 0, { type: 'rematch' });
     assert.equal(ready.phase, 'over');
     assert.deepEqual(ready.ready, [true, false]);
@@ -342,9 +372,18 @@ void describe('blackjack duel over the relay', () => {
         const first = va.banker === 0 ? b : a;
         const second = va.banker === 0 ? a : b;
         first.act({ type: 'stand' });
+        await until(() => first.snapshot.error?.includes('请刷新页面'));
+        assert.equal(first.snapshot.view?.phase, 'player');
+        first.act({
+          positionRevision: first.snapshot.view!.positionRevision,
+          type: 'stand',
+        });
         await until(() => second.snapshot.view?.phase !== 'player');
         if (second.snapshot.view?.phase === 'banker')
-          second.act({ type: 'stand' });
+          second.act({
+            positionRevision: second.snapshot.view!.positionRevision,
+            type: 'stand',
+          });
       }
       await until(
         () =>
@@ -359,9 +398,19 @@ void describe('blackjack duel over the relay', () => {
         'cards revealed at showdown',
       );
       const banker = a.snapshot.view!.banker;
-      a.act({ type: 'next' });
-      b.act({ type: 'next' });
-      await until(() => a.snapshot.view?.round === round + 2);
+      a.act({
+        positionRevision: a.snapshot.view!.positionRevision,
+        type: 'next',
+      });
+      b.act({
+        positionRevision: b.snapshot.view!.positionRevision,
+        type: 'next',
+      });
+      await until(
+        () =>
+          a.snapshot.view?.round === round + 2 &&
+          b.snapshot.view?.round === round + 2,
+      );
       assert.notEqual(a.snapshot.view!.banker, banker, 'banker alternates');
     }
     a.close();

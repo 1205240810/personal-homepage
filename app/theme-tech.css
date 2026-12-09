@@ -105,7 +105,7 @@ html[data-theme='tech'] .theme-switcher {
 
 /* ---- Shared HUD helpers ------------------------------------------------- */
 html[data-theme='tech']
-  :is(.b-mono, .eyebrow, .b-index, .arrival-index, time, kbd, code) {
+  :is(.b-mono, .eyebrow, .b-index, time, kbd, code) {
   font-family: var(--tech-mono);
 }
 
@@ -189,80 +189,10 @@ html[data-theme='tech'] .sg .sg-error-tag {
 html[data-theme='tech']
   :is(
     .room-game,
-    #workbench .b-game-room,
-    .arrival-workbench,
-    .arrival-explore
+    #workbench .b-game-room
   ):hover {
   border-color: var(--tech-rule-strong);
 }
-
-/* Home hero: a cooler, quieter grade over the artwork. */
-html[data-theme='tech'] .arrival-art {
-  filter: saturate(0.72) contrast(1.06) brightness(0.86);
-}
-html[data-theme='tech'] .arrival-shade {
-  background:
-    linear-gradient(
-      90deg,
-      #050b12d9 0%,
-      #050b1280 32%,
-      #050b1220 58%,
-      #0000 78%
-    ),
-    linear-gradient(
-      0deg,
-      #050b12c0,
-      transparent 34%,
-      transparent 82%,
-      #050b1266
-    ),
-    linear-gradient(135deg, rgb(124 199 223 / 0.1), rgb(20 40 80 / 0.18));
-}
-html[data-theme='tech'] .arrival-index {
-  color: var(--tech-accent);
-  letter-spacing: 0.24em;
-}
-@media (max-width: 520px) {
-  html[data-theme='tech'] .arrival-index {
-    letter-spacing: 0.14em;
-  }
-}
-html[data-theme='tech'] .arrival-copy h1 {
-  text-shadow: 0 2px 18px #000a;
-}
-html[data-theme='tech'] .arrival-period {
-  color: var(--tech-accent);
-}
-html[data-theme='tech'] .arrival-workbench {
-  color: var(--tech-ink);
-  /* The paper button's light gradient must not show through in this theme. */
-  background-image: none;
-  background-color: rgb(8 30 44 / 0.82);
-  border: 1px solid var(--tech-rule-strong);
-  box-shadow: var(--tech-glow);
-}
-html[data-theme='tech'] .arrival-workbench small,
-html[data-theme='tech'] .arrival-explore small {
-  color: var(--tech-muted);
-}
-html[data-theme='tech'] .arrival-explore {
-  color: var(--tech-ink);
-  background-image: none;
-  background-color: rgb(6 12 19 / 0.72);
-  border-color: var(--tech-rule);
-}
-html[data-theme='tech'] .arrival-choices a.arrival-games {
-  background-image: none;
-  color: var(--tech-ink);
-}
-html[data-theme='tech'] .arrival-choices .arrival-games:hover {
-  color: var(--tech-accent);
-}
-html[data-theme='tech'] :is(.arrival-light-switch, .arrival-controls button) {
-  border-color: var(--tech-rule-strong);
-}
-
-/* Section numbers and nav indices read as HUD readouts. */
 
 /* Mech sweeper: dark steel modules with cyan readouts. */
 html[data-theme='tech'] .sweeper-levels button {

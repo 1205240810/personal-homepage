@@ -36,6 +36,7 @@ import {
   useReducedMotion,
   useThemeName,
 } from './kit';
+import { resizedView, type View } from './canvas-view';
 import './kit.css';
 import './palette.css';
 
@@ -76,7 +77,6 @@ function paintWorld(d: Uint8ClampedArray, w: World, palette: Rgb[], ant: Rgb) {
     d[j + 2] = ant[2];
   }
 }
-type View = { cell: number; x: number; y: number };
 function fitView(c: HTMLCanvasElement): View {
   const cell = Math.min(c.clientWidth, c.clientHeight) / LANGTON_SIZE || 2;
   return {
@@ -200,11 +200,20 @@ export function LangtonAnt() {
       );
     const antRgb = toRgb(octx, c['piece-hero']);
     const img = octx.createImageData(LANGTON_SIZE, LANGTON_SIZE);
+    let fit = fitView(canvas);
     const resize = () => {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       canvas.width = Math.round(canvas.clientWidth * dpr);
       canvas.height = Math.round(canvas.clientHeight * dpr);
-      if (!viewRef.current) viewRef.current = fitView(canvas);
+      const next = fitView(canvas);
+      viewRef.current = resizedView(
+        viewRef.current ?? fit,
+        fit,
+        next,
+        LANGTON_SIZE,
+        LANGTON_SIZE,
+      );
+      fit = next;
       dirtyRef.current = true;
     };
     resize();
@@ -243,17 +252,25 @@ export function LangtonAnt() {
         LANGTON_SIZE * v.cell,
         LANGTON_SIZE * v.cell,
       );
-      if (v.cell >= 6)
-        for (const a of w.ants) {
-          ctx.strokeStyle = `rgb(${antRgb.join(',')})`;
-          ctx.lineWidth = 2;
-          ctx.strokeRect(
-            v.x + a.x * v.cell - 1,
-            v.y + a.y * v.cell - 1,
-            v.cell + 2,
-            v.cell + 2,
-          );
-        }
+      // Keep the heading visible even when one cell is only a pixel wide.
+      // An open ring leaves the trail underneath visible.
+      for (const a of w.ants) {
+        const radius = Math.max(7, v.cell * 0.7);
+        ctx.save();
+        ctx.translate(v.x + (a.x + 0.5) * v.cell, v.y + (a.y + 0.5) * v.cell);
+        ctx.rotate((a.dir * Math.PI) / 2);
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, -Math.PI / 3, (Math.PI * 4) / 3);
+        ctx.lineTo(0, -radius - 5);
+        ctx.closePath();
+        ctx.strokeStyle = c['games-paper'];
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.strokeStyle = c['piece-hero'];
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
     };
     raf = requestAnimationFrame(frame);
     return () => {
@@ -296,6 +313,7 @@ export function LangtonAnt() {
     const w = world();
     record(w, highway);
     worldRef.current = freshWorld(nextRule);
+    fit();
     setRunning(false);
     setHighway(null);
     setStats({ steps: 0, ants: 1 });
@@ -536,6 +554,7 @@ export function LangtonAnt() {
         <span className="kit-mono">
           {LANGTON_SIZE}×{LANGTON_SIZE} 环面
         </span>
+        <span>尖角指向蚂蚁前进的方向</span>
         {best && (
           <span>
             本机最长 {best.maxSteps.toLocaleString('en-US')} 步

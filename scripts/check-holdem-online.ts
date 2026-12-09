@@ -36,8 +36,23 @@ const fresh = (bots: 1 | 2 | 3 = 2) =>
 const total = (s: OnlineHoldemState) =>
   s.game!.stacks.reduce((a, b) => a + b, 0) +
   (s.game!.result ? 0 : s.game!.committed.reduce((a, b) => a + b, 0));
+// Mirror the revision attached by the browser. Tests can supply an earlier
+// revision explicitly to simulate an action queued from an obsolete view.
+function request(
+  s: OnlineHoldemState,
+  seat: number,
+  action: unknown,
+  random: () => number,
+  now: number,
+) {
+  const message =
+    action && typeof action === 'object' && !Array.isArray(action)
+      ? { positionRevision: s.positionRevision, ...action }
+      : action;
+  return m.act(s, seat, message, random, now);
+}
 const act = (s: OnlineHoldemState, seat: number, a: unknown, now = 0) => {
-  const r = m.act(s, seat, a, rng, now);
+  const r = request(s, seat, a, rng, now);
   if ('error' in r) throw new Error(r.error);
   return r.state;
 };
@@ -48,7 +63,7 @@ function playOut(s: OnlineHoldemState, now = 0) {
     const p = s.humanAt.indexOf(g.toAct!);
     now += 1000;
     if (p >= 0) {
-      const r = m.act(s, p, { type: 'call' }, rng, now);
+      const r = request(s, p, { type: 'call' }, rng, now);
       s = 'error' in r ? act(s, p, { type: 'check' }, now) : r.state;
     } else s = m.tick!(s, rng, Math.max(now, s.deadline!));
   }
@@ -105,11 +120,11 @@ void describe('holdem online rules', () => {
     const s = fresh();
     const g = s.game!;
     const waiting = s.humanAt.findIndex((t) => t !== g.toAct);
-    assert.ok(m.act(s, waiting, { type: 'call' }, rng, 0).error);
+    assert.ok(request(s, waiting, { type: 'call' }, rng, 0).error);
     const p = s.humanAt.indexOf(g.toAct!);
     if (p >= 0) {
-      assert.ok(m.act(s, p, { type: 'raise', to: 1 }, rng, 0).error);
-      assert.ok(m.act(s, p, { type: 'nope' }, rng, 0).error);
+      assert.ok(request(s, p, { type: 'raise', to: 1 }, rng, 0).error);
+      assert.ok(request(s, p, { type: 'nope' }, rng, 0).error);
     }
   });
   void it('rejects a queued human action at its deadline without applying it to the next turn', () => {
@@ -118,15 +133,15 @@ void describe('holdem online rules', () => {
     const p = s.humanAt.indexOf(s.game!.toAct!);
     assert.equal(p, 0);
     assert.equal(
-      m.act(s, p, { type: 'call' }, rng, s.deadline! - 1).error,
+      request(s, p, { type: 'call' }, rng, s.deadline! - 1).error,
       undefined,
     );
     assert.match(
-      m.act(s, p, { type: 'call' }, rng, s.deadline!).error!,
+      request(s, p, { type: 'call' }, rng, s.deadline!).error!,
       /超时/,
     );
     assert.match(
-      m.act(s, p, { type: 'call' }, rng, s.deadline! + 100).error!,
+      request(s, p, { type: 'call' }, rng, s.deadline! + 100).error!,
       /超时/,
     );
     assert.equal(JSON.stringify(s), before);
@@ -255,6 +270,29 @@ void describe('holdem online rules', () => {
     assert.equal(s.game!.hand, 3);
     assert.ok(s.deadline! - 0 >= 0 && NEXT_HAND_MS > 0);
   });
+  void it('does not carry an old fold or ready vote into a later hand', () => {
+    const first = fresh(1);
+    const end = playOut(first);
+    const next = m.tick!(end, rng, end.deadline!);
+    // With three seats the second button is also a human.
+    const actor = next.humanAt.indexOf(next.game!.toAct!);
+    assert.ok(actor >= 0);
+    assert.throws(
+      () =>
+        act(next, actor, {
+          type: 'fold',
+          positionRevision: first.positionRevision,
+        }),
+      /已更新/,
+    );
+    const later = playOut(next);
+    assert.throws(
+      () =>
+        act(later, 0, { type: 'next', positionRevision: end.positionRevision }),
+      /已更新/,
+    );
+    assert.deepEqual(later.ready, [false, false]);
+  });
   void it('busted seats rebuy automatically', () => {
     let s = playOut(fresh());
     s = { ...s, stacks: s.stacks.map((x, i) => (i === 1 ? 0 : x)) };
@@ -303,7 +341,15 @@ void describe('holdem online over the relay', () => {
         original.seats.find((s) => s.kind === 'ai')!.style,
         'tricky',
       );
-      b.act({ type: 'raise', to: 1000, seat: 0 });
+      a.act({ type: 'fold' });
+      await until(() => a.snapshot.error?.includes('请刷新页面'));
+      assert.equal(a.snapshot.view?.positionRevision, original.positionRevision);
+      b.act({
+        positionRevision: b.snapshot.view!.positionRevision,
+        type: 'raise',
+        to: 1000,
+        seat: 0,
+      });
       await until(() => b.snapshot.error);
       assert.match(b.snapshot.error!, /轮到/);
       outsider.join(code);
@@ -348,15 +394,27 @@ void describe('holdem online over the relay', () => {
             'opponent cards hidden',
           );
           if (v.legal)
-            c.act(v.legal.canCheck ? { type: 'check' } : { type: 'call' });
+            c.act({
+              positionRevision: v.positionRevision,
+              type: v.legal.canCheck ? 'check' : 'call',
+            });
         }
         await new Promise((r) => setTimeout(r, 30));
       }
+      await until(
+        () => b.snapshot.view?.hand === hand && b.snapshot.view?.result,
+      );
       const v = a.snapshot.view!;
       const sum = v.seats.reduce((t, x) => t + x.stack, 0);
       assert.equal(sum, 3000, 'chips conserved');
-      a.act({ type: 'next' });
-      b.act({ type: 'next' });
+      a.act({
+        positionRevision: a.snapshot.view!.positionRevision,
+        type: 'next',
+      });
+      b.act({
+        positionRevision: b.snapshot.view!.positionRevision,
+        type: 'next',
+      });
     }
     await until(() => a.snapshot.view?.hand === 3);
     a.close();

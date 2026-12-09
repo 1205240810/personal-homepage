@@ -1,12 +1,18 @@
 import Arrival from '@/components/home/arrival';
-import { headers } from 'next/headers';
-import { ARRIVAL_ART } from '@/lib/arrival-art';
-
-export const dynamic = 'force-dynamic';
+import { contentSource } from '@/lib/content/source';
 
 export default async function Home() {
-  await headers();
-  // Pick on the server so hydration keeps the same image and only one is loaded.
-  const art = ARRIVAL_ART[Math.floor(Math.random() * ARRIVAL_ART.length)];
-  return <Arrival art={art} />;
+  const posts = await contentSource.list();
+  const picks = ['icpc-2022-hefei', 'knapsack-dp', 'game-theory'];
+  const published = posts.filter((post) => post.status !== 'draft');
+  const selected = picks.flatMap((slug) =>
+    published.filter((post) => post.slug === slug),
+  );
+  const reading = [
+    ...selected,
+    ...published.filter((p) => !selected.includes(p)),
+  ]
+    .slice(0, 3)
+    .map(({ slug, title, date }) => ({ slug, title, date }));
+  return <Arrival reading={reading} count={published.length} />;
 }

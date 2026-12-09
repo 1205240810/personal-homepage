@@ -1,10 +1,10 @@
 import { GAMES, type GameId } from './catalog.ts';
 
-// Browser-local "recently played" list for the game room. Only game IDs and
-// visit times are stored; nothing leaves the browser.
+// Keep the last mode, never the invitation URL or room code. Existing v1
+// records have no online flag and continue to open the local game.
 export const RECENT_GAMES_KEY = 'tscjj:games:recent:v1';
 export const MAX_RECENT = 4;
-export type RecentGame = { id: GameId; at: number };
+export type RecentGame = { id: GameId; at: number; online?: true };
 
 const IDS = new Set<string>(GAMES.map((game) => game.id));
 export const isGameId = (value: unknown): value is GameId =>
@@ -17,7 +17,7 @@ export function validateRecent(value: unknown): RecentGame[] {
   const list: RecentGame[] = [];
   for (const item of value.slice(0, 50)) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
-    const { id, at } = item as Record<string, unknown>;
+    const { id, at, online } = item as Record<string, unknown>;
     if (
       !isGameId(id) ||
       seen.has(id) ||
@@ -27,7 +27,11 @@ export function validateRecent(value: unknown): RecentGame[] {
     )
       continue;
     seen.add(id);
-    list.push({ id, at });
+    list.push(
+      online === true && GAMES.some((g) => g.id === id && g.online)
+        ? { id, at, online: true }
+        : { id, at },
+    );
   }
   return list.sort((a, b) => b.at - a.at).slice(0, MAX_RECENT);
 }
@@ -36,8 +40,12 @@ export function pushRecent(
   list: readonly RecentGame[],
   id: GameId,
   now: number,
+  online = false,
 ): RecentGame[] {
-  return [{ id, at: now }, ...list.filter((item) => item.id !== id)].slice(
+  const latest: RecentGame = online
+    ? { id, at: now, online: true }
+    : { id, at: now };
+  return [latest, ...list.filter((item) => item.id !== id)].slice(
     0,
     MAX_RECENT,
   );
@@ -65,6 +73,7 @@ export function markRecent(
   id: GameId,
   now: number,
   storage?: Pick<Storage, 'getItem' | 'setItem'>,
+  online = false,
 ) {
   try {
     const store = storage ?? window.localStorage;
@@ -72,6 +81,7 @@ export function markRecent(
       parseRecent(store.getItem(RECENT_GAMES_KEY)),
       id,
       now,
+      online,
     );
     store.setItem(RECENT_GAMES_KEY, JSON.stringify(next));
     return next;

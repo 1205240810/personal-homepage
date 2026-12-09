@@ -109,6 +109,17 @@ html[data-theme='tech'] .life-stage {
   color: var(--games-ink, #282d29);
   font-size: 1.05rem;
 }
+.life-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.life-start button {
+  flex: none;
+}
 .life-board {
   position: relative;
 }

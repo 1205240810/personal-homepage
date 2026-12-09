@@ -51,6 +51,7 @@ import { PrivateVault } from './private-vault';
 import { WalkerPortrait } from './start-screen';
 import type { MiniGameId } from '@/lib/world/types';
 import './mobile-explore.css';
+import './exploration.css';
 
 type Panel =
   | 'vault'
@@ -82,6 +83,7 @@ export default function WorldShell({
     [panel, setPanel] = useState<Panel>(null),
     [chapter, setChapter] = useState('all'),
     [tag, setTag] = useState('all'),
+    [query, setQuery] = useState(''),
     [article, setArticle] = useState<Article | null>(null),
     [articleError, setArticleError] = useState(''),
     [snapshot, setSnapshot] = useState<WorldSnapshot | null>(null),
@@ -174,6 +176,7 @@ export default function WorldShell({
       return;
     }
     if (action.type === 'open-collection') {
+      setQuery('');
       setChapter(action.chapter || 'all');
       setTag('all');
       setPanel('directory');
@@ -257,7 +260,15 @@ export default function WorldShell({
         e.target instanceof HTMLTextAreaElement
       )
         return;
-      if (e.code === 'KeyM' && !panel) {
+      if (
+        e.code === 'KeyM' &&
+        !panel &&
+        !e.repeat &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !help
+      ) {
         e.preventDefault();
         setBlueprint((x) => !x);
       }
@@ -265,17 +276,24 @@ export default function WorldShell({
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [panel]);
+  }, [panel, help]);
   useEffect(() => {
     if (!notice) return;
     const id = setTimeout(() => setNotice(''), 4500);
     return () => clearTimeout(id);
   }, [notice]);
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const scene = getScene(sceneId),
     filtered = posts.filter(
       (p) =>
         (chapter === 'all' || p.chapter === chapter) &&
-        (tag === 'all' || p.tags.includes(tag)),
+        (tag === 'all' || p.tags.includes(tag)) &&
+        terms.every((term) =>
+          [p.title, p.summary, p.date, ...p.tags]
+            .join(' ')
+            .toLowerCase()
+            .includes(term),
+        ),
     );
   const tags = [
     ...new Set(
@@ -333,7 +351,7 @@ export default function WorldShell({
         onOpenChange={setMenuOpen}
         render={<header className="world-header" />}
       >
-        <a className="wordmark" href="/" aria-label="回到引导页">
+        <a className="wordmark" href="/" aria-label="回到首页">
           <WalkerPortrait />
           <span>
             徒手拆机甲<small>THE MECHA ARCHIVE</small>
@@ -352,6 +370,7 @@ export default function WorldShell({
               nativeButton={false}
               onClick={(event) => {
                 event.preventDefault();
+                setQuery('');
                 setChapter('all');
                 setTag('all');
                 setPanel('directory');
@@ -518,6 +537,7 @@ export default function WorldShell({
           onClick={() => setBlueprint((v) => !v)}
         >
           <Layers3 size={18} />
+          <span className="atlas-label">地图</span>
         </button>
         {compact && (
           <button
@@ -575,6 +595,16 @@ export default function WorldShell({
             <>
               <SheetTitle className="panel-title">文章</SheetTitle>
               <SheetDescription>算法、工程与代码之外的生活。</SheetDescription>
+              <div className="world-search">
+                <input
+                  type="search"
+                  aria-label="搜索目录文章"
+                  placeholder="搜索标题、主题或年份"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                <output aria-live="polite">{filtered.length} 篇</output>
+              </div>
               <Tabs
                 value={chapter}
                 onValueChange={(v) => {
@@ -592,10 +622,7 @@ export default function WorldShell({
                 </TabsList>
               </Tabs>
               {tags.length > 0 && (
-                <Collapsible
-                  open={!compact || themesOpen}
-                  onOpenChange={setThemesOpen}
-                >
+                <Collapsible open={themesOpen} onOpenChange={setThemesOpen}>
                   <CollapsibleTrigger className="directory-theme-trigger">
                     主题：{tag === 'all' ? '全部主题' : tag}
                     <span>{themesOpen ? '收起' : '筛选'}</span>
@@ -649,7 +676,19 @@ export default function WorldShell({
                   </button>
                 ))}
                 {filtered.length === 0 && (
-                  <p className="empty-message">这一格书架，留给下一篇记录。</p>
+                  <div className="empty-message">
+                    没有符合条件的文章。
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery('');
+                        setTag('all');
+                        setChapter('all');
+                      }}
+                    >
+                      显示全部文章
+                    </button>
+                  </div>
                 )}
               </div>
               <div className="directory-bottom">

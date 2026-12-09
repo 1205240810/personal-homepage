@@ -19,10 +19,12 @@ export type SiteSection =
 export function SiteHeader({
   current = 'none',
   back,
+  tools,
   fromExplore = false,
   label = '主要导航',
 }: {
   current?: SiteSection;
+  tools?: React.ReactNode;
   /** Contextual way back (e.g. a game → the game room), shown first. */
   back?: { href: string; label: string };
   /** Visitors who came from the 3D archive keep a way back to it. */
@@ -64,7 +66,10 @@ export function SiteHeader({
           <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
         </a>
       </nav>
-      <ThemeSwitcher className="site-theme" />
+      <div className="site-tools">
+        {tools}
+        <ThemeSwitcher className="site-theme" />
+      </div>
     </header>
   );
 }
