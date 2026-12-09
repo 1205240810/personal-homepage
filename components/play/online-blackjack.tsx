@@ -104,7 +104,9 @@ export function BlackjackOnline({
             v={v}
             clock={snap.clock}
             names={snap.seats.map((s) => s.name)}
-            act={(a) => client.act(a)}
+            act={(a) =>
+              client.act({ ...a, positionRevision: v.positionRevision })
+            }
           />
         )}
       </Lobby>
@@ -121,7 +123,7 @@ function Table({
   v: DuelView;
   clock: PlayClock | null;
   names: string[];
-  act: (a: unknown) => void;
+  act: (a: Record<string, unknown>) => void;
 }) {
   const me = v.you ?? 0;
   const opp = me === 0 ? 1 : 0;
@@ -222,7 +224,7 @@ function Outcome({
 }: {
   v: DuelView;
   me: number;
-  act: (a: unknown) => void;
+  act: (a: Record<string, unknown>) => void;
 }) {
   const r = v.result;
   if (!r) return null;

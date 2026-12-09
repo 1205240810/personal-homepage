@@ -126,7 +126,9 @@ export function HoldemOnline({
             v={v}
             clock={snap.clock}
             names={snap.seats.map((s) => s.name)}
-            act={(a) => client.act(a)}
+            act={(a) =>
+              client.act({ ...a, positionRevision: v.positionRevision })
+            }
           />
         )}
       </Lobby>
@@ -214,7 +216,7 @@ function Table({
   v: HoldemOnlineView;
   clock: PlayClock | null;
   names: string[];
-  act: (a: unknown) => void;
+  act: (a: Record<string, unknown>) => void;
 }) {
   const left = useCountdown(v.result ? null : v.deadline, clock);
   const nextIn = useCountdown(v.result ? v.deadline : null, clock);
@@ -302,12 +304,12 @@ function Actions({
   act,
 }: {
   v: HoldemOnlineView;
-  act: (a: unknown) => void;
+  act: (a: Record<string, unknown>) => void;
 }) {
   const l = v.legal;
   const [to, setTo] = useState<number | null>(null);
   const raiseTo = l ? Math.min(l.maxTo, Math.max(l.minTo, to ?? l.minTo)) : 0;
-  const send = (a: unknown) => {
+  const send = (a: Record<string, unknown>) => {
     setTo(null);
     act(a);
   };

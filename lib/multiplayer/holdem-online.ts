@@ -44,6 +44,7 @@ export type OnlineHoldemState = {
   seats: TableSeat[];
   /** Table seat index for room seat 0 / 1. */
   humanAt: [number, number];
+  positionRevision: number;
   started: boolean;
   game: HoldemState | null;
   stacks: number[];
@@ -74,6 +75,7 @@ export type HoldemSeatView = {
 export type HoldemOnlineView = {
   you: Seat | null;
   me: number | null;
+  positionRevision: number;
   started: boolean;
   hand: number;
   street: Street | null;
@@ -146,6 +148,7 @@ function deal(st: OnlineHoldemState, rng: () => number, now: number) {
   return schedule(
     {
       ...st,
+      positionRevision: st.positionRevision + 1,
       game,
       stacks,
       rebuys,
@@ -184,7 +187,14 @@ function applyAction(
   action: PokerAction,
   now: number,
 ): OnlineHoldemState {
-  return schedule({ ...st, game: engineAct(st.game!, action) }, now);
+  return schedule(
+    {
+      ...st,
+      positionRevision: st.positionRevision + 1,
+      game: engineAct(st.game!, action),
+    },
+    now,
+  );
 }
 
 export const holdemOnline: GameModule<OnlineHoldemState, HoldemOptions> = {
@@ -222,6 +232,7 @@ export const holdemOnline: GameModule<OnlineHoldemState, HoldemOptions> = {
       opts,
       seats,
       humanAt,
+      positionRevision: 0,
       started: false,
       game: null,
       stacks: seats.map(() => opts.stack),
@@ -240,7 +251,11 @@ export const holdemOnline: GameModule<OnlineHoldemState, HoldemOptions> = {
   act(st, seat, raw, rng, now) {
     if (st.deadline !== null && now >= st.deadline)
       return { error: '本次行动已超时，请等待牌桌更新' };
-    const a = (raw ?? {}) as { type?: unknown };
+    const a = (raw ?? {}) as { type?: unknown; positionRevision?: unknown };
+    // Bind the choice to the cards the player saw. Another ready vote or
+    // reconnect does not change the decision, but dealing or acting does.
+    if (a.positionRevision !== st.positionRevision)
+      return { error: '牌局已更新，请核对后重新操作' };
     if (a.type === 'next') {
       if (!st.game?.result) return { error: '这一手还没结束' };
       const ready: [boolean, boolean] = [...st.ready];
@@ -317,6 +332,7 @@ export const holdemOnline: GameModule<OnlineHoldemState, HoldemOptions> = {
     const legal =
       g && !g.result && me !== null && g.toAct === me ? legalActions(g) : null;
     return {
+      positionRevision: st.positionRevision,
       you: seat,
       me,
       started: st.started,

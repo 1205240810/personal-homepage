@@ -24,6 +24,7 @@ export type DuelState = {
   chips: [number, number];
   banker: Seat;
   round: number;
+  positionRevision: number;
   started: boolean;
   phase: 'deal' | 'player' | 'banker' | 'done' | 'over';
   hands: [Card[], Card[]];
@@ -40,6 +41,7 @@ export type DuelView = {
   chips: [number, number];
   banker: Seat;
   round: number;
+  positionRevision: number;
   started: boolean;
   phase: DuelState['phase'];
   /** null = face-down card. */
@@ -101,6 +103,7 @@ export function deal(
 ): DuelState {
   const st: DuelState = {
     ...prev,
+    positionRevision: prev.positionRevision + 1,
     shoe:
       prev.shoe.length < (52 * DECKS) / 4 ? newShoe(rng) : prev.shoe.slice(),
     hands: [[], []],
@@ -217,6 +220,7 @@ export const blackjackDuel: GameModule<DuelState, DuelOptions> = {
       chips: [opts.chips, opts.chips],
       banker: 0,
       round: 0,
+      positionRevision: 0,
       started: false,
       phase: 'deal',
       hands: [[], []],
@@ -238,7 +242,11 @@ export const blackjackDuel: GameModule<DuelState, DuelOptions> = {
     return st;
   },
   act(st0, seat, raw, rng, now) {
-    const a = (raw ?? {}) as { type?: unknown };
+    const a = (raw ?? {}) as { type?: unknown; positionRevision?: unknown };
+    // Bind the choice to the cards the player saw. Another ready vote or
+    // reconnect does not change the decision, but dealing or acting does.
+    if (a.positionRevision !== st0.positionRevision)
+      return { error: '牌局已更新，请核对后重新操作' };
     if (a.type === 'next' || a.type === 'rematch') {
       if (a.type === 'next' && st0.phase !== 'done')
         return { error: '这一局还没结束' };
@@ -263,6 +271,7 @@ export const blackjackDuel: GameModule<DuelState, DuelOptions> = {
       return { error: '本次行动已超时，请等待自动停牌' };
     const st: DuelState = {
       ...st0,
+      positionRevision: st0.positionRevision + 1,
       hands: [st0.hands[0].slice(), st0.hands[1].slice()],
       doubled: [...st0.doubled],
       shoe: st0.shoe.slice(),
@@ -296,6 +305,7 @@ export const blackjackDuel: GameModule<DuelState, DuelOptions> = {
     return advance(
       {
         ...st,
+        positionRevision: st.positionRevision + 1,
         log: [
           ...st.log,
           `${who === st.banker ? '庄家' : '闲家'}超时，自动停牌`,
@@ -313,6 +323,7 @@ export const blackjackDuel: GameModule<DuelState, DuelOptions> = {
       reveal || i === seat ? (h.length ? total(h) : null) : null,
     ) as DuelView['totals'];
     return {
+      positionRevision: st.positionRevision,
       you: seat,
       stake: st.opts.stake,
       chips: st.chips,
