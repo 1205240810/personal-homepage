@@ -1,7 +1,7 @@
 /*
  * Design tokens · 简约大气，重质感.
  * One scale for type, space, radius, surfaces, shadows and motion, shared by
- * every page. The 科技 theme only swaps values, never adds effects.
+ * every page. The 科技 palette and its night styling live in theme-tech.css.
  */
 :root {
   /* Type scale (1.2 ratio around a 15px body). */
@@ -76,30 +76,6 @@
   --dur-fast: 140ms;
   --dur: 240ms;
   --dur-slow: 420ms;
-}
-
-html[data-theme='tech'] {
-  --paper: #0b1117;
-  --surface: #111a22;
-  --surface-sunk: #0d151c;
-  --ink: #e4ecf1;
-  --ink-soft: #9fb0bc;
-  --ink-faint: #899ead;
-  --line: rgba(170, 205, 230, 0.1);
-  --line-strong: rgba(170, 205, 230, 0.2);
-  --accent: #7cc7df;
-  --accent-soft: rgba(124, 199, 223, 0.1);
-  --rust: #e19a6b;
-  --shadow-1:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-2:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.35),
-    0 12px 28px -14px rgba(0, 0, 0, 0.6);
-  --shadow-3:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.35),
-    0 28px 56px -24px rgba(0, 0, 0, 0.7);
-  --surface-gradient: linear-gradient(180deg, #131d26 0%, #0f1820 100%);
-  --grain-opacity: 0.05;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,112 +1,312 @@
-/* ==========================================================================
-   Theme infrastructure
-   - `html[data-theme]` is set by THEME_BOOT_SCRIPT (lib/theme.ts) before paint.
-   - Default theme = the original look; nothing below changes it except the
-     neutral switcher control.
-   - 「科技」theme = deep blue-slate base, one muted cyan accent, mono labels.
-     Restrained: no scanlines, sweep, grid or neon glow. Pages keep their own local tokens
-     (--b-*, --games-*, --arcade-*); this file remaps them, so new UI that
-     uses those tokens follows the theme automatically.
-   ========================================================================== */
-
-/* ---- Switcher (both themes) ------------------------------------------- */
+/* The boot script chooses the visible label before React starts. The hidden
+   label also leaves the accessibility tree, so focus stays on one button. */
 .theme-switcher {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 5px 10px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
+  align-items: stretch;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1;
-  letter-spacing: 0.04em;
-  opacity: 0.82;
   white-space: nowrap;
-  transition:
-    opacity 0.2s,
-    background-color 0.2s,
-    box-shadow 0.2s,
-    color 0.2s;
 }
-.theme-switcher:hover {
-  opacity: 1;
+.theme-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 11px;
 }
-.theme-switcher[aria-pressed='true'] {
-  opacity: 1;
+.theme-choice strong {
+  font-size: 13px;
+  font-weight: 650;
 }
-@media (max-width: 520px) {
-  .theme-switcher {
-    min-height: 30px;
-    padding: 4px 8px;
+.theme-current {
+  color: inherit;
+  font-size: 12px;
+}
+.theme-choice svg {
+  color: var(--accent);
+}
+html:not([data-theme='tech']) .theme-choice.theme-tech,
+html[data-theme='tech'] .theme-choice.theme-default {
+  display: none;
+}
+@media (max-width: 390px) {
+  .theme-choice {
+    gap: 4px;
+    padding-inline: 7px;
   }
 }
+@media (max-width: 355px) {
+  .site-tools .theme-choice svg {
+    display: none;
+  }
+}
+.vault-page > .reading-header {
+  flex-wrap: wrap;
+}
 
-/* ---- Tech tokens -------------------------------------------------------- */
+/* Night instruments. The generator reads these six-digit palette values
+   too, so legacy hard-coded colours and token-based pages stay in sync. */
 html[data-theme='tech'] {
-  --tech-bg: #060c13;
-  --tech-surface: #0a1520;
-  --tech-surface-2: #0f1f2e;
-  --tech-ink: #dce8f4;
-  --tech-muted: #93a8bc;
-  --tech-accent: #7cc7df;
-  --tech-accent-2: #7cf2c4;
-  --tech-warn: #ffb44d;
-  --tech-rule: rgb(124 199 223 / 0.2);
-  --tech-rule-strong: rgb(124 199 223 / 0.45);
-  /* Elegant, not neon: a hairline ring and a deep soft shadow. */
-  --tech-glow:
-    0 0 0 1px rgb(124 199 223 / 0.32), 0 14px 32px -16px rgb(0 0 0 / 0.75);
+  --tech-bg: #091a31;
+  --tech-surface: #102a45;
+  --tech-surface-2: #173854;
+  --tech-ink: #edf8ff;
+  --tech-muted: #afc9dc;
+  --tech-accent: #61f3ff;
+  --tech-accent-2: #83f6c7;
+  --tech-warn: #ffc064;
+  --tech-rule: rgb(111 203 249 / 0.19);
+  --tech-rule-strong: rgb(111 203 249 / 0.37);
+  --tech-glow: 0 0 15px #27dfff33, inset 0 1px #dcfcff47;
   --tech-mono:
-    'JetBrains Mono', 'SFMono-Regular', 'Cascadia Code', Consolas,
-    'Liberation Mono', monospace;
-  /* A single soft light from above; no grid lines. */
-  --tech-grid: radial-gradient(
-      120% 80% at 50% -10%,
-      rgb(124 199 223 / 0.07),
-      transparent 60%
-    )
-    0 0 / 100% 100%;
-
-  /* shadcn / global tokens */
-  --background: var(--tech-bg);
-  --foreground: var(--tech-ink);
+    'SFMono-Regular', 'Cascadia Code', Consolas, 'Liberation Mono', monospace;
+  --tech-grid:
+    linear-gradient(to right, #6deaff0a 1px, transparent 1px) center top / 44px
+      44px,
+    linear-gradient(#6deaff0a 1px, transparent 1px) center top / 44px 44px;
+  --tech-sky:
+    radial-gradient(ellipse at 78% 4%, #0e535d80, transparent 49%) center top /
+      100% 800px no-repeat,
+    radial-gradient(ellipse at 16% 24%, #18457a85, transparent 60%) center top /
+      100% 900px no-repeat;
+  --paper: var(--tech-bg);
+  --surface: var(--tech-surface);
+  --surface-sunk: #071629;
+  --ink: var(--tech-ink);
+  --ink-soft: var(--tech-muted);
+  --ink-faint: #9bb7ce;
+  --line: var(--tech-rule);
+  --line-strong: var(--tech-rule-strong);
+  --accent: var(--tech-accent);
+  --accent-soft: rgb(97 243 255 / 0.1);
+  --rust: var(--tech-warn);
+  --font-display: var(--font-sans);
+  --font-mono: var(--tech-mono);
+  --shadow-1: inset 0 1px #bceaff17, 0 2px 5px #000c2236;
+  --shadow-2: inset 0 1px #bceaff24, 0 12px 30px -12px #000c22bf;
+  --shadow-3: inset 0 1px #bceaff24, 0 28px 56px -24px #000c22d9;
+  --surface-gradient: linear-gradient(160deg, var(--surface), #0c223c);
+  --grain-opacity: 0;
+  --background: var(--paper);
+  --foreground: var(--ink);
   --popover: var(--tech-surface-2);
-  --primary: #1aa6c9;
+  --primary: #08728a;
   --muted: var(--tech-surface-2);
-  --muted-foreground: var(--tech-muted);
-  --border: var(--tech-rule);
+  --muted-foreground: var(--ink-soft);
+  --border: var(--line);
   color-scheme: dark;
-  background: var(--tech-bg);
+  background: var(--paper);
 }
 html[data-theme='tech'] body {
-  background: var(--tech-grid), var(--tech-bg);
-  background-attachment: fixed;
-  color: var(--tech-ink);
+  background: var(--tech-sky), var(--paper);
+  color: var(--ink);
+  min-height: 100svh;
 }
-/* No scanlines, sweep or HUD brackets: the theme is a palette, not effects. */
+/* The grid fades out before long articles and playing surfaces. It lives
+   behind the document, never between a pointer and an interactive control. */
+html[data-theme='tech'] body:has(.site-header) {
+  isolation: isolate;
+}
+html[data-theme='tech'] body:has(.site-header)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 940px;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--tech-grid);
+  mask-image: linear-gradient(#000 0%, #0009 58%, transparent);
+}
+html[data-theme='tech'] body:has(.prose-archive)::before {
+  height: 310px;
+}
 html[data-theme='tech'] ::selection {
-  background: rgb(124 199 223 / 0.3);
-  color: #fff;
+  background: #186380;
+  color: white;
 }
 html[data-theme='tech']
   :is(a, button, [tabindex], input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--tech-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-html[data-theme='tech'] .theme-switcher {
-  color: var(--tech-accent);
-  border-color: var(--tech-rule-strong);
-  background: rgb(124 199 223 / 0.1);
+html[data-theme='tech'] .site-header {
+  border-image: linear-gradient(
+      90deg,
+      var(--accent) 0 38px,
+      var(--line-strong) 38px,
+      var(--line) 70%,
+      var(--line-strong)
+    )
+    1;
+}
+html[data-theme='tech'] .site-brand-mark {
+  border-radius: 25%;
+  box-shadow:
+    0 0 0 1px #61f3ff8c,
+    0 0 15px #1feeff24;
+}
+html[data-theme='tech'] .site-nav a:is(:hover, [aria-current='page']) {
+  color: var(--accent);
+}
+html[data-theme='tech'] .site-nav a::after {
+  box-shadow: 0 0 8px #50edff9c;
+}
+html[data-theme='tech'] .site-nav a.site-nav-explore {
+  color: var(--rust);
+}
+html[data-theme='tech'] .theme-switcher,
+html[data-theme='tech'] #workbench .site-header .site-theme {
+  color: var(--accent);
+  border-color: #58e4fb80;
+  background: #103954;
+  border-radius: 4px;
+  box-shadow: inset 0 0 14px #1deaff0d;
+}
+html[data-theme='tech'] .theme-switcher:hover,
+html[data-theme='tech'] #workbench .site-header .site-theme:hover {
+  border-color: var(--accent);
+  box-shadow: var(--tech-glow);
+}
+html[data-theme='tech'] .theme-current {
+  color: var(--ink-soft);
+}
+html[data-theme='tech'] :is(.b-mono, .eyebrow, .b-index, time, kbd, code) {
+  font-family: var(--tech-mono);
 }
 
-/* ---- Shared HUD helpers ------------------------------------------------- */
+/* The home cover behaves like a viewfinder. Only its edges carry markings
+   so the original image, light control and moving dust stay visible. */
+html[data-theme='tech'] .edition h1 {
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  text-shadow: 0 0 34px #58cbff24;
+}
+html[data-theme='tech'] .edition h1 span {
+  text-shadow: 0 0 18px #ffb44642;
+}
+html[data-theme='tech'] :is(.edition-kicker, .arcade-kicker)::before {
+  width: 23px;
+  height: 12px;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 4px,
+    transparent 4px 9px
+  );
+  transform: skew(-23deg);
+  filter: drop-shadow(0 0 4px #3ce7ff6e);
+}
+html[data-theme='tech'] :is(.edition-actions a:first-child, .arcade-shuffle) {
+  border-radius: 3px;
+  background: var(--accent);
+  color: #042039;
+  box-shadow: var(--tech-glow);
+}
 html[data-theme='tech']
-  :is(.b-mono, .eyebrow, .b-index, time, kbd, code) {
-  font-family: var(--tech-mono);
+  :is(.edition-actions a:first-child, .arcade-shuffle):hover {
+  background: #b1fbff;
+}
+html[data-theme='tech'] .cover-frame {
+  border-radius: 1px;
+  box-shadow:
+    0 0 0 1px #8ce8ff78,
+    0 0 36px #0bcbe621,
+    0 14px 42px #03122382;
+}
+html[data-theme='tech'] .cover-frame::before,
+html[data-theme='tech'] .cover-frame::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+}
+html[data-theme='tech'] .cover-frame::before {
+  inset: 0;
+  background:
+    linear-gradient(180deg, #0064871f, transparent 36%, #021d3538),
+    radial-gradient(ellipse at center, transparent 55%, #03183066);
+}
+html[data-theme='tech'] .cover-frame::after {
+  inset: clamp(8px, 1vw, 15px);
+  --edge: linear-gradient(#9cfaff 0 0);
+  --ticks: repeating-linear-gradient(#a6f9ffb8 0 1px, transparent 1px 10px);
+  background:
+    var(--edge) left top / 22px 2px,
+    var(--edge) left top / 2px 22px,
+    var(--edge) right top / 22px 2px,
+    var(--edge) right top / 2px 22px,
+    var(--edge) left bottom / 22px 2px,
+    var(--edge) left bottom / 2px 22px,
+    var(--edge) right bottom / 22px 2px,
+    var(--edge) right bottom / 2px 22px,
+    var(--ticks) left center / 5px 31%,
+    var(--ticks) right center / 5px 31%;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 1px 2px #04202c);
+}
+html[data-theme='tech'] .cover figcaption {
+  padding: 4px 6px 4px 14px;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-top: 0;
+  background: #091e35db;
+  color: var(--ink);
+}
+html[data-theme='tech'] .cover-caption b,
+html[data-theme='tech'] .edition-story time {
+  color: var(--accent);
+}
+html[data-theme='tech'] .cover-scale {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto 0 10px;
+}
+html[data-theme='tech'] .cover-scale i {
+  width: clamp(8px, 1.4vw, 20px);
+  height: 3px;
+  background: var(--line-strong);
+}
+html[data-theme='tech'] .cover-scale [data-current] {
+  background: var(--rust);
+  box-shadow: 0 0 7px #ffba5366;
+}
+html[data-theme='tech'] .cover button {
+  border-radius: 3px;
+  color: var(--accent);
+}
+html[data-theme='tech'] .cover button[aria-pressed='true'] {
+  color: var(--rust);
+  background: #ffc06418;
+}
+html[data-theme='tech'] :is(.edition-index, .editorial-page .ed-archive) {
+  border-top: 1px solid var(--line-strong);
+  border-image: linear-gradient(
+      90deg,
+      var(--accent) 0 50px,
+      var(--line-strong) 50px,
+      var(--line) 80%,
+      var(--line-strong)
+    )
+    1;
+}
+html[data-theme='tech'] .edition-index header > svg {
+  color: var(--rust);
+}
+html[data-theme='tech'] :is(.edition-story, .edition-experience):hover {
+  background: linear-gradient(90deg, transparent, #57f4ff0c, transparent);
+}
+@media (max-width: 520px) {
+  html[data-theme='tech'] .cover-scale {
+    display: none;
+  }
+  html[data-theme='tech'] .cover figcaption {
+    padding: 0 0 0 8px;
+  }
 }
 
 /* ---- Workbench (/workbench) -------------------------------------------- */
@@ -135,7 +335,7 @@ html[data-theme='tech']
   --arcade-ink: var(--tech-ink);
   --arcade-muted: var(--tech-muted);
   --arcade-rule: var(--tech-rule);
-  background: var(--tech-grid), var(--tech-bg);
+  background: var(--tech-sky), var(--tech-bg);
 }
 
 /* ---- Reading pages (/archive, /posts, /about, /projects, /vault) -------- */
@@ -143,20 +343,18 @@ html[data-theme='tech'] .reading-page {
   color: var(--tech-ink);
 }
 
-/* ---- Explore overlay chrome (/explore) --------------------------------- */
-html[data-theme='tech'] .world-header nav {
-  background: rgb(10 21 32 / 0.88);
-  border-color: var(--tech-rule-strong);
-}
-html[data-theme='tech'] .world-header .nav-button,
-html[data-theme='tech'] .world-header .direct-home-link {
-  color: var(--tech-ink);
-}
-html[data-theme='tech'] .world-header .direct-home-link {
-  color: var(--tech-accent);
-}
-
 /* Sudoku states carry game meaning; a generic colour remap cannot flatten them. */
+html[data-theme='tech'] .sg {
+  --sg-bg: var(--paper);
+  --sg-paper: var(--surface);
+  --sg-muted: var(--ink-soft);
+  --sg-line: var(--line-strong);
+}
+html[data-theme='tech']
+  .sg
+  :is(.sg-subtitle, .sg-progress, .sg-puzzle-position) {
+  font-size: 12px;
+}
 html[data-theme='tech'] .sg .sg-primary {
   background: var(--tech-accent);
   color: var(--tech-bg);
@@ -166,10 +364,16 @@ html[data-theme='tech'] .sg .sg-primary:hover:not(:disabled) {
   color: var(--tech-bg);
 }
 html[data-theme='tech'] .sg .sg-peer {
-  background: #132737;
+  background: #184363;
 }
 html[data-theme='tech'] .sg .sg-hint-unit {
-  background: #1a3040;
+  background: #203c51;
+}
+html[data-theme='tech'] .sg .sg-same {
+  background: #20586a;
+}
+html[data-theme='tech'] .sg .sg-selected {
+  background: #145269 !important;
 }
 html[data-theme='tech'] .sg .sg-conflict {
   background: #391f27 !important;
@@ -178,20 +382,6 @@ html[data-theme='tech'] .sg .sg-conflict {
 html[data-theme='tech'] .sg .sg-error-tag {
   background: #391f27;
   color: #ffb0a3;
-}
-
-/* ==========================================================================
-   Tech polish: HUD frames, hero treatment, game boards
-   ========================================================================== */
-
-/* Default theme: page resets strip button borders, keep the switcher a pill. */
-
-html[data-theme='tech']
-  :is(
-    .room-game,
-    #workbench .b-game-room
-  ):hover {
-  border-color: var(--tech-rule-strong);
 }
 
 /* Mech sweeper: dark steel modules with cyan readouts. */
@@ -243,30 +433,25 @@ html[data-theme='tech'] .sweeper-cell.is-wrong {
   color: #b0b0b0;
 }
 
-/* Felt-green game previews recede so the HUD reads first. */
-html[data-theme='tech'] .room-game-preview {
-  filter: saturate(0.6) brightness(0.92);
-}
-
 /* 背景音乐播放器 */
 html[data-theme='tech'] .music-popover {
-  background: #0a1520 !important;
+  background: var(--surface) !important;
   border-color: rgba(61, 220, 255, 0.28) !important;
-  color: #dce8f4;
+  color: var(--ink);
 }
 html[data-theme='tech'] .music-popover p,
 html[data-theme='tech'] .music-progress,
 html[data-theme='tech'] .music-credit,
 html[data-theme='tech'] .music-list button {
-  color: #93a8bc;
+  color: var(--ink-soft);
 }
 html[data-theme='tech'] .music-popover input {
-  accent-color: #3ddcff;
+  accent-color: var(--accent);
 }
 html[data-theme='tech'] .music-list button[aria-current],
 html[data-theme='tech'] .music-list button:hover,
 html[data-theme='tech'] .music-credit a:hover {
-  color: #3ddcff;
+  color: var(--accent);
 }
 html[data-theme='tech'] .music-transport .music-play {
   border-color: rgba(61, 220, 255, 0.45);

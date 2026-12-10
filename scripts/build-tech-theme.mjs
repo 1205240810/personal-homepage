@@ -31,13 +31,28 @@ const KEEP =
 // Page tokens remapped by hand in theme-tech.css.
 const HAND_TOKENS = /^--(b|games|arcade|tech)-/;
 
+// Keep the legacy remap in step with the actual theme. Alpha-adjusted
+// colours below require literal RGB channels, including inside gradients.
+const palette = postcss.parse(fs.readFileSync('app/theme-tech.css', 'utf8'));
+const token = (name) => {
+  let hex;
+  palette.walkDecls('--tech-' + name, (d) => {
+    hex = d.value;
+  });
+  if (!/^#[0-9a-f]{6}$/i.test(hex))
+    throw new Error('Expected a six-digit --tech-' + name);
+  return hex;
+};
 const T = {
-  surface: '#0a1520',
-  surface2: '#0f1f2e',
-  ink: '#dce8f4',
-  muted: '#93a8bc',
-  accent: '#7cc7df',
-  rule: [124, 199, 223],
+  surface: token('surface'),
+  surface2: token('surface-2'),
+  ink: token('ink'),
+  muted: token('muted'),
+  accent: token('accent'),
+  rule: token('accent')
+    .slice(1)
+    .match(/../g)
+    .map((v) => parseInt(v, 16)),
 };
 
 function parseColor(node) {

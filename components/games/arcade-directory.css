@@ -40,8 +40,7 @@
   height: auto;
 }
 html[data-theme='tech'] .arcade-cover img {
-  background: #ccdfdb;
-  border-radius: 6px;
+  filter: drop-shadow(0 0 1px #99faff) drop-shadow(0 8px 15px #03172880);
 }
 .arcade-shuffle,
 .arcade-empty button {

@@ -115,12 +115,19 @@ void test('科技主题的文字色在所有底色上满足 WCAG AA（≥ 4.5:1�
       );
 });
 
-void test('科技主题克制：没有扫描线、流光、网格、HUD 角标和霓虹外发光', () => {
+void test('科技主题的网格和画框不拦截操作，也不增加自动播放动画', () => {
   const css = readFileSync('app/theme-tech.css', 'utf8');
-  assert.ok(!/tech-sweep|repeating-linear-gradient|--tech-hud/.test(css));
-  assert.ok(!/0 0 \d{2}px rgb\(/.test(css), '不应有大半径外发光');
-  assert.ok(!/body::(before|after)/.test(css));
-  assert.ok(
-    !/animation:/.test(readFileSync('app/theme-tech.generated.css', 'utf8')),
+  assert.match(css, /--tech-grid:/);
+  for (const selector of [
+    'body:has(.site-header)::before',
+    '.cover-frame::after',
+  ]) {
+    const rule = css.slice(css.indexOf(selector)).split('}')[0];
+    assert.ok(rule.includes('pointer-events: none'), selector);
+  }
+  assert.doesNotMatch(css, /animation(?:-name)?:/);
+  assert.doesNotMatch(
+    readFileSync('app/theme-tech.generated.css', 'utf8'),
+    /animation:/,
   );
 });

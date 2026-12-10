@@ -4,7 +4,7 @@ export type ThemeId = (typeof THEMES)[number];
 export const THEME_STORAGE_KEY = 'tscjj-theme';
 export const THEME_EVENT = 'tscjj-theme-change';
 export const THEME_LABELS: Record<ThemeId, string> = {
-  default: '默认',
+  default: '纸面',
   tech: '科技',
 };
 export const normalizeTheme = (value: unknown): ThemeId =>

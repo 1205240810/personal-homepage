@@ -81,6 +81,11 @@ function Cover() {
           <b>FIG. {String(index + 1).padStart(2, '0')}</b>
           {art.title}
         </span>
+        <span className="cover-scale" aria-hidden="true">
+          {ARRIVAL_ART.map((item, i) => (
+            <i key={item.id} data-current={i === index || undefined} />
+          ))}
+        </span>
         <button
           type="button"
           title="检修灯"
