@@ -51,13 +51,15 @@ export function ThemeSwitcher({ className = '' }: { className?: string }) {
     <button
       type="button"
       className={`theme-switcher ${className}`}
-      onClick={() =>
+      data-theme-toggle=""
+      onClick={(event) => {
+        event.preventDefault();
         setTheme(
           document.documentElement.dataset.theme === 'tech'
             ? 'default'
             : 'tech',
-        )
-      }
+        );
+      }}
     >
       {(['default', 'tech'] as const).map((id) => {
         const tech = id === 'tech';

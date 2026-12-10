@@ -13,4 +13,21 @@ export const normalizeTheme = (value: unknown): ThemeId =>
  * Runs in <head> before first paint and before hydration, so a stored theme
  * never flashes the wrong palette. Kept dependency-free and ES5-safe.
  */
-export const THEME_BOOT_SCRIPT = `(function(){var t='default';try{t=localStorage.getItem('${THEME_STORAGE_KEY}')==='tech'?'tech':'default'}catch(e){}var d=document.documentElement;d.setAttribute('data-theme',t);d.style.colorScheme=t==='tech'?'dark':''})()`;
+// The header is usable while the client bundle is still downloading. Once
+// hydrated, React handles the click and marks it handled with preventDefault.
+export const THEME_BOOT_SCRIPT = `(function(){
+  var key='${THEME_STORAGE_KEY}', root=document.documentElement, t='default';
+  function apply(value){
+    root.setAttribute('data-theme',value);
+    root.style.colorScheme=value==='tech'?'dark':'';
+  }
+  try{if(localStorage.getItem(key)==='tech')t='tech'}catch(e){}
+  apply(t);
+  document.addEventListener('click',function(e){
+    if(e.defaultPrevented||!e.target.closest||!e.target.closest('button[data-theme-toggle]'))return;
+    var next=root.getAttribute('data-theme')==='tech'?'default':'tech';
+    apply(next);
+    try{localStorage.setItem(key,next)}catch(err){}
+    window.dispatchEvent(new Event('${THEME_EVENT}'));
+  });
+})()`;

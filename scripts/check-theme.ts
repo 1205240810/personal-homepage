@@ -15,7 +15,7 @@ const boot = (stored: string | null, throws = false) => {
     setAttribute: (k: string, v: string) => (attrs[k] = v),
   };
   vm.runInNewContext(THEME_BOOT_SCRIPT, {
-    document: { documentElement: root },
+    document: { documentElement: root, addEventListener() {} },
     localStorage: {
       getItem: (k: string) => {
         if (throws) throw new Error('blocked');
@@ -130,4 +130,52 @@ void test('科技主题的网格和画框不拦截操作，也不增加自动播
     readFileSync('app/theme-tech.generated.css', 'utf8'),
     /animation:/,
   );
+});
+
+void test('主题按钮在客户端脚本加载前可用，接管后同一次点击只切换一次', () => {
+  let theme = '',
+    stored = '',
+    changes = 0;
+  let click: (event: {
+    defaultPrevented: boolean;
+    target: { closest: () => boolean };
+  }) => void = () => assert.fail('missing click handler');
+  const root = {
+    style: { colorScheme: '' },
+    setAttribute: (_key: string, value: string) => {
+      theme = value;
+    },
+    getAttribute: () => theme,
+  };
+  vm.runInNewContext(THEME_BOOT_SCRIPT, {
+    document: {
+      documentElement: root,
+      addEventListener: (type: string, fn: typeof click) => {
+        if (type === 'click') click = fn;
+      },
+    },
+    localStorage: {
+      getItem: () => stored,
+      setItem: (_key: string, value: string) => {
+        stored = value;
+      },
+    },
+    window: {
+      dispatchEvent: () => {
+        changes++;
+      },
+    },
+    Event,
+  });
+  const target = { closest: () => true };
+  click({ defaultPrevented: false, target: { closest: () => false } });
+  assert.equal(theme, 'default');
+  click({ defaultPrevented: false, target });
+  click({ defaultPrevented: true, target });
+  assert.deepEqual(
+    [theme, stored, root.style.colorScheme, changes],
+    ['tech', 'tech', 'dark', 1],
+  );
+  click({ defaultPrevented: false, target });
+  assert.deepEqual([theme, stored, changes], ['default', 'default', 2]);
 });
