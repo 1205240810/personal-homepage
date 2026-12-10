@@ -14,14 +14,23 @@ import {
   it,
   vi,
 } from 'vitest';
+import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { renderToString } from 'react-dom/server';
 import { ThemeSwitcher } from '../../../components/theme/theme-switcher';
-import { THEME_STORAGE_KEY } from '../../../lib/theme';
+import { THEME_BOOT_SCRIPT, THEME_STORAGE_KEY } from '../../../lib/theme';
 
 const css = document.createElement('style');
 beforeAll(() => {
+  // Exercise the actual document listener, including duplicate script execution.
+  for (let i = 0; i < 2; i++)
+    runInNewContext(THEME_BOOT_SCRIPT, {
+      document,
+      window,
+      localStorage,
+      Event,
+    });
   css.textContent = readFileSync(
     resolve(__dirname, '../../../app/theme-tech.css'),
     'utf8',
@@ -130,6 +139,9 @@ it('exposes the stored label and the other theme as the action even before hydra
       );
     expect(visible()).toHaveLength(1);
     expect(visible()[0].getAttribute('title')).toBe('切换到纸面主题');
+    fireEvent.click(screen.getByRole('button', { name: tech }));
+    expect(screen.getByRole('button', { name: paper })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: paper }));
     const view = render(<ThemeSwitcher />, { container, hydrate: true });
     fireEvent.click(screen.getByRole('button', { name: tech }));
     expect(screen.getByRole('button', { name: paper })).toBeTruthy();

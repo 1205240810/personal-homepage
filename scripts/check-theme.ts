@@ -12,10 +12,12 @@ const boot = (stored: string | null, throws = false) => {
   const attrs: Record<string, string> = {};
   const root = {
     style: { colorScheme: '' },
+    getAttribute: (k: string) => attrs[k],
     setAttribute: (k: string, v: string) => (attrs[k] = v),
   };
   vm.runInNewContext(THEME_BOOT_SCRIPT, {
     document: { documentElement: root, addEventListener() {} },
+    window: { addEventListener() {} },
     localStorage: {
       getItem: (k: string) => {
         if (throws) throw new Error('blocked');
@@ -132,7 +134,7 @@ void test('科技主题的网格和画框不拦截操作，也不增加自动播
   );
 });
 
-void test('主题按钮在客户端脚本加载前可用，接管后同一次点击只切换一次', () => {
+void test('主题按钮在客户端脚本加载前可用，忽略其他按钮和已取消的点击', () => {
   let theme = '',
     stored = '',
     changes = 0;
@@ -161,6 +163,7 @@ void test('主题按钮在客户端脚本加载前可用，接管后同一次点
       },
     },
     window: {
+      addEventListener() {},
       dispatchEvent: () => {
         changes++;
       },

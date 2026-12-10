@@ -15,6 +15,17 @@
 - 调整原画后核对 `lib/world/registry.ts` 中的站位、物件位置、遮挡、出生点和地图编号。变更地形时更新布局版本，运行 `npm run maps` 和 `npm run check`。
 - 用横屏和竖屏检查进出三扇舱门、返回位置、点击与键盘操作、移动中改道、摇杆取消、地图焦点、搜索后返回目录和从游戏室返回。私藏室沿用独立验证。
 
+### 浏览器回归
+
+按[浏览器验收说明](../GAMES-BROWSER.md)安装 Playwright CLI，在本机启动站点后运行下列命令。示例使用 3491 端口。脚本用五种窗口尺寸验证首屏主题切换、换舱、阅读、解谜和街机往返，截图保存在 `output/playwright/exploration/`。
+
+```sh
+mkdir -p output/playwright/exploration
+"$PLAYWRIGHT_CLI" -s=exploration open http://127.0.0.1:3491/ --browser msedge
+"$PLAYWRIGHT_CLI" -s=exploration run-code --filename scripts/browser/explore.js
+"$PLAYWRIGHT_CLI" -s=exploration close
+```
+
 ## 生成提示词
 
 ### 栈道
