@@ -443,6 +443,67 @@ export function drawExplorer(
       palette.jacketDark,
       1,
     );
+    // Deep side gusset, folded canvas flap and a single brass buckle.
+    shaded(
+      [
+        [xx(-12), 52],
+        [xx(-25), 53],
+        [xx(-29), 78],
+        [xx(-26), 88],
+        [xx(-13), 89],
+        [xx(-10), 61],
+      ],
+      '#ffeb85',
+      '#f8af21',
+      '#884912',
+    );
+    shaded(
+      [
+        [xx(-10), 51],
+        [xx(-15), 48],
+        [xx(-26), 49],
+        [xx(-29), 54],
+        [xx(-28), 62],
+        [xx(-12), 62],
+      ],
+      '#fff29c',
+      '#ffcc38',
+      '#db8614',
+    );
+    line(
+      [
+        [xx(-28), 81],
+        [xx(-13), 82],
+      ],
+      palette.leatherDark,
+      4,
+    );
+    line(
+      [
+        [xx(-24), 52],
+        [xx(-24), 69],
+      ],
+      palette.leatherDark,
+      3,
+    );
+    line(
+      [
+        [xx(-25), 64],
+        [xx(-23), 64],
+      ],
+      '#fff3ac',
+      2,
+    );
+    line(
+      [
+        [xx(-12), 54],
+        [xx(-5), 50],
+        [xx(3), 54],
+        [xx(8), 70],
+      ],
+      '#b17d39',
+      3,
+    );
     // Shirt wedge and jacket lapel face toward the walking direction.
     shaded(
       [
@@ -624,52 +685,69 @@ export function drawExplorer(
         '#203b49',
         1.2,
       );
+      for (const side of [-1, 1]) {
+        const strap = [
+          [64 + side * 12, 52],
+          [64 + side * 10, 68],
+          [64 + side * 13, 81],
+        ];
+        line(strap, palette.leatherDark, 5);
+        line(strap, '#dfa328', 2.8);
+      }
     } else {
-      // Tailored back yoke, reinforced spine seam and worn shoulder edges.
-      polygon(
+      // The sunny roll-top pack matches the explorer in the cover art.
+      shaded(
         [
-          [49, 54],
-          [59, 50],
-          [70, 50],
-          [80, 54],
-          [77, 65],
-          [51, 65],
+          [51, 52],
+          [77, 52],
+          [79, 87],
+          [74, 91],
+          [53, 91],
+          [49, 86],
         ],
-        '#527783',
+        '#ffdf72',
+        '#eda524',
+        '#854816',
+      );
+      shaded(
+        [
+          [48, 52],
+          [52, 48],
+          [76, 48],
+          [80, 52],
+          [78, 63],
+          [51, 63],
+        ],
+        '#fff2a3',
+        '#ffc636',
+        '#c77817',
       );
       line(
         [
-          [52, 64],
-          [76, 64],
+          [51, 82],
+          [77, 82],
         ],
-        '#93a49a',
-        1,
+        palette.leatherDark,
+        4,
       );
-      line(
-        [
-          [64, 67],
-          [64, 91],
-        ],
-        '#314e59',
-        1.5,
-      );
-      line(
-        [
-          [51, 80],
-          [56, 87],
-          [54, 91],
-        ],
-        '#294855',
-        1.5,
-      );
-      line(
-        [
-          [76, 80],
-          [72, 89],
-        ],
-        '#385966',
-        1.5,
-      );
+      for (const x of [56, 72]) {
+        line(
+          [
+            [x, 50],
+            [x, 70],
+          ],
+          palette.leatherDark,
+          3.5,
+        );
+        line(
+          [
+            [x - 1, 64],
+            [x + 1, 64],
+          ],
+          '#fff2a3',
+          2,
+        );
+      }
     }
     polygon(
       [

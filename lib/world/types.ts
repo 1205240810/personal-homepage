@@ -97,6 +97,15 @@ export type WorldSnapshot = {
   discoveries: DiscoveryId[];
   games: Partial<Record<MiniGameId, number>>;
 };
+/** CSS pixels relative to the canvas. A world point projects to
+ * (left + x * scale, top + y * scale). */
+export type WorldProjection = {
+  left: number;
+  top: number;
+  scale: number;
+  moving: boolean;
+  targetId: string | null;
+};
 export type GameHandle = {
   destroy(): void;
   pause(paused: boolean): void;
@@ -106,5 +115,6 @@ export type GameHandle = {
   snapshot(): WorldSnapshot;
   skip(): void;
   completeGame(game: MiniGameId, moves: number): void;
-  walkTo(nodeId: string): void;
+  walkTo(nodeId: string, interactOnArrival?: boolean): void;
+  cancelWalk(): void;
 };

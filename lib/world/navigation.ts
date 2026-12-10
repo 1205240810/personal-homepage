@@ -1,5 +1,13 @@
 import { bounds, canWalk, distance } from './geometry.ts';
 import type { Point } from './types';
+const EMPTY: number[][][] = [];
+const OFFSETS = [
+  [0, 0],
+  [9, 0],
+  [-9, 0],
+  [0, 9],
+  [0, -9],
+];
 export function corridor(points: number[][], width: number) {
   const regions: number[][][] = [];
   const r = width / 2;
@@ -28,7 +36,7 @@ export function corridor(points: number[][], width: number) {
 export function traversable(
   point: Point,
   areas: number[][][],
-  obstacles: number[][][] = [],
+  obstacles: number[][][] = EMPTY,
   radius = 9,
 ) {
   if (
@@ -38,14 +46,13 @@ export function traversable(
     !Number.isFinite(point.y)
   )
     return false;
-  return [
-    [0, 0],
-    [radius, 0],
-    [-radius, 0],
-    [0, radius],
-    [0, -radius],
-  ].every(([x, y]) =>
-    canWalk({ x: point.x + x, y: point.y + y }, areas, obstacles),
+  const { x, y } = point;
+  return (
+    canWalk(point, areas, obstacles) &&
+    canWalk({ x: x + radius, y }, areas, obstacles) &&
+    canWalk({ x: x - radius, y }, areas, obstacles) &&
+    canWalk({ x, y: y + radius }, areas, obstacles) &&
+    canWalk({ x, y: y - radius }, areas, obstacles)
   );
 }
 /** Check every interval cut by a polygon edge; long paths cannot skip a narrow gap. */
@@ -53,20 +60,29 @@ export function clearSegment(
   a: Point,
   b: Point,
   areas: number[][][],
-  obstacles: number[][][] = [],
+  obstacles: number[][][] = EMPTY,
 ) {
-  if (!traversable(a, areas, obstacles) || !traversable(b, areas, obstacles))
-    return false;
   const dx = b.x - a.x,
     dy = b.y - a.y;
+  // A short step on the ring only touches a few of its many polygons. Cull
+  // once for all five traces, including the complete footprint at both ends.
+  const left = Math.min(a.x, b.x) - 9,
+    right = Math.max(a.x, b.x) + 9,
+    top = Math.min(a.y, b.y) - 9,
+    bottom = Math.max(a.y, b.y) + 9;
+  const overlaps = (polygon: number[][]) => {
+    const box = bounds(polygon);
+    return (
+      box[2] >= left && box[0] <= right && box[3] >= top && box[1] <= bottom
+    );
+  };
+  if (areas.length > 6) areas = areas.filter(overlaps);
+  if (obstacles.length > 6) obstacles = obstacles.filter(overlaps);
+  if (!traversable(a, areas, obstacles) || !traversable(b, areas, obstacles))
+    return false;
   if (Math.hypot(dx, dy) < 1e-8) return true;
-  for (const [ox, oy] of [
-    [0, 0],
-    [9, 0],
-    [-9, 0],
-    [0, 9],
-    [0, -9],
-  ]) {
+  const polygons = obstacles.length ? areas.concat(obstacles) : areas;
+  for (const [ox, oy] of OFFSETS) {
     const x = a.x + ox,
       y = a.y + oy,
       cuts = [0, 1];
@@ -74,7 +90,7 @@ export function clearSegment(
       maxX = Math.max(x, x + dx),
       minY = Math.min(y, y + dy),
       maxY = Math.max(y, y + dy);
-    for (const polygon of [...areas, ...obstacles]) {
+    for (const polygon of polygons) {
       // Edges of a polygon whose bounds miss the segment cannot cut it.
       const [left, top, right, bottom] = bounds(polygon);
       if (right < minX || left > maxX || bottom < minY || top > maxY) continue;
@@ -103,12 +119,32 @@ export function clearSegment(
   }
   return true;
 }
+// Scene polygons are immutable (as in geometry.bounds). Cache only static
+// cell/edge clearance; start and goal are always checked at their exact position.
+const grids = new WeakMap<
+  number[][][],
+  {
+    obstacles: number[][][];
+    cells: Map<number, boolean>;
+    edges: Map<number, boolean>;
+  }
+>();
+const NEIGHBOURS = [
+  [0, 1],
+  [1, 0],
+  [0, -1],
+  [-1, 0],
+  [-1, -1],
+  [-1, 1],
+  [1, -1],
+  [1, 1],
+];
 /** Small bounded grid search. Both planning and movement use the same floor/obstacle test. */
 export function findRoute(
   start: Point,
   goal: Point,
   areas: number[][][],
-  obstacles: number[][][] = [],
+  obstacles: number[][][] = EMPTY,
 ): Point[] | null {
   if (
     !traversable(start, areas, obstacles) ||
@@ -123,14 +159,19 @@ export function findRoute(
     x: (id % cols) * size,
     y: Math.floor(id / cols) * size,
   });
-  const allowed = new Map<number, boolean>();
+  let grid = grids.get(areas);
+  if (!grid || grid.obstacles !== obstacles) {
+    grid = { obstacles, cells: new Map(), edges: new Map() };
+    grids.set(areas, grid);
+  }
+  const { cells: allowed, edges } = grid;
   const valid = (id: number) => {
     if (id < 0 || id >= cols * rows) return false;
     if (!allowed.has(id))
       allowed.set(id, traversable(point(id), areas, obstacles));
     return allowed.get(id)!;
   };
-  const nearCell = (p: Point) => {
+  const nearCells = (p: Point) => {
     const cx = Math.round(p.x / size),
       cy = Math.round(p.y / size),
       candidates: number[] = [];
@@ -144,17 +185,20 @@ export function findRoute(
             candidates.push(id);
         }
       }
-    return candidates.sort(
-      (a, b) => distance(p, point(a)) - distance(p, point(b)),
-    )[0];
+    return candidates;
   };
-  const from = nearCell(start),
-    to = nearCell(goal);
-  if (from === undefined || to === undefined) return null;
-  const open = new Set([from]),
+  const starts = nearCells(start),
+    ends = new Set(nearCells(goal));
+  if (!starts.length || !ends.size) return null;
+  const open = new Set(starts),
     previous = new Map<number, number>(),
-    cost = new Map([[from, 0]]),
-    f = new Map([[from, distance(point(from), point(to))]]);
+    cost = new Map<number, number>(),
+    f = new Map<number, number>();
+  for (const id of starts) {
+    const g = distance(start, point(id));
+    cost.set(id, g);
+    f.set(id, g + distance(point(id), goal));
+  }
   while (open.size) {
     let current = -1,
       best = Infinity;
@@ -165,9 +209,9 @@ export function findRoute(
         best = score;
       }
     }
-    if (current === to) {
-      const ids = [to];
-      while (ids[0] !== from) ids.unshift(previous.get(ids[0])!);
+    if (ends.has(current)) {
+      const ids = [current];
+      while (previous.has(ids[0])) ids.unshift(previous.get(ids[0])!);
       const raw = [start, ...ids.map(point), goal],
         smooth: Point[] = [];
       let at = 0;
@@ -186,63 +230,102 @@ export function findRoute(
     open.delete(current);
     const x = current % cols,
       y = Math.floor(current / cols);
-    for (const [dx, dy] of [
-      [0, 1],
-      [1, 0],
-      [0, -1],
-      [-1, 0],
-      [-1, -1],
-      [-1, 1],
-      [1, -1],
-      [1, 1],
-    ]) {
+    for (const [dx, dy] of NEIGHBOURS) {
       const nx = x + dx,
         ny = y + dy;
       if (nx < 0 || nx >= cols || ny < 0 || ny >= rows) continue;
       const id = ny * cols + nx;
       if (!valid(id)) continue;
-      if (dx && dy && (!valid(y * cols + nx) || !valid(ny * cols + x)))
-        continue;
-      if (!clearSegment(point(current), point(id), areas, obstacles)) continue;
       const next = (cost.get(current) ?? Infinity) + Math.hypot(dx, dy) * size;
       if (next < (cost.get(id) ?? Infinity)) {
+        const edge =
+          Math.min(current, id) * cols * rows + Math.max(current, id);
+        if (!edges.has(edge))
+          edges.set(
+            edge,
+            clearSegment(point(current), point(id), areas, obstacles),
+          );
+        if (!edges.get(edge)) continue;
         previous.set(id, current);
         cost.set(id, next);
-        f.set(id, next + distance(point(id), point(to)));
+        f.set(id, next + distance(point(id), goal));
         open.add(id);
       }
     }
   }
   return null;
 }
-const SLIDE_ANGLES = [15, 30, 45, 60].map((deg) => (deg * Math.PI) / 180);
-/**
- * Move by one frame step. When the straight step is blocked, the step is turned
- * up to 60° toward either side (scaled by cos θ) so walking into an isometric
- * wall slides along it instead of stopping dead. Falls back to pure axis moves.
- * Every candidate passes clearSegment, so sliding can never cut through a gap.
- */
+/** Project a blocked manual step onto nearby edges. Quantising the direction
+ * to an angle fan causes alternating straight/sideways frames along sloped walls. */
 export function slideMove(
   from: Point,
   step: Point,
   areas: number[][][],
-  obstacles: number[][][] = [],
+  obstacles: number[][][] = EMPTY,
 ): Point {
-  const to = (x: number, y: number) => ({ x: from.x + x, y: from.y + y });
-  const straight = to(step.x, step.y);
+  if (!step.x && !step.y) return from;
+  const straight = { x: from.x + step.x, y: from.y + step.y };
   if (clearSegment(from, straight, areas, obstacles)) return straight;
-  if (Math.hypot(step.x, step.y) < 1e-6) return from;
-  for (const angle of SLIDE_ANGLES) {
-    const c = Math.cos(angle),
-      s = Math.sin(angle);
-    for (const side of [1, -1]) {
-      const x = (step.x * c - step.y * s * side) * c,
-        y = (step.x * s * side + step.y * c) * c,
-        next = to(x, y);
-      if (clearSegment(from, next, areas, obstacles)) return next;
+  const reach = 9 + Math.hypot(step.x, step.y);
+  let best = from,
+    progress = 0;
+  for (const polygons of [areas, obstacles])
+    for (const poly of polygons) {
+      const [left, top, right, bottom] = bounds(poly);
+      if (
+        from.x + reach < left ||
+        from.x - reach > right ||
+        from.y + reach < top ||
+        from.y - reach > bottom
+      )
+        continue;
+      for (let i = 0; i < poly.length; i++) {
+        const [x, y] = poly[i],
+          [bx, by] = poly[(i + 1) % poly.length];
+        const dx = bx - x,
+          dy = by - y,
+          len2 = dx * dx + dy * dy;
+        if (!len2) continue;
+        const t = Math.max(
+          0,
+          Math.min(1, ((from.x - x) * dx + (from.y - y) * dy) / len2),
+        );
+        if (Math.hypot(x + t * dx - from.x, y + t * dy - from.y) > reach)
+          continue;
+        const along = (step.x * dx + step.y * dy) / len2;
+        const gain = along * along * len2;
+        if (gain <= progress || gain < 1e-8) continue;
+        const next = { x: from.x + along * dx, y: from.y + along * dy };
+        if (clearSegment(from, next, areas, obstacles)) {
+          best = next;
+          progress = gain;
+        }
+      }
+    }
+  return best;
+}
+
+/** A finger can miss the centre of a thin path by a few CSS pixels. Snap only
+ * nearby floor taps; never substitute another door or a distant walkway. */
+export function nearestFloor(
+  point: Point,
+  tolerance: number,
+  areas: number[][][],
+  obstacles: number[][][] = EMPTY,
+) {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+  if (traversable(point, areas, obstacles)) return point;
+  const rings = Math.ceil(Math.min(40, tolerance) / 2);
+  for (let ring = 1; ring <= rings; ring++) {
+    const r = (tolerance * ring) / rings;
+    for (let i = 0; i < 24; i++) {
+      const a = (i * Math.PI) / 12;
+      const candidate = {
+        x: point.x + r * Math.cos(a),
+        y: point.y + r * Math.sin(a),
+      };
+      if (traversable(candidate, areas, obstacles)) return candidate;
     }
   }
-  for (const next of [to(step.x, 0), to(0, step.y)])
-    if (clearSegment(from, next, areas, obstacles)) return next;
-  return from;
+  return null;
 }
