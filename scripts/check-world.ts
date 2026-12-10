@@ -1,3 +1,4 @@
+import './check-world-movement.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -14,7 +15,7 @@ import {
   rotatePipe,
   shuffledSignals,
 } from '../lib/world/puzzles.ts';
-test('行走不能漏过狭缝或擦过家具顶点，路径必须绕行', () => {
+void test('行走不能漏过狭缝或擦过家具顶点，路径必须绕行', () => {
   const floor = [
     [
       [0, 0],
@@ -121,7 +122,7 @@ void test('包围盒剔除后的可行走判定与逐个多边形判定一致', 
       assert.equal(canWalk(p, scene.walkable, scene.obstacles), naive);
     }
 });
-test('电路初始未解，旋转能解，断开的出口不算完成', () => {
+void test('电路初始未解，旋转能解，断开的出口不算完成', () => {
   const initial = initialCircuit();
   assert.equal(circuitState(initial).solved, false);
   const solved = BASE_TILES;
@@ -136,7 +137,10 @@ test('电路初始未解，旋转能解，断开的出口不算完成', () => {
     circuitState(solved.map((tile, i) => (i === 8 ? 5 : tile))).solved,
     false,
   );
-  assert.deepEqual([...shuffledSignals()].sort(), [0, 0, 1, 1, 2, 2, 3, 3]);
+  assert.deepEqual(
+    [...shuffledSignals()].sort((a, b) => a - b),
+    [0, 0, 1, 1, 2, 2, 3, 3],
+  );
 });
 
 import {
@@ -163,7 +167,13 @@ void test('键盘归属：按钮和表单保留自己的按键，画布和页面
 });
 void test('探索键盘保留浏览器和读屏组合键，但 Shift 方向键仍可快走', () => {
   const canvas = { closest: () => null };
-  for (const code of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space']) {
+  for (const code of [
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'Space',
+  ]) {
     assert.equal(shouldCaptureWorldKey({ code, target: canvas }), true);
     const sprint = { code, target: canvas, shiftKey: true };
     assert.equal(shouldCaptureWorldKey(sprint), true);
@@ -278,7 +288,7 @@ void test('HTTP 错误和响应体中断都会冷却后重试', async (t) => {
   prefetch(room);
   assert.equal(calls, 6);
 });
-test('机甲通道连续，舱室都可原路返回，公开内容不被游戏进度锁定', () => {
+void test('机甲通道连续，舱室都可原路返回，公开内容不被游戏进度锁定', () => {
   const hub = getScene('hub');
   for (const scene of SCENES) {
     for (const node of scene.nodes) {
@@ -375,7 +385,7 @@ void test('触控摇杆：死区静止，斜向等速，推到边缘满速且旋
   assert.ok(source.includes('<VirtualJoystick'), '移动端应使用模拟摇杆');
 });
 import { addressPlan } from '../lib/project-preview.ts';
-test('OSPF 示例对应公开项目的四节点规划，参数变化后重新生成全部地址', () => {
+void test('OSPF 示例对应公开项目的四节点规划，参数变化后重新生成全部地址', () => {
   const base = addressPlan(1, 20)!;
   assert.deepEqual(
     base.map((n) => [n.id, n.ip]),
@@ -404,7 +414,20 @@ void test('场景原画以 WebP 分发，单张不超过 800 KB，原始 PNG 仍
     assert.match(scene.art, /\.webp$/, `${scene.id} 应使用 WebP 原画`);
     const size = fs.statSync(`public${scene.art}`).size;
     assert.ok(size < 800_000, `${scene.art} 体积 ${size} 过大`);
-    fs.statSync(`public${scene.art.replace(/\.webp$/, '.png')}`);
+    // The exporter writes static lossy WebP. Its VP8 frame header stores
+    // dimensions in the low 14 bits of the two little-endian words.
+    const webp = fs.readFileSync(`public${scene.art}`);
+    assert.equal(webp.toString('ascii', 8, 16), 'WEBPVP8 ');
+    assert.equal(webp.readUInt16LE(26) & 0x3fff, 1536);
+    assert.equal(webp.readUInt16LE(28) & 0x3fff, 1024);
+    const original = fs.readFileSync(
+      `docs/design/originals/expedition/${scene.art
+        .split('/')
+        .pop()!
+        .replace(/\.webp$/, '.png')}`,
+    );
+    assert.equal(original.readUInt32BE(16), 1536);
+    assert.equal(original.readUInt32BE(20), 1024);
   }
   const portrait = fs.readFileSync('components/world/start-screen.tsx', 'utf8');
   assert.ok(

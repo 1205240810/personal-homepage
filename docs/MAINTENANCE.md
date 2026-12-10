@@ -62,7 +62,7 @@ node scripts/inspect-cnblogs-backup.mjs /path/to/official-backup.db
 
 ## 状态、动效与排障
 
-探索状态位于本机 `mecha-archive-world-v1`，包含场景、布局版本、位置、已看物件和游戏成绩。布局变更时提高 `layoutVersion`，旧位置回到对应出生点，已失效物件 ID 被过滤。旧 exploration 字段仅为存档兼容保留，不参与河流、桥或升降台计算。
+探索状态位于本机 `mecha-archive-world-v1`，包含场景、布局版本、位置、已看物件和游戏成绩。微调栈道后保留合法位置，偏离时尝试在 48 个世界单位内找落脚点。找不到时回到本舱出生点。布局不兼容时提高 `layoutVersion`，使旧位置回到对应出生点。已失效物件 ID 会被过滤。旧 exploration 字段仅为存档兼容保留，不参与河流、桥或升降台计算。
 
 减少动态效果可在运行中改变；关闭镜头缓动、待机呼吸并跳过转场。失焦或打开阅读后清空方向输入，停步保存最终坐标。存储不可用不阻止探索。
 
@@ -86,9 +86,9 @@ node scripts/inspect-cnblogs-backup.mjs /path/to/official-backup.db
 
 公开项目维护在 `content/data/projects.json`，保留源链接、描述核对日期和实际演示地址。
 
-当前主地图为 `public/art/mecha-isometric.webp`，内舱为四张 `interior-*-hd.webp`（原尺寸 1536×1024、质量 90，同名 `.png` 原图保留在 `public/art/` 仅作母版，运行时不加载）；头像为 192px 的 `mecha-avatar-192.webp`（原图 `mecha-avatar.png`）。更换原画后用 sharp 重新导出 WebP，`scripts/check-world.ts` 会检查场景只引用 WebP 且单张小于 800 KB。首页首幅为《林间沉睡》，提供 840 和 1536 像素两个版本。画集在 `lib/arrival-art.ts` 中维护，另四幅旧作按需切换，不预载。详见 [封面来源](design/forest-giant.md)。后续原画与四张纵深精修 PNG 保存在 `docs/design/originals/`，灰白机甲 `arrival-maintenance-hall.png` 仅作历史参考。原始提示词见 `docs/design/`。图像文件保留原始像素；家具前景在运行时按多边形裁取并按脚底深度叠放。旧三行内舱、courtyard / river / sideview 资源仅作历史参考，不在当前场景加载。
+栈道与四个内舱使用 `public/art/expedition/*.webp`，原画、尺寸和替换步骤见[探索场景](design/expedition.md)。头像使用 `mecha-avatar-192.webp`。首页首幅《林间沉睡》提供 840 和 1536 像素宽两个版本。[首页画集](design/forest-giant.md)在 `lib/arrival-art.ts` 中维护，另四幅旧作按需加载。
 
-角色由 `jointed-player.ts` 的 Canvas 关节函数绘制，`player.ts` 一次生成四方向、每方向 16 帧行走与独立 idle 纹理。脚锚点为 (64,166)，画布 128×176。完整步幅为 128×playerScale 世界单位，与 engine 移动距离同步；改步幅必须同步两处，不能用帧率掩盖滑步。
+角色和黄色背包由 `jointed-player.ts` 的 Canvas 关节函数绘制。`player.ts` 一次生成四个方向的纹理，每个方向包含 24 帧行走和一帧站姿。逻辑画布为 128×176，脚底锚点为 (64,166)，纹理按 1.25 倍绘制。完整步幅为 128×playerScale 世界单位，动画随实际行走距离推进。修改步幅时请同步调整腿部轨迹和 `engine.ts`，并运行 `scripts/check-world.ts` 检查行走、寻路、镜头与触控。
 
 工作台当前有六个项目，按网络工程、数据与算法、效率工具分类。`lib/workbench-projects.ts` 定义项目与展示类型的映射，`components/home/project-library.tsx` 负责选择目录、预览外壳和源码/演示入口。新增项目应先在 `content/data/projects.json` 记录已核实的描述和源链接，再决定是否有足够素材制作交互预览；没有真实实现依据时只做项目导览。
 
@@ -104,7 +104,7 @@ OSPF 与相册预览在 `components/home/project-workbench.tsx`。OSPF 规划函
 
 工作台的内容 DOM 顺序为文章、项目、游戏室与探索入口，桌面用 Grid 并排排版；手机先呈现文章。六个项目可按类型筛选，手机选择项目后先提供摘要和展开入口，再复用同一套交互预览。游戏室八款游戏在手机改为单列，各游戏通过独立页面按需加载。主要触控控件至少 44px，输入字号 16px；正文代码固定 14px，避免 pre/code 重复缩小。修改项目卡片、游戏控制区或 5×5 灯阵时应检查窄屏溢出、操作按钮和焦点顺序。
 
-文章抽屉直接子项不参与 Flex 收缩，关闭栏固定；手机主题筛选可展开，选中后收起。探索菜单和手动方向盘可折叠，点击物件自动寻路沿用原实现。触控布局同时考虑竖屏宽度、粗指针与短横屏，横屏保留可展开的方向盘。竖屏画布上下为导航与工具预留空间，地图继续 cover 与跟随人物，不修改地图坐标或碰撞；画布外由当前场景的暗化背景自然延伸。
+文章抽屉的关闭栏固定。由目录打开文章后，可以返回原筛选和滚动位置。探索菜单和摇杆可折叠。标记和画布共用取景区域，超宽屏两侧由暗化的场景延伸填充。改变横竖屏、布局或镜头后，检查标记是否仍对齐。入口链接的 scene 参数仅在进入时使用一次，刷新后恢复最新位置。
 
 ## GitHub 与学习案例
 

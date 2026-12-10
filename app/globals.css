@@ -3280,7 +3280,7 @@ kbd {
   min-height: 360px;
 }
 .world-art {
-  background: #202e35 url('/art/mecha-isometric.webp') center/cover;
+  background: #202e35 url('/art/expedition/ring.webp') center/cover;
   filter: none;
 }
 .world-vignette {
@@ -3386,113 +3386,6 @@ kbd {
   background: #f6f3e8e8;
   font-size: 13px;
 }
-.mecha-atlas {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  background: #f0f0e9f5;
-  backdrop-filter: blur(12px);
-  padding: 40px max(24px, 7vw);
-  overflow: auto;
-  color: #303b36;
-}
-.mecha-atlas-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  align-items: center;
-  max-width: 1100px;
-  margin: auto auto 20px;
-}
-.mecha-atlas-header h2 {
-  font-size: clamp(22px, 3vw, 32px);
-  font-weight: 500;
-  margin: 10px 0;
-}
-.mecha-atlas-header p {
-  color: #7c8177;
-  font-size: 14px;
-}
-.mecha-atlas-image {
-  position: relative;
-  max-width: 1100px;
-  height: auto;
-  aspect-ratio: 3 / 2;
-  max-height: none;
-  width: min(100%, 690px);
-  margin: auto;
-  overflow: hidden;
-  border: 1px solid #c4c7b9;
-  border-radius: 4px;
-}
-.mecha-atlas-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 47%;
-  filter: saturate(0.65);
-}
-.mecha-atlas-image button {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  bottom: auto;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #f4ecdc;
-  color: #614c36;
-  border: 1px solid #fff8;
-  font-family: monospace;
-  font-size: 16px;
-  box-shadow: 0 3px 20px #0003;
-}
-.mecha-atlas-image button[data-current='true'] {
-  background: #e7ac67;
-}
-.mecha-atlas-links {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 30px;
-  max-width: 1100px;
-  margin: 24px auto;
-}
-.mecha-atlas-links section {
-  border-top: 1px solid #c2c5b9;
-  padding-top: 18px;
-}
-.mecha-atlas-links small {
-  font-size: 12px;
-  color: #939887;
-}
-.mecha-atlas-links h3 {
-  font-size: 20px;
-  font-weight: 500;
-  margin: 7px 0;
-}
-.mecha-atlas-links p {
-  min-height: 40px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #767e70;
-}
-.mecha-atlas-links button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  font-size: 14px;
-  margin-right: 20px;
-  color: #9c5635;
-}
-.mecha-atlas-note {
-  max-width: 1100px;
-  margin: auto;
-  color: #828778;
-  font-size: 13px;
-}
-.mecha-atlas button:focus-visible,
 .direct-home-link:focus-visible {
   outline: 2px solid #b86738;
   outline-offset: 4px;
@@ -3548,30 +3441,6 @@ kbd {
   .world-shell .mobile-controls {
     bottom: 89px;
     right: 16px;
-  }
-  .mecha-atlas {
-    padding: 24px 20px 40px;
-  }
-  .mecha-atlas-header {
-    align-items: flex-start;
-  }
-  .mecha-atlas-header .eyebrow {
-    font-size: 10px;
-  }
-  .mecha-atlas-header > button {
-    flex-shrink: 0;
-    padding: 5px;
-    font-size: 12px;
-  }
-  .mecha-atlas-links {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .mecha-atlas-links p {
-    min-height: 0;
-  }
-  .mecha-atlas-image {
-    height: 210px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

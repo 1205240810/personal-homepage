@@ -1,0 +1,740 @@
+/* Keep navigation outside the camera. Every visible pixel of the stage
+   is available for movement, including the top and bottom doorways. */
+.world-shell.expedition {
+  --hud: #0d2323;
+  --hud-fg: #f7f5e9;
+  --hud-soft: #bacdc6;
+  --hud-line: #ffffff24;
+  --signal: #ffd18a;
+  --signal-ink: #21251c;
+  --edge: clamp(14px, 2vw, 32px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 0;
+  background: var(--hud);
+  color: var(--hud-fg);
+  font: 15px/1.45 var(--font-sans);
+  isolation: isolate;
+}
+[data-theme='tech'] .world-shell.expedition {
+  --hud: #071522;
+  --hud-fg: #e9f8ff;
+  --hud-soft: #a8c5d5;
+  --hud-line: #83ddff38;
+  --signal: #76e6fc;
+  --signal-ink: #03202b;
+}
+.exp-head,
+.exp-dock,
+.exp-location,
+.exp-head-actions,
+.exp-settings,
+.exp-direct,
+.exp-tools,
+.exp-stops,
+.exp-feedback button,
+.exp-popup :is(button, a),
+.exp-back-list {
+  display: flex;
+  align-items: center;
+}
+.exp-head,
+.exp-dock {
+  z-index: 6;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: max(var(--edge), env(safe-area-inset-left))
+    max(var(--edge), env(safe-area-inset-right));
+  background: var(--hud);
+}
+.exp-head {
+  padding-block: calc(10px + env(safe-area-inset-top)) 10px;
+  border-bottom: 1px solid var(--hud-line);
+}
+.exp-dock {
+  padding-block: 9px calc(9px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hud-line);
+}
+.expedition :is(.exp-head, .exp-dock) :is(a, button),
+.exp-popup :is(a, button) {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.expedition :is(button, a) {
+  touch-action: manipulation;
+}
+.expedition button:not(:disabled),
+.exp-popup button:not(:disabled) {
+  cursor: pointer;
+}
+.expedition button:disabled {
+  opacity: 0.48;
+}
+.expedition :is(.exp-head, .exp-dock) :is(button, a):hover,
+.exp-popup :is(button, a):hover {
+  background: #ffffff12;
+}
+.expedition :is(button, a):focus-visible,
+.exp-popup :is(button, a):focus-visible {
+  outline: 3px solid var(--signal, #ffd18a);
+  outline-offset: 2px;
+}
+.exp-location {
+  gap: 14px;
+  min-width: 0;
+}
+.exp-location > div {
+  min-width: 0;
+}
+.exp-location span {
+  display: block;
+  font: 11px/1.4 var(--font-mono);
+  letter-spacing: 0.15em;
+  color: var(--signal);
+}
+.exp-location h1 {
+  font-size: 19px;
+  font-weight: 620;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.expedition .exp-head .exp-home,
+.exp-settings,
+.exp-tools {
+  border: 1px solid var(--hud-line);
+  border-radius: 10px;
+}
+.expedition .exp-head .exp-home {
+  padding: 0;
+  width: 44px;
+  flex: none;
+}
+.exp-head-actions {
+  gap: 16px;
+}
+.expedition .exp-head .exp-return {
+  color: var(--signal);
+  border-color: var(--hud-line);
+}
+.exp-settings .music-controls {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  gap: 0;
+  margin: 0;
+}
+.expedition .exp-settings .music-controls button,
+.expedition .exp-tools button {
+  min-width: 42px;
+  width: 42px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  margin: 0;
+}
+.expedition .exp-settings .music-controls button svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.expedition .exp-settings .theme-switcher {
+  background: transparent;
+  color: var(--hud-fg);
+  box-shadow: none;
+}
+.exp-settings .music-controls {
+  border-left: 1px solid var(--hud-line);
+}
+.expedition .exp-head .exp-menu,
+.expedition .exp-dock .exp-stops-toggle {
+  display: none;
+}
+.exp-tools {
+  gap: 0;
+}
+.exp-tools small {
+  padding: 0 13px;
+  color: var(--hud-soft);
+  font-size: 13px;
+}
+.expedition .exp-tools [aria-pressed='true'] {
+  color: var(--signal);
+}
+.exp-stops {
+  gap: 4px;
+}
+.exp-stops > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--hud-soft);
+  font-size: 13px;
+  margin-right: 8px;
+}
+.expedition .exp-stops button {
+  border-color: var(--hud-line);
+  padding-inline: 16px;
+  background: #ffffff07;
+}
+.expedition .exp-stops button[data-selected='true'] {
+  color: var(--signal);
+  border-color: currentColor;
+}
+.expedition .exp-dock .exp-map {
+  font-weight: 650;
+  background: var(--signal);
+  color: var(--signal-ink);
+  padding-inline: 19px;
+  gap: 10px;
+}
+.expedition .exp-dock .exp-map:hover {
+  background: color-mix(in srgb, var(--signal), white 20%);
+}
+.expedition kbd {
+  font: 12px/1 var(--font-mono);
+  padding: 4px 6px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.78;
+}
+.exp-stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  isolation: isolate;
+  background: #132425;
+  container-type: size;
+}
+.exp-backdrop {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  filter: blur(22px) brightness(0.44);
+  transform: scale(1.08);
+}
+.exp-frame {
+  position: relative;
+  height: 100%;
+  max-width: 185cqh;
+  margin: auto;
+  overflow: hidden;
+  box-shadow: 0 0 42px #0007;
+}
+.expedition .exp-settings .theme-switcher svg {
+  color: var(--signal);
+}
+.expedition .game-mount {
+  inset: 0;
+  transition: opacity 0.16s;
+  touch-action: none;
+}
+.expedition .game-mount:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+.world-shell.expedition .game-mount canvas {
+  filter: none;
+  image-rendering: auto;
+}
+@container (aspect-ratio <= 185/100) {
+  .exp-frame:has(.is-ready) {
+    box-shadow: none;
+  }
+  .exp-backdrop:has(+ .exp-frame .is-ready) {
+    visibility: hidden;
+  }
+}
+.waypoints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+.waypoint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hud-fg);
+  pointer-events: auto;
+  will-change: transform;
+}
+.waypoint:not([style]) {
+  visibility: hidden;
+}
+.waypoint-tag,
+.waypoint-pin {
+  position: absolute;
+  left: 22px;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.waypoint-tag {
+  bottom: 45px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 0 14px;
+  height: 40px;
+  background: color-mix(in srgb, var(--hud) 94%, transparent);
+  border: 1px solid #fff8;
+  border-radius: 9px;
+  box-shadow: 0 3px 14px #0006;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+}
+.waypoint-tag b,
+.waypoint-tag svg {
+  color: var(--signal);
+}
+.waypoint-tag b {
+  font: 600 13px var(--font-mono);
+  padding-right: 8px;
+  border-right: 1px solid var(--hud-line);
+}
+.waypoint-pin {
+  top: 22px;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.waypoint-pin::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 100%;
+  background: var(--signal);
+  border: 2px solid var(--hud);
+  box-shadow:
+    0 0 0 2px #fff,
+    0 2px 10px #000a;
+}
+.waypoint-pin::before {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 17px;
+  bottom: 27px;
+  background: #fffe;
+  box-shadow: 0 0 2px #000;
+}
+.waypoint[data-below='true'] .waypoint-tag {
+  bottom: auto;
+  top: 45px;
+}
+.waypoint[data-below='true'] .waypoint-pin::before {
+  bottom: auto;
+  top: 27px;
+}
+.waypoint[data-side='left'] .waypoint-tag {
+  transform: translateX(calc(-100% + 12px));
+}
+.waypoint[data-side='right'] .waypoint-tag {
+  transform: translateX(-12px);
+}
+.waypoint:is(:hover, :focus-visible, [data-active='true']) .waypoint-tag {
+  background: var(--signal);
+  color: var(--signal-ink);
+  border-color: var(--signal-ink);
+}
+.waypoint:is(:hover, :focus-visible, [data-active='true'])
+  .waypoint-tag
+  :is(b, svg) {
+  color: inherit;
+}
+.waypoint:focus-visible .waypoint-tag {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
+.exp-feedback,
+.exp-loading,
+.exp-error {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+}
+.exp-feedback {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  pointer-events: none;
+  width: max-content;
+}
+.exp-feedback button,
+.exp-toast,
+.exp-loading,
+.exp-error {
+  pointer-events: auto;
+  padding: 12px 18px;
+  background: var(--hud);
+  color: var(--hud-fg);
+  border: 1px solid var(--hud-line);
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #0005;
+  gap: 10px;
+}
+.exp-feedback .exp-interact {
+  background: var(--signal);
+  color: var(--signal-ink);
+  text-align: left;
+  font-weight: 650;
+}
+.exp-interact small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+.exp-stop span {
+  padding-left: 12px;
+  border-left: 1px solid var(--hud-line);
+  color: var(--signal);
+}
+.exp-toast {
+  max-width: 30em;
+  pointer-events: none;
+}
+.exp-loading,
+.exp-error {
+  display: flex;
+  align-items: center;
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  width: max-content;
+}
+.exp-error {
+  flex-wrap: wrap;
+}
+.exp-error button {
+  color: var(--signal);
+  text-decoration: underline;
+}
+.exp-stick {
+  position: absolute;
+  z-index: 5;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: 18px;
+}
+.exp-popup[data-slot='popover-content'] {
+  width: min(290px, calc(100vw - 24px));
+  max-height: min(75dvh, var(--available-height, 75dvh));
+  overflow-y: auto;
+  background: #10262a;
+  color: #fff8ed;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  padding: 16px;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+[data-theme='tech'] .exp-popup[data-slot='popover-content'] {
+  background: #0d2031;
+}
+.exp-popup :is(a, button) {
+  justify-content: flex-start;
+  min-height: 44px;
+  border-bottom: 1px solid #ffffff1c;
+}
+.exp-popup [data-slot='popover-title'] {
+  font-weight: 650;
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+.exp-guide p {
+  color: #d4e3de;
+}
+.exp-guide dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 18px;
+  padding: 12px 0;
+  margin: 6px 0;
+  border-block: 1px solid #ffffff25;
+}
+.exp-guide dd {
+  text-align: right;
+}
+.exp-back-list {
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.exp-back-list + .eyebrow {
+  display: none;
+}
+@media (max-width: 1080px) {
+  .exp-tools small {
+    display: none;
+  }
+  .exp-head-actions {
+    gap: 6px;
+  }
+  .expedition .exp-direct button,
+  .expedition .exp-stops button {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 1020px) {
+  .exp-direct,
+  .exp-stops,
+  .exp-settings .music-controls {
+    display: none;
+  }
+  .expedition .exp-head .exp-menu,
+  .expedition .exp-dock .exp-stops-toggle {
+    display: inline-flex;
+    border-color: var(--hud-line);
+  }
+  .exp-location {
+    gap: 9px;
+  }
+  .exp-location span {
+    display: none;
+  }
+  .exp-location h1 {
+    font-size: 16px;
+  }
+  .expedition .exp-head .exp-home,
+  .expedition .exp-head .exp-menu {
+    width: 42px;
+    padding: 0;
+  }
+  .expedition .exp-dock .exp-map {
+    padding-inline: 14px;
+  }
+  .expedition kbd,
+  .exp-interact small {
+    display: none;
+  }
+  .expedition.has-direction-pad .exp-feedback {
+    left: auto;
+    right: 10px;
+    transform: none;
+    max-width: calc(100% - 144px);
+  }
+  .exp-feedback button {
+    padding: 11px;
+    gap: 6px;
+  }
+  .exp-feedback svg {
+    flex: none;
+  }
+  .waypoint-tag {
+    height: 38px;
+    font-size: 14px;
+    padding: 0 11px;
+  }
+}
+@media (max-width: 560px) {
+  .exp-head,
+  .exp-dock {
+    gap: 5px;
+    padding-inline: max(8px, env(safe-area-inset-left))
+      max(8px, env(safe-area-inset-right));
+  }
+  .expedition .exp-head .exp-return {
+    padding: 0 8px;
+    font-size: 13px;
+    gap: 3px;
+  }
+
+  .expedition .exp-dock .exp-stops-toggle {
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .expedition .exp-tools button {
+    width: 40px;
+    min-width: 40px;
+  }
+  .expedition .exp-dock .exp-map {
+    padding-inline: 11px;
+    gap: 5px;
+  }
+  .exp-head {
+    padding-block: calc(6px + env(safe-area-inset-top)) 6px;
+  }
+  .exp-dock {
+    padding-block: 6px calc(6px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 500px) {
+  .exp-head,
+  .exp-dock {
+    padding-block: 3px;
+  }
+  .exp-feedback {
+    bottom: 6px;
+  }
+  .exp-interact small {
+    display: none;
+  }
+  .waypoint-tag {
+    height: 34px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .expedition .game-mount {
+    transition: none;
+  }
+}
+
+.world-shell.is-compact .joystick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border: 1px solid #b9c4ab88;
+  background:
+    radial-gradient(circle, #f4f2e722 0 38%, transparent 39%), #263038b8;
+  box-shadow: inset 0 0 0 6px #f4f2e714;
+}
+.world-shell.is-compact .joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #f4f2e7ef;
+  border: 1px solid #b9c4ab;
+  box-shadow: 0 2px 8px #0006;
+  transition: transform 0.12s ease-out;
+  pointer-events: none;
+}
+.world-shell.is-compact .joystick[data-active] .joystick-knob {
+  background: #e8b978;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-shell.is-compact .joystick-knob {
+    transition: none;
+  }
+}
+.exp-head {
+  position: relative;
+  z-index: 9;
+}
+.exp-settings nav,
+.exp-dismiss {
+  display: none;
+}
+@media (max-width: 1020px) {
+  .expedition .exp-head .exp-settings {
+    display: none;
+  }
+  .expedition .exp-head .exp-settings[data-open='true'] {
+    display: flex;
+    position: absolute;
+    right: max(10px, env(safe-area-inset-right));
+    top: calc(100% + 6px);
+    width: min(290px, calc(100vw - 20px));
+    max-height: calc(100dvh - 88px);
+    overflow: auto;
+    flex-wrap: wrap;
+    gap: 5px;
+    background: var(--hud);
+    box-shadow: 0 18px 48px #0006;
+    padding: 12px;
+  }
+  .exp-settings nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .expedition .exp-head .exp-workbench {
+    display: flex;
+    width: 100%;
+    border-bottom: 1px solid var(--hud-line);
+  }
+  .exp-settings .music-controls {
+    display: flex;
+  }
+  .exp-dismiss {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    background: #03141850;
+  }
+}
+
+/* On a short landscape screen the three doors are closer than two
+   stacked tags. Label the pins horizontally on opposite sides instead. */
+@container (height < 470px) and (width > 460px) {
+  .waypoints[data-scene='hub'] .waypoint .waypoint-tag {
+    top: 22px;
+    bottom: auto;
+    left: 45px;
+    transform: translateY(-50%);
+  }
+  .waypoints[data-scene='hub'] .waypoint:nth-child(2) .waypoint-tag {
+    left: auto;
+    right: 45px;
+  }
+  .waypoints[data-scene='hub'] .waypoint .waypoint-pin::before {
+    width: 17px;
+    height: 2px;
+    top: 21px;
+    left: 27px;
+  }
+  .waypoints[data-scene='hub'] .waypoint:nth-child(2) .waypoint-pin::before {
+    left: 0;
+  }
+}
+
+.waypoint-left,
+.waypoint-right,
+.waypoint:is([data-edge='left'], [data-edge='right'])
+  :is(.waypoint-pin, .waypoint-tag > svg:first-child) {
+  display: none;
+}
+.waypoint[data-edge='left'] .waypoint-left,
+.waypoint[data-edge='right'] .waypoint-right {
+  display: block;
+}
+.waypoint:is([data-edge='left'], [data-edge='right']) .waypoint-tag {
+  transform: none;
+  top: 0;
+  bottom: auto;
+  height: 44px;
+}
+.waypoint[data-edge='left'] .waypoint-tag {
+  left: 0;
+}
+.waypoint[data-edge='right'] .waypoint-tag {
+  left: auto;
+  right: 0;
+}

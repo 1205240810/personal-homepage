@@ -372,7 +372,7 @@ export function createWorld(
         view.x,
         view.y,
         scale,
-        this.wasMoving || !!this.route.length,
+        this.route.length > 0,
         this.targetNode?.id ?? null,
       );
       if (
