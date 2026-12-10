@@ -40,7 +40,9 @@ export function ArchiveIndex({
     if (filters.year && !p.date.startsWith(filters.year)) return false;
     if (filters.tag && !p.tags.includes(filters.tag)) return false;
     const haystack = normalize(
-      [p.title, p.summary, p.date, ...p.tags, ...p.categories].join(' '),
+      [p.title, p.summary, p.date, ...p.tags, ...(p.categories ?? [])].join(
+        ' ',
+      ),
     );
     return terms.every((term) => haystack.includes(term));
   });
