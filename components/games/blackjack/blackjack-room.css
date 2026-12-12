@@ -1,15 +1,42 @@
 .blackjack-room-shell {
-  min-height: 100svh;
-  background: #091411;
-  color: #e1e4d5;
+  min-height: calc(100svh - 80px);
+  background: var(--paper);
+  color: var(--ink);
+}
+.blackjack-room-shell .game-rules-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 10px;
+}
+.blackjack-room-shell .game-rules {
+  display: contents;
+}
+.blackjack-room-shell .game-rules-panel {
+  order: 1;
+  flex-basis: 100%;
+}
+.blackjack-room-online {
+  display: inline-flex;
+  min-height: 44px;
+  gap: 5px;
+  align-items: center;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 550;
+}
+.blackjack-room-online:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .blackjack-room-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px max(24px, calc((100vw - 1260px) /2));
-  font-size: 11px;
+  padding: 16px max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
+  font-size: 13px;
   line-height: 1.5;
 }
 .blackjack-room-footer a {
@@ -17,22 +44,22 @@
   text-decoration: none;
 }
 .blackjack-room-footer a:hover {
-  color: #f3dbab;
+  color: var(--accent);
 }
 .blackjack-room-footer a:focus-visible,
 .blackjack-room-loading button:focus-visible {
-  outline: 2px solid #e9c991;
+  outline: 2px solid var(--accent);
   outline-offset: 5px;
   border-radius: 3px;
 }
 .blackjack-room-footer {
-  border-top: 1px solid #bccba91a;
-  color: #8f9f8b;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
   padding-bottom: max(20px, env(safe-area-inset-bottom));
 }
 .blackjack-room-footer .icp-filing-link {
-  font-size: 10px;
-  color: #8f9f8b;
+  font-size: 12px;
+  color: var(--ink-soft);
 }
 .blackjack-integrated-table.bj-app {
   min-height: calc(100svh - 104px);
@@ -47,34 +74,29 @@
   gap: 18px;
   padding: 24px;
   text-align: center;
-  background: radial-gradient(
-    ellipse at 25% 0%,
-    #24352d,
-    #111e1b 40%,
-    #091411 85%
-  );
+  background: var(--paper);
 }
 .blackjack-room-loading > span {
-  font-size: 10px;
-  letter-spacing: 3px;
-  color: #c7ac75;
+  font: 11px var(--font-mono);
+  letter-spacing: 0.12em;
+  color: var(--ink-soft);
 }
 .blackjack-room-loading h1 {
   font-size: 32px;
   margin: 0;
-  color: #f3dbab;
 }
 .blackjack-room-loading p,
 .blackjack-room-loading noscript {
-  font-size: 13px;
-  color: #a7b8a6;
+  font-size: 14px;
+  color: var(--ink-soft);
 }
 .blackjack-room-loading button {
+  min-height: 44px;
   padding: 12px 20px;
-  background: #dfc28a;
-  color: #203526;
+  background: var(--ink);
+  color: var(--paper);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 }
 @media (max-width: 600px) {
@@ -85,7 +107,7 @@
   }
   .blackjack-room-footer {
     flex-wrap: wrap;
-    font-size: 10px;
+    font-size: 12px;
   }
   .blackjack-integrated-table .bj-header {
     flex-wrap: wrap;

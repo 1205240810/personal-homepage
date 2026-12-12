@@ -38,8 +38,8 @@ beforeAll(() => {
   document.head.append(css);
 });
 afterAll(() => css.remove());
-const paper = /当前\s*纸面\s*主题，切换到科技主题/;
-const tech = /当前\s*科技\s*主题，切换到纸面主题/;
+const paper = /当前\s*白色\s*主题，切换到黑色主题/;
+const tech = /当前\s*黑色\s*主题，切换到白色主题/;
 
 beforeEach(() => {
   localStorage.clear();
@@ -138,7 +138,7 @@ it('exposes the stored label and the other theme as the action even before hydra
         (node) => getComputedStyle(node).display !== 'none',
       );
     expect(visible()).toHaveLength(1);
-    expect(visible()[0].getAttribute('title')).toBe('切换到纸面主题');
+    expect(visible()[0].getAttribute('title')).toBe('切换到白色主题');
     fireEvent.click(screen.getByRole('button', { name: tech }));
     expect(screen.getByRole('button', { name: paper })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: paper }));
@@ -146,7 +146,7 @@ it('exposes the stored label and the other theme as the action even before hydra
     fireEvent.click(screen.getByRole('button', { name: tech }));
     expect(screen.getByRole('button', { name: paper })).toBeTruthy();
     expect(visible()).toHaveLength(1);
-    expect(visible()[0].getAttribute('title')).toBe('切换到科技主题');
+    expect(visible()[0].getAttribute('title')).toBe('切换到黑色主题');
     view.unmount();
   } finally {
     container.remove();

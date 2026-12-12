@@ -15,7 +15,6 @@ import type {
   SceneDefinition,
   WorldProjection,
 } from '@/lib/world/types';
-import { DISTRICTS } from '@/lib/world/registry';
 
 export function waypointName(n: InteractionNode) {
   switch (n.id) {
@@ -50,8 +49,17 @@ export const visibleStops = (scene: SceneDefinition) =>
   scene.nodes.filter((n) => !n.hidden && n.category !== 'exit');
 
 export type MarkerHandle = { project: (view: WorldProjection) => void };
-// Move the DOM labels with Phaser's rendered camera, without rendering the
-// whole React tree on every frame. The dock also lists destinations off screen.
+
+type Box = { x: number; y: number; halfW: number; halfH: number };
+const overlaps = (a: Box, b: Box) =>
+  Math.abs(a.x - b.x) < a.halfW + b.halfW &&
+  Math.abs(a.y - b.y) < a.halfH + b.halfH;
+const clamp = (x: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, x));
+
+// Anchor each diamond at the object. Float its name into the closest
+// free space. The walk menu lists every destination, including distant
+// buildings beyond the edges of a portrait camera.
 export function Waypoints({
   ref,
   scene,
@@ -84,54 +92,141 @@ export function Waypoints({
     const el = layer.current!;
     const markers = Array.from(el.querySelectorAll('button')).map((button) => ({
       button,
+      tag: button.querySelector<HTMLElement>('.waypoint-tag')!,
       x: Number(button.dataset.x),
       y: Number(button.dataset.y),
+      width: 0,
     }));
-    let w = el.clientWidth,
-      h = el.clientHeight;
+    let w = 0,
+      h = 0,
+      top = 0,
+      bottom = 0;
     const paint = (v: WorldProjection) => {
-      // In portrait a whole desk can sit outside the camera. Show the
-      // nearest destination on each side, leaving the rest in the dock.
-      const points = markers.map((m) => ({
-        button: m.button,
-        x: v.left + m.x * v.scale,
-        y: v.top + m.y * v.scale,
-      }));
-      const withinHeight = points.filter((p) => p.y >= 22 && p.y <= h - 22);
-      const left = withinHeight
-        .filter((p) => p.x < 22)
-        .sort((a, b) => b.x - a.x)[0];
-      const right = withinHeight
-        .filter((p) => p.x > w - 22)
-        .sort((a, b) => a.x - b.x)[0];
+      if (!w || !h) return;
+      const points = markers.map((m) => {
+        const x = v.left + m.x * v.scale,
+          y = v.top + m.y * v.scale;
+        return {
+          ...m,
+          across: m.x / scene.width,
+          x,
+          y,
+          edge: x < 22 ? 'left' : x > w - 22 ? 'right' : '',
+        };
+      });
+      const playerH = v.playerHeight ?? Math.min(106, h * 0.12);
+      const player =
+        v.playerX !== undefined && v.playerY !== undefined
+          ? {
+              x: v.playerX,
+              y: v.playerY - playerH / 2,
+              halfW: playerH * 0.28 + 6,
+              halfH: playerH / 2 + 7,
+            }
+          : null;
+      const busy: Box[] = player ? [player] : [];
+      const onScreen = points.filter(
+        (p) => !p.edge && p.y >= top && p.y <= bottom,
+      );
+      const nearest = (edge: string) =>
+        points
+          .filter((p) => p.edge === edge)
+          .sort((a, b) => Math.abs(a.x - w / 2) - Math.abs(b.x - w / 2))[0];
+      const shown = [...onScreen, nearest('left'), nearest('right')];
       for (const p of points) {
-        const { button, x, y } = p;
-        const edge =
-          w < h && scene.id !== 'hub'
-            ? p === left
-              ? 'left'
-              : p === right
-                ? 'right'
-                : ''
-            : '';
-        const off = !edge && (x < 22 || x > w - 22 || y < 12 || y > h - 10);
-        if (button.hidden !== off) button.hidden = off;
-        if (off) continue;
-        const px = edge === 'left' ? 30 : edge === 'right' ? w - 30 : x;
-        // Keep the off-screen workbench away from the central log label.
-        const py = edge === 'right' && scene.id === 'graduate' ? y + 60 : y;
-        button.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)';
-        const side = x > w - 104 ? 'left' : x < 104 ? 'right' : 'center';
-        const below = String(y < 74);
+        const hide = !shown.includes(p);
+        if (p.button.hidden !== hide) p.button.hidden = hide;
+      }
+      for (const p of onScreen)
+        busy.push({ x: p.x, y: p.y, halfW: 15, halfH: 15 });
+      for (const p of shown) {
+        if (!p) continue;
+        const { button, tag, edge } = p;
+        const halfW = (p.width + (edge ? 22 : 0)) / 2 + 4,
+          halfH = 22;
+        const margin = 8 + halfW;
+        const x =
+          edge === 'left' ? margin : edge === 'right' ? w - margin : p.x;
+        const y = clamp(p.y, top, bottom);
+        const centred = clamp(x, margin, w - margin);
+        // The three courtyard doors already have a diamond in the artwork.
+        // Lead their names out over the open sky, clear of the rooftop sculpture.
+        const door = scene.id === 'hub' && !edge;
+        const middle = Math.abs(p.across - 0.5) < 0.09;
+        const side = p.across < 0.41 ? -1 : 1;
+        const reach = (middle ? 134 : 196) * v.scale;
+        const outside = x + side * (reach + halfW);
+        const room = side === 1 ? w - margin - x : x - margin;
+        const trials = edge
+          ? [
+              [x, y],
+              [x, y - 48],
+              [x, y + 48],
+              [x, y - 96],
+              [x, y + 96],
+            ]
+          : [
+              ...(door && room >= halfW + 30 ? [[outside, y]] : []),
+              [centred, y - 39],
+              [centred, y + 39],
+              [x + halfW + 18, y],
+              [x - halfW - 18, y],
+              [centred, y - 73],
+              [centred, y + 73],
+            ];
+        const boxes = trials.map(([tx, ty]) => ({
+          x: clamp(tx, margin, w - margin),
+          y: clamp(ty, top, bottom),
+          halfW,
+          halfH,
+        }));
+        const label =
+          boxes.find((b) => !busy.some((z) => overlaps(b, z))) ?? boxes[0];
+        busy.push(label);
+        const px = edge ? label.x : x,
+          py = edge ? label.y : y;
+        const leader =
+          door && label.y === y && Math.abs(label.x - px) > halfW + 20
+            ? label.x - px
+            : 0;
+        const length = Math.max(0, Math.abs(leader) - halfW - 10) + 'px';
+        if (button.style.getPropertyValue('--leader') !== length)
+          button.style.setProperty('--leader', length);
+        const direction = leader < 0 ? 'left' : 'right';
+        if (button.dataset.line !== direction) button.dataset.line = direction;
+        const over = String(
+          !edge && !!player && overlaps(player, { x, y, halfW: 12, halfH: 12 }),
+        );
         if (button.dataset.edge !== edge) button.dataset.edge = edge;
-        if (button.dataset.side !== side) button.dataset.side = side;
-        if (button.dataset.below !== below) button.dataset.below = below;
+        if (button.dataset.overPlayer !== over)
+          button.dataset.overPlayer = over;
+        const pos = 'translate3d(' + px + 'px,' + py + 'px,0)';
+        if (button.style.transform !== pos) button.style.transform = pos;
+        const tx = 22 + label.x - px + 'px',
+          ty = 22 + label.y - py + 'px';
+        if (tag.style.left !== tx) tag.style.left = tx;
+        if (tag.style.top !== ty) tag.style.top = ty;
       }
     };
     draw.current = paint;
     const resize = () => {
       w = el.clientWidth;
       h = el.clientHeight;
+      const shell = el.closest('.expedition');
+      const head = shell?.querySelector('.exp-head')?.getBoundingClientRect();
+      const dock = shell?.querySelector('.exp-dock')?.getBoundingClientRect();
+      const origin = el.getBoundingClientRect().top;
+      top = (head ? head.bottom - origin : 54) + 23;
+      bottom = (dock ? dock.top - origin : h - 54) - 23;
+      // Cache intrinsic widths once per resize. Camera movement only writes
+      // transforms and label offsets and never forces a layout read.
+      for (const m of markers) {
+        const wasHidden = m.button.hidden;
+        m.button.hidden = false;
+        m.width =
+          m.tag.querySelector('span')!.getBoundingClientRect().width + 22;
+        m.button.hidden = wasHidden;
+      }
       if (last.current) paint(last.current);
     };
     const observer = new ResizeObserver(resize);
@@ -152,7 +247,6 @@ export function Waypoints({
     >
       {visibleStops(scene).map((n) => {
         const point = n.effectPoint ?? { x: n.x, y: n.y - 25 };
-        const i = DISTRICTS.findIndex((d) => d.nodeId === n.id);
         const name = waypointName(n);
         return (
           <button
@@ -167,9 +261,8 @@ export function Waypoints({
             onClick={() => walk(n.id)}
           >
             <span className="waypoint-tag">
-              {i >= 0 ? <b>0{i + 1}</b> : <WaypointIcon node={n} />}
               <ArrowLeft className="waypoint-left" size={17} aria-hidden />
-              {name}
+              <span>{name}</span>
               <ArrowRight className="waypoint-right" size={17} aria-hidden />
             </span>
             <span className="waypoint-pin" aria-hidden />

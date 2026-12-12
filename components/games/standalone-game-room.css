@@ -1,23 +1,7 @@
 .standalone-room {
-  --arcade-bg: #f6f4ed;
-  --arcade-ink: #254337;
-  --arcade-muted: #627369;
-  --arcade-rule: #25433725;
-  min-height: 100svh;
-  background: var(--arcade-bg);
-  color: var(--arcade-ink);
-}
-.standalone-room-yahtzee {
-  --arcade-bg: #0d192a;
-  --arcade-ink: #eee6d7;
-  --arcade-muted: #b6c1d0;
-  --arcade-rule: #eee6d72b;
-}
-.standalone-room-stud {
-  --arcade-bg: #1b111a;
-  --arcade-ink: #f2dfc0;
-  --arcade-muted: #b9a9a8;
-  --arcade-rule: #f2dfc02b;
+  min-height: calc(100svh - 80px);
+  background: var(--paper);
+  color: var(--ink);
 }
 /* Keep the shared rules bar below Stud's isolated settings/confirmation layer. */
 .standalone-room-stud:has(.st-modal-shade) > .game-rules-bar {
@@ -34,7 +18,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 12px max(24px, calc((100vw - 1220px) / 2));
+  padding: 12px max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
   font-size: 12px;
   line-height: 1.5;
 }
@@ -48,8 +32,8 @@
   outline-offset: 4px;
 }
 .standalone-room-footer {
-  border-top: 1px solid var(--arcade-rule);
-  color: var(--arcade-muted);
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
   padding-bottom: max(18px, env(safe-area-inset-bottom));
   flex-wrap: wrap;
 }
@@ -75,7 +59,7 @@
 .standalone-room-loading span {
   font-size: 11px;
   letter-spacing: 0.16em;
-  color: var(--arcade-muted);
+  color: var(--ink-soft);
 }
 .standalone-room-loading h1 {
   margin: 0;
@@ -84,15 +68,15 @@
 .standalone-room-loading p {
   margin: 0;
   font-size: 14px;
-  color: var(--arcade-muted);
+  color: var(--ink-soft);
 }
 .standalone-room-loading button {
   padding: 12px 22px;
   border-radius: 6px;
   border: 1px solid currentColor;
   font: inherit;
-  color: var(--arcade-ink);
-  background: var(--arcade-bg);
+  color: var(--ink);
+  background: var(--paper);
   cursor: pointer;
 }
 @media (max-width: 600px) {

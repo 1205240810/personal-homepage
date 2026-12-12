@@ -69,45 +69,47 @@ export function StandaloneGameRoom({
   }, [gameId]);
 
   return (
-    <div className={`standalone-room standalone-room-${gameId}`}>
+    <>
       <SiteHeader
         current="games"
         fromExplore={fromExplore}
         label={`${game.title}导航`}
       />
-      <div className="game-rules-bar">
-        <GameRules gameId={gameId} />
+      <div className={`standalone-room standalone-room-${gameId}`}>
+        <div className="game-rules-bar">
+          <GameRules gameId={gameId} />
+        </div>
+        {Game ? (
+          <Game
+            persist
+            globalKeyboard={false}
+            className="arcade-integrated-game"
+            onExit={() => window.location.assign(returnPath)}
+          />
+        ) : (
+          <main
+            className="standalone-room-loading"
+            aria-live="polite"
+            aria-busy={failed !== gameId}
+          >
+            <span>{editions[gameId]}</span>
+            <h1>{game.title}</h1>
+            <p>
+              {failed === gameId
+                ? '游戏暂时没有加载完成，请重试。'
+                : '正在准备游戏…'}
+            </p>
+            {failed === gameId && (
+              <button onClick={() => window.location.reload()}>重新加载</button>
+            )}
+            <noscript>请开启 JavaScript 游玩，或返回游戏室查看介绍。</noscript>
+          </main>
+        )}
+        <footer className="standalone-room-footer">
+          <span>进度保存在当前浏览器，随时回来继续。</span>
+          <IcpFilingLink />
+        </footer>
       </div>
-      {Game ? (
-        <Game
-          persist
-          globalKeyboard={false}
-          className="arcade-integrated-game"
-          onExit={() => window.location.assign(returnPath)}
-        />
-      ) : (
-        <main
-          className="standalone-room-loading"
-          aria-live="polite"
-          aria-busy={failed !== gameId}
-        >
-          <span>{editions[gameId]}</span>
-          <h1>{game.title}</h1>
-          <p>
-            {failed === gameId
-              ? '游戏暂时没有加载完成，请重试。'
-              : '正在准备游戏…'}
-          </p>
-          {failed === gameId && (
-            <button onClick={() => window.location.reload()}>重新加载</button>
-          )}
-          <noscript>请开启 JavaScript 游玩，或返回游戏室查看介绍。</noscript>
-        </main>
-      )}
-      <footer className="standalone-room-footer">
-        <span>进度保存在当前浏览器，随时回来继续。</span>
-        <IcpFilingLink />
-      </footer>
-    </div>
+    </>
   );
 }

@@ -1,232 +1,231 @@
 .site-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-5);
-  max-width: var(--page-max);
-  min-height: 76px;
-  margin: 0 auto;
-  padding: 0 var(--page-gutter);
+  min-height: 80px;
+  gap: clamp(16px, 3vw, 44px);
+  width: min(var(--page-max), 100% - 2 * var(--page-gutter));
+  margin-inline: auto;
   border-bottom: 1px solid var(--line);
   color: var(--ink);
-  font-family: var(--font-sans);
-  box-sizing: content-box;
+  font: 500 15px/1.4 var(--font-sans);
 }
-/* These games keep their own dark table in the default theme. Match the
-   header tokens to that table instead of drawing paper-theme ink on it. */
-html:not([data-theme='tech']) .blackjack-room-shell > .site-header {
-  --ink: #e1e4d5;
-  --ink-soft: #a7b8a6;
-  --ink-faint: #8f9f8b;
-  --line: #bccba926;
-  --line-strong: #bccba950;
-  --accent: #dfc28a;
-  --rust: #dfc28a;
-}
-html:not([data-theme='tech'])
-  :is(.standalone-room-yahtzee, .standalone-room-stud)
-  > .site-header {
-  --ink: var(--arcade-ink);
-  --ink-soft: var(--arcade-muted);
-  --ink-faint: var(--arcade-muted);
-  --line: var(--arcade-rule);
-  --line-strong: var(--arcade-muted);
-  --accent: var(--arcade-ink);
-  --rust: var(--arcade-ink);
-}
-/* Inside pages that already provide the page gutter. */
-#workbench .site-header {
-  max-width: var(--page-max);
-  margin: 0 auto;
-  padding: 0;
-  box-sizing: border-box;
-}
-:is(.games-shell, .reading-page) .site-header {
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+.site-brand,
+.site-nav,
+.site-nav a,
+.site-tools,
+.site-navigation {
+  display: flex;
+  align-items: center;
 }
 .site-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-height: 44px;
-  color: var(--ink);
-  font-size: var(--text-md);
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  text-decoration: none;
-  white-space: nowrap;
+  font:
+    850 21px/1 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  letter-spacing: -0.065em;
 }
 .site-brand-mark {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex: none;
   background: url('/favicon.svg') center / contain no-repeat;
 }
-.site-tools {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: none;
-}
-.site-tools .music-controls button {
-  color: var(--ink-soft);
-  width: 40px !important;
-  height: 44px !important;
-  background: transparent;
-}
-.site-tools .music-controls button:hover {
-  color: var(--accent);
+.site-navigation {
+  margin-left: auto;
 }
 .site-nav {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: clamp(14px, 2vw, 26px);
-  min-width: 0;
+  gap: clamp(20px, 2.6vw, 40px);
 }
 .site-nav a {
   position: relative;
-  display: inline-flex;
-  align-items: center;
   gap: 5px;
   min-height: 44px;
-  color: var(--ink-soft);
-  font-size: 15px;
-  text-decoration: none;
   white-space: nowrap;
-  transition: color var(--dur) var(--ease);
+  color: var(--ink-soft);
+  transition: color var(--dur-fast);
+}
+.site-nav a:is([aria-current], :hover) {
+  color: var(--ink);
+}
+.site-nav a[aria-current] {
+  font-weight: 650;
 }
 .site-nav a::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 4px;
+  inset: auto 0 1px;
   height: 2px;
-  background: currentColor;
+  background: var(--signal);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--dur) var(--ease);
 }
-.site-nav a:hover,
-.site-nav a[aria-current='page'] {
-  color: var(--ink);
-}
-.site-nav a:hover::after,
-.site-nav a[aria-current='page']::after {
+.site-nav a:is([aria-current], :hover)::after {
   transform: scaleX(1);
 }
-.site-nav a.site-nav-explore {
-  color: var(--rust);
+.site-nav-explore svg {
+  color: var(--accent);
 }
-.site-nav-back {
-  padding-right: clamp(10px, 1.6vw, 22px);
-  border-right: 1px solid var(--line);
+.site-tools {
+  gap: 14px;
 }
-.site-nav-back::after {
-  display: none;
+.site-tools .music-controls {
+  display: flex;
+  gap: 0;
 }
-.site-nav a:focus-visible,
-.site-brand:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
-  border-radius: 2px;
-}
-/* The ID selector beats page-level button resets (e.g. #workbench button). */
-.site-header .site-theme,
-#workbench .site-header .site-theme {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
-  background: transparent;
+.site-tools .music-controls button {
   color: var(--ink-soft);
-  font: inherit;
-  font-size: var(--text-xs);
-  cursor: pointer;
+  width: 36px !important;
+  height: 44px !important;
+  background: transparent;
+  padding: 0 !important;
+  border: none;
   box-shadow: none;
-  transition:
-    color var(--dur) var(--ease),
-    border-color var(--dur) var(--ease),
-    background var(--dur) var(--ease);
 }
-.site-header .site-theme:hover {
+.site-tools .music-controls button:hover {
+  color: var(--accent);
+}
+.site-tools .music-controls button svg {
+  width: 17px;
+  height: 17px;
+}
+.site-tools .music-controls .music-message {
   color: var(--ink);
-  border-color: var(--ink-faint);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.site-tools .site-theme {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  color: var(--ink);
+}
+.site-tools .theme-choice {
+  padding: 0;
+  gap: 7px;
+}
+.site-tools .theme-choice svg {
+  color: var(--ink);
+  width: 18px;
+  height: 18px;
+}
+.site-tools .theme-choice strong {
+  font-weight: 500;
+  font-size: 14px;
+}
+.site-tools .site-theme:hover :is(strong, svg) {
+  color: var(--accent);
+}
+.site-menu-trigger {
+  display: none;
 }
 @media (max-width: 900px) {
   .site-header {
-    flex-wrap: wrap;
-    gap: 0 var(--space-4);
-    min-height: 0;
-    padding-top: var(--space-2);
-  }
-  .site-brand {
-    margin-right: auto;
-  }
-  .site-nav {
-    order: 3;
-    width: 100%;
-    margin-left: 0;
-    flex-wrap: wrap;
-    gap: 0 12px;
-    justify-content: space-between;
-  }
-  .site-header .site-nav a {
-    font-size: 13px;
-    gap: 3px;
-  }
-  .site-nav .site-nav-back {
-    order: 2;
-    border: 0;
-    padding: 0;
+    min-height: 66px;
+    gap: 16px;
   }
   .site-tools {
-    gap: 4px;
+    margin-left: auto;
+    gap: 12px;
+  }
+  .site-navigation {
+    order: 1;
+    margin: 0;
+  }
+  .site-menu-trigger {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+  }
+  .site-brand {
+    font-size: 19px;
+    gap: 6px;
   }
   .site-brand-mark {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
   }
-  .site-nav-explore svg {
+  .site-nav {
     display: none;
+    position: absolute;
+    z-index: 65;
+    inset: 100% calc(-1 * var(--page-gutter)) auto;
+    padding: 10px var(--page-gutter) 22px;
+    background: var(--paper);
+    box-shadow: 0 25px 32px -25px #0003;
+    border-block: 1px solid var(--line);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 26px;
+  }
+  .site-nav[data-open] {
+    display: grid;
+  }
+  .site-nav a {
+    min-height: 54px;
+    font-size: 16px;
+    border-bottom: 1px solid var(--line);
   }
   .site-nav a::after {
-    bottom: 1px;
+    display: none;
+  }
+  .site-nav a[aria-current] {
+    color: var(--accent);
+  }
+  .site-tools .music-controls button {
+    width: 42px !important;
+  }
+  .site-tools .music-controls .music-message {
+    right: -68px;
   }
 }
 @media (max-width: 390px) {
   .site-header {
-    column-gap: 4px;
+    gap: 8px;
   }
-  .site-header .site-nav {
-    column-gap: 5px;
+  .site-tools {
+    gap: 7px;
   }
-  .site-header .site-nav a {
-    font-size: 12px;
-  }
-  .site-brand {
-    font-size: 15px;
-    gap: 6px;
+  .site-tools .theme-choice svg {
+    display: block;
   }
   .site-tools .music-controls button {
-    width: 34px !important;
+    width: 36px !important;
   }
 }
-@media (min-width: 901px) and (max-width: 1120px) {
+@media (max-width: 355px) {
+  .site-tools .theme-choice strong {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .site-tools .site-theme {
+    min-width: 32px;
+    justify-content: center;
+  }
+}
+@media (scripting: none) and (max-width: 900px) {
   .site-header {
-    gap: 14px;
+    flex-wrap: wrap;
   }
-  .site-header .site-nav {
-    gap: 13px;
+  .site-navigation {
+    width: 100%;
   }
-  .site-header .site-nav a {
-    font-size: 14px;
+  .site-menu-trigger {
+    display: none;
+  }
+  .site-nav {
+    position: static;
+    display: grid;
+    width: 100%;
+    padding: 0;
+    box-shadow: none;
   }
 }

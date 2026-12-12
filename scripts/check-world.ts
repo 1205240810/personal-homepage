@@ -99,7 +99,8 @@ void test('撞到斜墙时沿墙滑行，不会穿墙，也不会卡死', () => 
   assert.ok(q.y >= 9 && Math.abs(q.x - 50) < 1e-6, JSON.stringify(q));
   // Holding D at the hub spawn now follows the isometric walkway.
   const hub = getScene('hub');
-  let h = { x: 1065, y: 783 };
+  const start = hub.spawnPoints.default;
+  let h = start;
   for (let i = 0; i < 90; i++)
     h = slideMove(
       h,
@@ -107,7 +108,7 @@ void test('撞到斜墙时沿墙滑行，不会穿墙，也不会卡死', () => 
       hub.walkable,
       hub.obstacles,
     );
-  assert.ok(h.x - 1065 > 80, `栈道上按住 D 1.5 秒只走了 ${h.x - 1065}px`);
+  assert.ok(h.x - start.x > 80, `庭院里按住 D 1.5 秒只走了 ${h.x - start.x}px`);
 });
 void test('包围盒剔除后的可行走判定与逐个多边形判定一致', () => {
   for (const scene of SCENES)
@@ -329,9 +330,9 @@ void test('机甲通道连续，舱室都可原路返回，公开内容不被游
     );
   }
   assert.equal(
-    traversable({ x: 790, y: 410 }, hub.walkable, hub.obstacles),
+    traversable({ x: 800, y: 539 }, hub.walkable, hub.obstacles),
     false,
-    '人物不能走进背景机身',
+    '人物不能走进庭院中央的天井',
   );
 });
 
@@ -339,9 +340,12 @@ void test('试作间街机具有实体碰撞，可从舱门接近并保留所有
   const room = getScene('graduate');
   const arcade = room.nodes.find((node) => node.id === 'arcade-terminal');
   assert(arcade && arcade.action.type === 'open-arcade');
-  assert(room.fixtures?.some((fixture) => fixture.nodeId === arcade.id));
+  // The base of the model projects between its screen and the player's stop.
+
+  const cabinet = { x: 798.61, y: 537.28 };
+  assert(room.obstacles?.some((p) => insidePolygon(cabinet, p)));
   assert.equal(
-    traversable({ x: 285, y: 440 }, room.walkable, room.obstacles),
+    traversable(cabinet, room.walkable, room.obstacles),
     false,
     '街机柜体不是可以穿过的贴图',
   );
@@ -409,7 +413,7 @@ void test('OSPF 示例对应公开项目的四节点规划，参数变化后重�
     assert.equal(addressPlan(lan, host), null);
 });
 import fs from 'node:fs';
-void test('场景原画以 WebP 分发，单张不超过 800 KB，原始 PNG 仍保留', () => {
+void test('每个场景有高分辨率 WebP 与缩略图，单张不超过 800 KB', () => {
   for (const scene of SCENES) {
     assert.match(scene.art, /\.webp$/, `${scene.id} 应使用 WebP 原画`);
     const size = fs.statSync(`public${scene.art}`).size;
@@ -418,16 +422,14 @@ void test('场景原画以 WebP 分发，单张不超过 800 KB，原始 PNG 仍
     // dimensions in the low 14 bits of the two little-endian words.
     const webp = fs.readFileSync(`public${scene.art}`);
     assert.equal(webp.toString('ascii', 8, 16), 'WEBPVP8 ');
-    assert.equal(webp.readUInt16LE(26) & 0x3fff, 1536);
-    assert.equal(webp.readUInt16LE(28) & 0x3fff, 1024);
-    const original = fs.readFileSync(
-      `docs/design/originals/expedition/${scene.art
-        .split('/')
-        .pop()!
-        .replace(/\.webp$/, '.png')}`,
+    assert.equal(webp.readUInt16LE(26) & 0x3fff, 2560);
+    assert.equal(webp.readUInt16LE(28) & 0x3fff, 1440);
+    const thumb = fs.readFileSync(
+      'public' + scene.art.replace('.webp', '-thumb.webp'),
     );
-    assert.equal(original.readUInt32BE(16), 1536);
-    assert.equal(original.readUInt32BE(20), 1024);
+    assert.equal(thumb.readUInt16LE(26) & 0x3fff, 320);
+    assert.equal(thumb.readUInt16LE(28) & 0x3fff, 180);
+    assert.ok(thumb.byteLength < 30_000);
   }
   const portrait = fs.readFileSync('components/world/start-screen.tsx', 'utf8');
   assert.ok(

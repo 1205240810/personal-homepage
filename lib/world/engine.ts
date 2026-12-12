@@ -1,32 +1,32 @@
 import Phaser from 'phaser';
-import {
-  makePlayerTextures,
-  posePlayer,
-  PLAYER_DENSITY,
-  STRIDE_FRAMES,
-} from './player';
+import { Explorer, preloadPlayer } from './player';
 import {
   isInteractionKey,
   ownsKeyboard,
   shouldCaptureWorldKey,
 } from './keyboard';
-import type { ExplorerDirection } from './jointed-player';
 import {
   cameraProjection,
   sceneViewTop,
   unproject,
-  facingFor,
+  Gait,
+  stairDepth,
+  landingDirection,
   followRoute,
   hitNode,
   stillTap,
   type Press,
 } from './movement';
-import { drawGantry } from './gantry';
-import { SCENES, getScene, ARCHIVE_GANTRY } from './registry';
-import { clearSegment, findRoute, nearestFloor, slideMove } from './navigation';
-import { distance } from './geometry';
-import { getDiscovery } from './discoveries';
-import { makeArcadeTexture } from './arcade-cabinet';
+import { SCENES, getScene } from './registry';
+import {
+  clearSegment,
+  stageRoute,
+  nearestFloor,
+  slideMove,
+} from './navigation';
+import { distance, insidePolygon } from './geometry';
+import { DISCOVERIES, getDiscovery } from './discoveries';
+import { createAtmosphere } from './atmosphere';
 import { createScenePrefetcher } from './prefetch';
 import type {
   GameHandle,
@@ -46,7 +46,7 @@ export function createWorld(
     onNear(node: InteractionNode | null): void;
     onState(state: WorldSnapshot): void;
     onProjection?(view: WorldProjection): void;
-    onReady(): void;
+    onReady(awakening: boolean): void;
     onLoading(sceneId: string): void;
     onError(message: string): void;
     onNotice(message: string): void;
@@ -63,7 +63,20 @@ export function createWorld(
   const held = new Set<string>();
   let press: (Press & { point: Point; node?: InteractionNode }) | undefined;
   let projection: WorldProjection | undefined;
+  // A new set of echoes queues one return performance. Loading an existing
+  // save keeps the guardian lit, without replaying the whole arrival.
+  let playAwakening = false;
   const prefetchScene = createScenePrefetcher();
+  // Both sides of a room change pass through the same sky colour.
+  let veil: [number, number, number] = [255, 242, 216];
+  const skyTint = (id: string): [number, number, number] =>
+    id === 'vault'
+      ? [34, 39, 74]
+      : id === 'undergraduate'
+        ? [152, 129, 166]
+        : id === 'graduate'
+          ? [255, 217, 172]
+          : [215, 239, 231];
   let transitionTimer: ReturnType<typeof setTimeout> | undefined,
     finishTransition: (() => void) | undefined;
   // The legacy exploration field is retained only for old save compatibility. It never gates content or travel.
@@ -126,6 +139,7 @@ export function createWorld(
     ...state,
     position: { ...state.position },
     visited: [...state.visited],
+    discoveries: [...state.discoveries],
     games: { ...state.games },
   });
   const save = () => {
@@ -139,18 +153,20 @@ export function createWorld(
     projection = undefined;
   }
   class ArchiveScene extends Phaser.Scene {
-    avatar!: Phaser.GameObjects.Sprite;
-    shadow!: Phaser.GameObjects.Ellipse;
+    avatar!: Explorer;
+    gait = new Gait();
+    routeSpeed = 0;
     lamps: Phaser.GameObjects.Image[] = [];
-    roomLights: { image: Phaser.GameObjects.Image; strength: number }[] = [];
+    animateSky!: ReturnType<typeof createAtmosphere>;
     hoveredNodeId: string | null = null;
     destination?: Phaser.GameObjects.Ellipse;
     route: Point[] = [];
+    guide!: Phaser.GameObjects.Graphics;
+    approach = 1;
+    lastTrail = 0;
     targetNode?: InteractionNode;
     interactOnArrival = true;
     velocity = { x: 0, y: 0 };
-    travelled = 0;
-    facing: ExplorerDirection = 2;
     lastSave = 0;
     checkedPosition?: Point;
     nextPrefetch = 0;
@@ -160,6 +176,7 @@ export function createWorld(
       super('archive');
     }
     preload() {
+      preloadPlayer(this);
       this.failed = false;
       const def = getScene(state.sceneId),
         key = `world:${def.art}`;
@@ -183,70 +200,31 @@ export function createWorld(
       const def = getScene(state.sceneId),
         key = `world:${def.art}`;
       this.route = [];
+      this.approach = reduced ? 1 : 1.035;
+      this.guide = this.add.graphics().setDepth(2);
       this.targetNode = undefined;
       this.velocity = { x: 0, y: 0 };
-      this.travelled = 0;
+      this.gait = new Gait();
+      this.routeSpeed = 0;
       this.checkedPosition = undefined;
       this.nextPrefetch = 0;
       this.wasMoving = false;
       this.lamps = [];
-      this.roomLights = [];
+
       this.hoveredNodeId = null;
-      const texture = this.textures.get(key),
-        source = texture.getSourceImage();
-      if (def.frame !== undefined && !texture.has(`cabin-${def.frame}`)) {
-        const rowHeight = Math.floor(source.height / 3);
-        texture.add(
-          `cabin-${def.frame}`,
-          0,
-          0,
-          def.frame * rowHeight,
-          source.width,
-          rowHeight,
-        );
-      }
+      const texture = this.textures.get(key);
       this.add
-        .image(
-          0,
-          0,
-          key,
-          def.frame === undefined ? undefined : `cabin-${def.frame}`,
-        )
+        .image(0, 0, key)
         .setOrigin(0)
         .setDisplaySize(def.width, def.height)
         .setDepth(0);
       texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
       this.createLightTexture();
-      for (const light of def.lighting ?? []) {
-        const image = this.add
-          .image(light.x, light.y, 'archive-light')
-          .setDisplaySize(light.radius * 2, light.radius * 2)
-          .setTint(light.color)
-          .setAlpha(light.strength)
-          .setDepth(1)
-          .setBlendMode(Phaser.BlendModes.ADD);
-        this.roomLights.push({ image, strength: light.strength });
-      }
-      this.createSpatialLayers(key, def.frame);
-      for (const fixture of def.fixtures ?? []) {
-        if (fixture.kind === 'arcade-cabinet')
-          this.add
-            .image(fixture.x, fixture.y, makeArcadeTexture(this))
-            .setOrigin(0.5, 1)
-            .setDisplaySize(fixture.width, fixture.height)
-            .setDepth(fixture.y - 2);
-      }
-      makePlayerTextures(this);
-      this.shadow = this.add
-        .ellipse(state.position.x, state.position.y + 1, 27, 8, 0x070e12, 0.55)
-        .setScale((def.playerScale ?? 0.43) / 0.43)
-        .setDepth(state.position.y - 1);
-      this.avatar = this.add
-        .sprite(state.position.x, state.position.y, 'explorer', 'idle-2')
-        .setOrigin(0.5, 166 / 176)
-        .setScale((def.playerScale ?? 0.43) / PLAYER_DENSITY)
-        .setDepth(state.position.y);
-      posePlayer(this.avatar, this.facing, -1);
+      const awakening = def.id === 'hub' && playAwakening;
+      this.animateSky = createAtmosphere(this, def, awakening && !reduced);
+      if (def.id === 'hub') playAwakening = false;
+      this.avatar = new Explorer(this, def.playerScale ?? 0.43);
+      this.drawExplorer();
       this.destination = this.add
         .ellipse(0, 0, 24, 10)
         .setStrokeStyle(1, 0xedc78e, 0.75)
@@ -298,8 +276,14 @@ export function createWorld(
         arrived = true;
         transitioning = false;
         finishTransition = undefined;
+        this.approach = 1;
+        this.configureCamera();
         this.resetInput();
-        callbacks.onReady();
+        callbacks.onReady(awakening);
+        if (awakening)
+          callbacks.onNotice(
+            '守望机甲亮起了眼睛。「收到。谢谢你把我的声音带回来。」',
+          );
         if (paused) this.scene.pause();
       };
       if (!reduced) {
@@ -308,7 +292,14 @@ export function createWorld(
           this.cameras.main.resetFX();
           arrive();
         };
-        this.cameras.main.fadeIn(420, 20, 27, 32);
+        this.cameras.main.fadeIn(
+          380,
+          ...veil,
+          (_camera: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+            this.approach = 1 + 0.035 * (1 - progress) ** 3;
+            this.configureCamera();
+          },
+        );
       } else arrive();
     }
     createLightTexture() {
@@ -351,13 +342,31 @@ export function createWorld(
         });
       }
     }
-    resetInput() {
+    stairAt(point: Point) {
+      return getScene(state.sceneId).stairs?.find((stair) =>
+        insidePolygon(point, stair.outline),
+      );
+    }
+    drawExplorer() {
+      this.avatar.draw(
+        state.position,
+        this.gait.direction,
+        this.gait.frame,
+        !!this.stairAt(state.position),
+      );
+    }
+    resetInput(preserveStride = false) {
       this.route = [];
+      this.guide?.clear();
       this.targetNode = undefined;
       this.velocity = { x: 0, y: 0 };
       input = { x: 0, y: 0 };
       this.destination?.setVisible(false);
-      if (this.avatar?.active) posePlayer(this.avatar, this.facing, -1);
+      if (!preserveStride) {
+        this.routeSpeed = 0;
+        this.gait.rest();
+        if (this.avatar?.body.active) this.drawExplorer();
+      }
       held.clear();
       press = undefined;
       this.wasMoving = false;
@@ -375,8 +384,14 @@ export function createWorld(
         this.route.length > 0,
         this.targetNode?.id ?? null,
       );
+      next.playerX = next.left + state.position.x * scale;
+      next.playerY = next.top + state.position.y * scale;
+      next.playerHeight =
+        132 * (getScene(state.sceneId).playerScale ?? 0.5) * scale;
       if (
         projection &&
+        next.playerX === projection.playerX &&
+        next.playerY === projection.playerY &&
         next.left === projection.left &&
         next.top === projection.top &&
         next.scale === projection.scale &&
@@ -387,61 +402,6 @@ export function createWorld(
       projection = next;
       callbacks.onProjection?.(next);
     }
-    createSpatialLayers(key: string, frame?: number) {
-      const def = getScene(state.sceneId);
-      // Occlusion uses the same unmodified artwork; its furniture is redrawn over a passerby.
-      (def.foreground ?? []).forEach((layer, index) => {
-        const x = Math.floor(Math.min(...layer.outline.map((p) => p[0]))),
-          y = Math.floor(Math.min(...layer.outline.map((p) => p[1])));
-        const w = Math.ceil(Math.max(...layer.outline.map((p) => p[0]))) - x,
-          h = Math.ceil(Math.max(...layer.outline.map((p) => p[1]))) - y;
-        const source = this.textures
-          .get(key)
-          .getSourceImage() as HTMLImageElement;
-        const frameHeight =
-          frame === undefined ? source.height : Math.floor(source.height / 3);
-        const sx = source.width / def.width,
-          sy = frameHeight / def.height;
-        const textureKey = `foreground:${def.id}:${index}`,
-          cut = this.textures.createCanvas(
-            textureKey,
-            Math.ceil(w * sx),
-            Math.ceil(h * sy),
-          )!;
-        const ctx = cut.context;
-        ctx.save();
-        // Use the actual integral cut dimensions on both axes. Rounding only
-        // the backing store leaves a transparent seam against the source art.
-        ctx.scale(cut.width / w, cut.height / h);
-        ctx.beginPath();
-        layer.outline.forEach(([px, py], i) =>
-          i ? ctx.lineTo(px - x, py - y) : ctx.moveTo(px - x, py - y),
-        );
-        ctx.closePath();
-        ctx.clip();
-        ctx.drawImage(
-          source,
-          x * sx,
-          y * sy + (frame ?? 0) * frameHeight,
-          w * sx,
-          h * sy,
-          0,
-          0,
-          w,
-          h,
-        );
-        ctx.restore();
-        cut.setFilter(Phaser.Textures.FilterMode.LINEAR);
-        cut.refresh();
-        this.add
-          .image(x, y, textureKey)
-          .setOrigin(0)
-          .setDisplaySize(w, h)
-          .setDepth(layer.depth);
-        this.events.once('shutdown', () => this.textures.remove(textureKey));
-      });
-      if (def.id === 'hub') drawGantry(this, ARCHIVE_GANTRY);
-    }
     canInteract(n: InteractionNode) {
       const def = getScene(state.sceneId);
       return (
@@ -449,23 +409,47 @@ export function createWorld(
         clearSegment(state.position, n, def.walkable, def.obstacles)
       );
     }
+    arrivedAt(n: InteractionNode) {
+      // Keep the generous manual interaction radius for keyboard and touch
+      // prompts. Automatic walks should visibly reach the object first.
+      return distance(state.position, n) <= 4 && this.canInteract(n);
+    }
     walk(point: Point, node?: InteractionNode, interactOnArrival = true) {
       if (paused || transitioning) return;
-      if (node && interactOnArrival && this.canInteract(node)) {
+      if (node && interactOnArrival && this.arrivedAt(node)) {
         perform(node);
         return;
       }
       const def = getScene(state.sceneId),
-        route = findRoute(state.position, point, def.walkable, def.obstacles);
+        route = stageRoute(state.position, point, def);
       if (!route) {
-        callbacks.onNotice('这里暂时走不到，请点栈道或附近的入口。');
+        callbacks.onNotice('这里暂时走不到，请点台阶、平台或入口。');
         return;
       }
-      this.resetInput();
+      this.resetInput(true);
       this.route = route;
       this.targetNode = node;
       this.interactOnArrival = interactOnArrival;
       this.destination?.setPosition(point.x, point.y).setVisible(true);
+      this.drawTrail();
+    }
+    drawTrail() {
+      const ink = this.guide.clear();
+      // Sample backwards so the dots stay fixed to the floor as steps are taken.
+      let offset = 18;
+      for (let i = this.route.length - 1; i >= 0; i--) {
+        const end = this.route[i],
+          start = i ? this.route[i - 1] : state.position;
+        const span = distance(start, end);
+        while (offset < span) {
+          const x = end.x + ((start.x - end.x) * offset) / span;
+          const y = end.y + ((start.y - end.y) * offset) / span;
+          ink.fillStyle(0xfffbed, 0.9).fillCircle(x, y, 3.8);
+          ink.fillStyle(0xb65722, 0.83).fillCircle(x, y, 2.1);
+          offset += 19;
+        }
+        offset -= span;
+      }
     }
     configureCamera() {
       press = undefined;
@@ -477,7 +461,7 @@ export function createWorld(
         this.scale.height / def.height,
       );
       camera
-        .setZoom(zoom)
+        .setZoom(zoom * this.approach)
         .setBounds(0, 0, def.width, def.height)
         .setRoundPixels(false)
         .setBackgroundColor('#0c1820');
@@ -495,7 +479,7 @@ export function createWorld(
       };
     }
     update(time: number, delta: number) {
-      if (this.failed || !this.avatar?.active || paused || transitioning)
+      if (this.failed || !this.avatar?.body.active || paused || transitioning)
         return;
       const def = getScene(state.sceneId),
         dt = Math.max(0, Math.min(delta, 80)) / 1000,
@@ -507,24 +491,67 @@ export function createWorld(
       const dy = input.y + down('KeyS', 'ArrowDown') - down('KeyW', 'ArrowUp');
       const magnitude = Math.hypot(dx, dy);
       if (magnitude && this.route.length) {
+        this.routeSpeed = 0;
         this.route = [];
+        this.guide.clear();
         this.targetNode = undefined;
         this.destination?.setVisible(false);
       }
       const scale = def.playerScale ?? 0.43;
+      const stair = this.stairAt(previous);
+      const depth = stairDepth(stair);
       const sprint = held.has('ShiftLeft') || held.has('ShiftRight');
-      const speed = (sprint ? 285 : this.route.length ? 245 : 200) * scale;
       let travelled = 0;
       if (this.route.length) {
-        const next = followRoute(previous, this.route, speed * dt);
+        // Ease only the speed. Steering must stay on the validated route.
+        const goal = this.route[0];
+        const remaining =
+          this.route.length === 1
+            ? Math.hypot(goal.x - previous.x, (goal.y - previous.y) / depth) /
+              scale
+            : Infinity;
+        const speed =
+          Math.min(
+            stair ? 164 : 288,
+            Math.max(55, Math.sqrt(2 * 740 * remaining)),
+          ) * scale;
+        this.routeSpeed += (speed - this.routeSpeed) * (1 - Math.exp(-dt * 22));
+        const next = followRoute(
+          previous,
+          this.route,
+          this.routeSpeed * dt,
+          depth,
+        );
         state.position = next.position;
         travelled = next.travelled;
-        if (!this.route.length) this.destination?.setVisible(false);
+        if (!this.route.length || time - this.lastTrail >= 1000 / 24) {
+          this.drawTrail();
+          this.lastTrail = time;
+        }
+        if (!this.route.length) {
+          this.routeSpeed = 0;
+          this.destination?.setVisible(false);
+        }
       } else if (magnitude || this.velocity.x || this.velocity.y) {
-        const factor = speed / Math.max(1, magnitude);
+        // Keyboard diagonals align with the two axes of the architecture.
+        // A touch stick points directly to the intended screen direction.
+        const direction =
+          input.x || input.y
+            ? { x: dx, y: input.y / depth + dy - input.y }
+            : landingDirection(
+                previous,
+                dx,
+                dy,
+                stair ? undefined : def.stairs,
+              );
+        const speed = (stair ? 164 : sprint ? 320 : 174) * scale;
+        const factor =
+          (speed * Math.min(1, magnitude)) /
+          (Math.hypot(direction.x, direction.y) || 1);
         const ease = 1 - Math.exp(-dt * (magnitude ? 22 : 36));
-        this.velocity.x += (dx * factor - this.velocity.x) * ease;
-        this.velocity.y += (dy * factor - this.velocity.y) * ease;
+        this.velocity.x += (direction.x * factor - this.velocity.x) * ease;
+        this.velocity.y +=
+          (direction.y * depth * factor - this.velocity.y) * ease;
         if (!magnitude && Math.hypot(this.velocity.x, this.velocity.y) < 1)
           this.velocity = { x: 0, y: 0 };
         state.position = slideMove(
@@ -533,29 +560,23 @@ export function createWorld(
           def.walkable,
           def.obstacles,
         );
-        travelled = distance(previous, state.position);
+        travelled = Math.hypot(
+          state.position.x - previous.x,
+          (state.position.y - previous.y) / depth,
+        );
         if (!travelled) this.velocity = { x: 0, y: 0 };
       }
       const walking = travelled > 1e-6;
-      if (walking) {
-        this.facing = facingFor(
-          state.position.x - previous.x,
-          state.position.y - previous.y,
-          this.facing,
-        );
-        // The planted foot travels 64 source pixels in half a stride.
-        this.travelled += travelled;
-        this.avatar
-          .setPosition(state.position.x, state.position.y)
-          .setDepth(state.position.y);
-        this.shadow
-          .setPosition(state.position.x, state.position.y + 1)
-          .setDepth(state.position.y - 1);
-      }
-      const frame = Math.floor(
-        ((this.travelled / (128 * scale)) % 1) * STRIDE_FRAMES,
+      this.gait.advance(
+        state.position.x - previous.x,
+        state.position.y - previous.y,
+        travelled / scale,
+        depth,
+        dt,
+        !!stair,
+        reduced,
       );
-      posePlayer(this.avatar, this.facing, walking ? frame : -1);
+      this.drawExplorer();
       const camera = this.cameras.main,
         targetCamera = this.cameraTarget();
       const ease = reduced ? 1 : 1 - Math.exp(-dt * 9);
@@ -570,7 +591,7 @@ export function createWorld(
       if (
         this.targetNode &&
         this.interactOnArrival &&
-        this.canInteract(this.targetNode)
+        this.arrivedAt(this.targetNode)
       ) {
         perform(this.targetNode);
         return;
@@ -614,13 +635,7 @@ export function createWorld(
           ),
         );
       });
-      this.roomLights.forEach(({ image, strength }, i) =>
-        image.setAlpha(
-          strength *
-            (reduced ? 1 : 1 + Math.sin(time / 1900 + i * 2) * 0.08) *
-            (def.id === 'graduate' && state.games.circuit ? 1.35 : 1),
-        ),
-      );
+      this.animateSky(time, reduced, state);
       if ((candidate as InteractionNode | null)?.id !== near?.id) {
         near = candidate;
         callbacks.onNear(near);
@@ -642,8 +657,8 @@ export function createWorld(
     if (n.effectPoint) {
       const dx = n.effectPoint.x - state.position.x,
         dy = n.effectPoint.y - state.position.y;
-      active.facing = facingFor(dx, dy, active.facing);
-      posePlayer(active.avatar, active.facing, -1);
+      active.gait.face(dx, dy);
+      active.drawExplorer();
     }
     if (!state.visited.includes(n.id)) state.visited.push(n.id);
     const index = getScene(state.sceneId).nodes.findIndex(
@@ -661,12 +676,22 @@ export function createWorld(
     }
     if (n.action.type === 'discover') {
       const first = !state.discoveries.includes(n.action.discovery);
-      if (first) state.discoveries.push(n.action.discovery);
+      if (first) {
+        state.discoveries.push(n.action.discovery);
+        playAwakening = DISCOVERIES.every((d) =>
+          state.discoveries.includes(d.id),
+        );
+      }
       save();
       active.discoveryFeedback(n, first);
       const discovery = getDiscovery(n.action.discovery);
       if (discovery)
-        callbacks.onNotice(first ? discovery.text : discovery.again);
+        callbacks.onNotice(
+          first
+            ? discovery.text +
+                (playAwakening ? ' 回声已齐，回庭院唤醒机甲吧。' : '')
+            : discovery.again,
+        );
       return;
     }
     callbacks.onAction(n.action);
@@ -674,9 +699,12 @@ export function createWorld(
   function enter(id: string, spawnId = 'default') {
     if (destroyed || transitioning || !SCENES.some((s) => s.id === id)) return;
     const def = getScene(id),
-      spawn = def.spawnPoints[spawnId];
+      spawn =
+        def.spawnPoints[playAwakening && id === 'hub' ? 'default' : spawnId];
     if (!spawn) return;
     transitioning = true;
+    veil = skyTint(id);
+    prefetchScene(def);
     callbacks.onLoading(id);
     active?.resetInput();
     callbacks.onNear(null);
@@ -694,8 +722,16 @@ export function createWorld(
     };
     finishTransition = finish;
     if (!reduced && active) {
-      active.cameras.main.fadeOut(320, 20, 27, 32);
-      transitionTimer = setTimeout(finish, 330);
+      const leaving = active;
+      leaving.cameras.main.fadeOut(
+        250,
+        ...veil,
+        (_camera: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+          leaving.approach = 1 + 0.045 * progress ** 2;
+          leaving.configureCamera();
+        },
+      );
+      transitionTimer = setTimeout(finish, 260);
     } else finish();
   }
   // Render at display density without changing world coordinates. FIT keeps
@@ -899,6 +935,16 @@ export function createWorld(
       save();
     },
     enter,
+    replayAwakening() {
+      if (
+        transitioning ||
+        state.sceneId !== 'hub' ||
+        !DISCOVERIES.every((d) => state.discoveries.includes(d.id))
+      )
+        return;
+      playAwakening = true;
+      enter('hub');
+    },
     interact() {
       if (near) perform(near);
     },
@@ -924,7 +970,7 @@ export function createWorld(
       if (paused || transitioning) return;
       const n = getScene(state.sceneId).nodes.find((n) => n.id === id);
       if (n) active?.walk(n, n, interactOnArrival);
-      else callbacks.onNotice('先回到维修通道，就能找到这道舱门。');
+      else callbacks.onNotice('请先回到庭院，再选择入口。');
     },
   };
 }

@@ -1,5 +1,5 @@
 import { bounds, canWalk, distance } from './geometry.ts';
-import type { Point } from './types';
+import type { Point, SceneDefinition } from './types';
 const EMPTY: number[][][] = [];
 const OFFSETS = [
   [0, 0],
@@ -328,4 +328,88 @@ export function nearestFloor(
     }
   }
   return null;
+}
+
+/** A shortest route often skims the edge of a stair, then turns abruptly at
+ * a landing. Prefer the centre line on complete flights, and trim corners
+ * only when the entire footprint of the replacement path is still legal. */
+export function stageRoute(
+  start: Point,
+  goal: Point,
+  scene: Pick<SceneDefinition, 'walkable' | 'obstacles' | 'stairs'>,
+) {
+  const { walkable, obstacles, stairs } = scene;
+  const path = findRoute(start, goal, walkable, obstacles);
+  if (!path) return null;
+  const clear = (a: Point, b: Point) => clearSegment(a, b, walkable, obstacles);
+  const mix = (a: Point, b: Point, t: number) => ({
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+  });
+  const midpoint = (a: number[], b: number[]) => ({
+    x: (a[0] + b[0]) / 2,
+    y: (a[1] + b[1]) / 2,
+  });
+  const points = [start, ...path];
+  for (const { outline } of stairs ?? []) {
+    const [a, b, c, d] = outline;
+    const low = midpoint(a, b),
+      high = midpoint(c, d);
+    const x = high.x - low.x,
+      y = high.y - low.y;
+    const project = (p: Point) =>
+      ((p.x - low.x) * x + (p.y - low.y) * y) / (x * x + y * y);
+    for (let i = 1; i < points.length; i++) {
+      const from = points[i - 1],
+        to = points[i];
+      const first = project(from),
+        last = project(to);
+      if (Math.min(first, last) > 0.16 || Math.max(first, last) < 0.84)
+        continue;
+      const middle = mix(from, to, (0.5 - first) / (last - first));
+      if (
+        distance(middle, mix(low, high, 0.5)) >
+        distance(low, { x: a[0], y: a[1] })
+      )
+        continue;
+      const near = first < last ? low : high,
+        far = first < last ? high : low;
+      if (distance(from, near) < 4 || distance(to, far) < 4) continue;
+      const detour =
+        distance(from, near) + distance(near, far) + distance(far, to);
+      if (detour > distance(from, to) * 1.12) continue;
+      if (clear(from, near) && clear(near, far) && clear(far, to)) {
+        points.splice(i, 0, near, far);
+        break;
+      }
+    }
+  }
+  const smooth: Point[] = [];
+  let previous = start;
+  for (let i = 1; i < points.length - 1; i++) {
+    const corner = points[i],
+      next = points[i + 1];
+    const before = distance(previous, corner),
+      after = distance(corner, next);
+    const trim = Math.min(21, before * 0.32, after * 0.32);
+    if (trim >= 4) {
+      const entry = mix(corner, previous, trim / before),
+        exit = mix(corner, next, trim / after);
+      const bend = mix(mix(entry, exit, 0.5), corner, 0.5);
+      if (
+        clear(previous, entry) &&
+        clear(entry, bend) &&
+        clear(bend, exit) &&
+        clear(exit, next)
+      ) {
+        smooth.push(entry, bend, exit);
+        previous = exit;
+        continue;
+      }
+    }
+    smooth.push(corner);
+    previous = corner;
+  }
+  smooth.push(goal);
+  return smooth;
 }

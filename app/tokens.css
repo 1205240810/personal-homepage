@@ -1,15 +1,9 @@
-/*
- * Design tokens · 简约大气，重质感.
- * One scale for type, space, radius, surfaces, shadows and motion, shared by
- * every page. The 科技 palette and its night styling live in theme-tech.css.
- */
+/* shared scale for the folio, games and reading surfaces */
 :root {
   /* Type scale (1.2 ratio around a 15px body). */
   --font-sans:
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
-  --font-display:
-    'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun,
-    serif;
+  --font-display: var(--font-sans);
   --font-mono: 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace;
   --text-2xs: 11px;
   --text-xs: 12px;
@@ -35,41 +29,31 @@
   --space-7: 48px;
   --space-8: 72px;
   --space-9: 112px;
-  --page-max: 1240px;
-  --page-gutter: clamp(20px, 5vw, 56px);
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --page-max: 1280px;
+  --page-gutter: clamp(20px, 5.55vw, 88px);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
   --radius-pill: 999px;
 
-  /* Palette: warm paper, deep pine ink, one green accent, one rust highlight. */
-  --paper: #f8f7f2;
-  --surface: #fffefa;
-  --surface-sunk: #eeeee7;
-  --ink: #152c2c;
-  --ink-soft: #506260;
-  --ink-faint: #667573;
-  --line: rgba(35, 48, 42, 0.1);
-  --line-strong: rgba(35, 48, 42, 0.18);
-  --accent: #08685f;
-  --accent-soft: rgba(8, 104, 95, 0.09);
-  --rust: #b94222;
-
-  /* Soft layered shadows: a hairline top highlight, a contact shadow and a
-     wide ambient one. Never a single hard drop shadow. */
-  --shadow-1:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 1px rgba(28, 38, 30, 0.04),
-    0 2px 6px -2px rgba(28, 38, 30, 0.06);
-  --shadow-2:
-    inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 1px 2px rgba(28, 38, 30, 0.05),
-    0 8px 24px -12px rgba(28, 38, 30, 0.16);
-  --shadow-3:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 4px rgba(28, 38, 30, 0.05),
-    0 24px 48px -24px rgba(28, 38, 30, 0.22);
-  --surface-gradient: linear-gradient(180deg, #fefdf9 0%, #f8f7f0 100%);
-  /* Fine paper grain: tiny fractal noise, multiplied in at low opacity. */
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.14 0 0 0 0 0.19 0 0 0 0 0.16 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --grain-opacity: 0.07;
+  --paper: #ffffff;
+  --surface: #f7f7f8;
+  --surface-sunk: #eeeff0;
+  --ink: #131415;
+  --ink-soft: #51545a;
+  --ink-faint: #676b71;
+  --line: #e3e4e6;
+  --line-strong: #c7cacf;
+  --accent: #bc3b08;
+  --accent-soft: #fff1e9;
+  --signal: #ff5b23;
+  --rust: var(--accent);
+  --shadow-1: 0 1px 3px #0a0d1110;
+  --shadow-2: 0 6px 22px -8px #0a0d111e;
+  --shadow-3: 0 20px 50px -14px #0a0d112b;
+  --surface-gradient: var(--surface);
+  --grain: none;
+  --grain-opacity: 0;
 
   /* Motion: one quality easing, short durations, nothing bouncy. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);

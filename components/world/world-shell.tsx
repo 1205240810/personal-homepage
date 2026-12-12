@@ -13,8 +13,10 @@ import {
   ArrowUpRight,
   BookOpen,
   Map,
-  MapPin,
-  MapPinOff,
+  Eye,
+  EyeOff,
+  Scan,
+  PanelsTopLeft,
   Footprints,
   Joystick,
   House,
@@ -58,7 +60,8 @@ import type {
 } from '@/lib/world/types';
 import type { Article, ArticleSummary } from '@/lib/content/source';
 import { ArticleView, ProfileView } from './archive-reader';
-import { MusicControl } from './music-control';
+import { useCourtyardMusic } from './courtyard-music';
+import { Quest, echoes } from './quest';
 import { ProjectsView } from './projects-view';
 import { MiniGameView, GAME_TITLES } from './mini-games';
 import { WorldAtlas } from './world-atlas';
@@ -112,6 +115,11 @@ export default function WorldShell({
     [miniGame, setMiniGame] = useState<MiniGameId>('circuit'),
     [help, setHelp] = useState(false),
     [pins, setPins] = useState(true);
+  const [questOpen, setQuestOpen] = useState(false);
+  const pendingClue = useRef<{ room: string; node: string } | null>(null);
+  const count = echoes(snapshot);
+  const music = useCourtyardMusic(sceneId, !!panel, count);
+  const { playFinale } = music;
   const [stopsOpen, setStopsOpen] = useState(false);
   const [travel, setTravel] = useState<{
     moving: boolean;
@@ -126,6 +134,7 @@ export default function WorldShell({
     sheet = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scenic, setScenic] = useState(false);
   const [showPad, setShowPad] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [leavingArcade, setLeavingArcade] = useState(false);
@@ -272,7 +281,8 @@ export default function WorldShell({
           },
           onNear: setNear,
           onState: setSnapshot,
-          onReady: () => {
+          onReady: (awakening) => {
+            if (awakening) playFinale();
             setReady(true);
             setLoadingScene(null);
             if (initialNavigationDone) return;
@@ -303,6 +313,7 @@ export default function WorldShell({
             setError(message);
             if (message) {
               pendingArcade.current = false;
+              pendingClue.current = null;
               setLoadingScene(null);
             }
           },
@@ -316,16 +327,44 @@ export default function WorldShell({
       game.current?.destroy();
       game.current = null;
     };
-  }, []);
+  }, [playFinale]);
   useEffect(() => {
     game.current?.pause(
-      !!panel || blueprint || help || leavingArcade || menuOpen || stopsOpen,
+      !!panel ||
+        blueprint ||
+        help ||
+        leavingArcade ||
+        menuOpen ||
+        stopsOpen ||
+        questOpen,
     );
     if (!panel) abortRef.current?.abort();
-  }, [panel, blueprint, help, ready, menuOpen, stopsOpen, leavingArcade]);
+  }, [
+    panel,
+    blueprint,
+    help,
+    ready,
+    menuOpen,
+    stopsOpen,
+    leavingArcade,
+    questOpen,
+  ]);
   useEffect(() => {
-    if (!available || panel || blueprint || help || menuOpen || stopsOpen)
+    if (
+      !available ||
+      panel ||
+      blueprint ||
+      help ||
+      menuOpen ||
+      stopsOpen ||
+      questOpen
+    )
       return;
+    if (pendingClue.current?.room === sceneId) {
+      game.current?.walkTo(pendingClue.current.node, true);
+      pendingClue.current = null;
+      focusAfterTravel.current = true;
+    }
     if (pendingArcade.current && sceneId === 'graduate') {
       pendingArcade.current = false;
       game.current?.walkTo('arcade-terminal', false);
@@ -335,8 +374,18 @@ export default function WorldShell({
       focusAfterTravel.current = false;
       mount.current?.focus({ preventScroll: true });
     }
-  }, [available, sceneId, panel, blueprint, help, menuOpen, stopsOpen]);
+  }, [
+    available,
+    sceneId,
+    panel,
+    blueprint,
+    help,
+    menuOpen,
+    stopsOpen,
+    questOpen,
+  ]);
   const stop = useCallback(() => {
+    pendingClue.current = null;
     pendingArcade.current = false;
     game.current?.cancelWalk();
     mount.current?.focus({ preventScroll: true });
@@ -373,7 +422,14 @@ export default function WorldShell({
       if (e.code === 'KeyM' && available) {
         e.preventDefault();
         setBlueprint((v) => !v);
-      } else if (e.key === 'Escape' && !blueprint) stop();
+      } else if (!blueprint && e.code === 'KeyH' && available) {
+        e.preventDefault();
+        setScenic((v) => !v);
+        mount.current?.focus({ preventScroll: true });
+      } else if (e.key === 'Escape' && !blueprint) {
+        setScenic(false);
+        stop();
+      }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -407,6 +463,7 @@ export default function WorldShell({
     ),
   ];
   const enter = (id: string) => {
+    setMenuOpen(false);
     setBlueprint(false);
     setPanel(null);
     game.current?.pause(false);
@@ -429,8 +486,7 @@ export default function WorldShell({
     game.current?.walkTo(id, interactOnArrival);
     requestAnimationFrame(() => mount.current?.focus({ preventScroll: true }));
   };
-  const destination =
-    scene.nodes.find((n) => n.id === travel.targetId)?.label ?? '';
+  const destination = scene.nodes.find((n) => n.id === travel.targetId);
   const stops = visibleStops(scene).map((n) => (
     <button
       key={n.id}
@@ -442,6 +498,13 @@ export default function WorldShell({
       {waypointName(n)}
     </button>
   ));
+  const returnTo = scene.returnTo;
+  const parentTitle = returnTo?.sceneId === 'hub' ? '庭院' : '旧纸库';
+  const toggleScenic = () => {
+    setMenuOpen(false);
+    setScenic((v) => !v);
+    mount.current?.focus({ preventScroll: true });
+  };
   const links = (
     <>
       <button onClick={() => dispatch({ type: 'open-collection' })}>
@@ -486,70 +549,124 @@ export default function WorldShell({
   };
   return (
     <main
+      data-scenic={scenic}
       className={`world-shell expedition ${blueprint ? 'is-blueprint' : ''} ${compact ? 'is-compact' : ''} ${showPad ? 'has-direction-pad' : ''}`}
-      aria-label="沉睡机甲档案馆"
+      aria-label="云上庭院"
     >
-      <header className="exp-head">
+      <header className="exp-head" hidden={scenic}>
         <div className="exp-location">
-          <a
-            href="/"
-            className="exp-home"
-            aria-label="返回首页"
-            title="返回首页"
-          >
-            <House size={20} />
-          </a>
-          <div>
-            <span>{scene.id === 'hub' ? 'FIELD GUIDE' : scene.en}</span>
-            <h1>{scene.id === 'hub' ? '环行栈道' : scene.title}</h1>
-          </div>
+          {returnTo ? (
+            <button
+              className="exp-return"
+              disabled={!!loadingScene}
+              onClick={() => enter(returnTo.sceneId)}
+              title={'回' + parentTitle}
+              aria-label={'回' + parentTitle}
+            >
+              <ArrowLeft size={19} />回{parentTitle}
+            </button>
+          ) : (
+            <a
+              href="/"
+              className="exp-home exp-round"
+              aria-label="返回首页"
+              title="返回首页"
+            >
+              <House size={19} />
+            </a>
+          )}
+          <h1>{scene.id === 'hub' ? '云上庭院' : scene.title}</h1>
+          <Quest
+            open={questOpen}
+            setOpen={setQuestOpen}
+            disabled={!available}
+            snapshot={snapshot}
+            onReplay={() => {
+              setQuestOpen(false);
+              game.current?.pause(false);
+              game.current?.replayAwakening();
+            }}
+            onGo={(room, node) => {
+              setQuestOpen(false);
+              pendingClue.current = node ? { room, node } : null;
+              setNotice('');
+              if (room !== sceneId) enter(room);
+            }}
+          />
         </div>
         <div
           className="exp-head-actions"
           onBlur={(e) => {
             if (
-              !e.currentTarget.contains(e.relatedTarget as Node) &&
-              !(
-                e.relatedTarget instanceof Element &&
-                e.relatedTarget.closest('[data-slot=popover-content]')
-              )
+              e.relatedTarget instanceof Element &&
+              !e.currentTarget.contains(e.relatedTarget) &&
+              !e.relatedTarget.closest('[data-slot=popover-content]')
             )
               setMenuOpen(false);
           }}
         >
-          {scene.returnTo && (
-            <button
-              className="exp-return"
-              disabled={!!loadingScene}
-              onClick={() => enter(scene.returnTo!.sceneId)}
-            >
-              <ArrowLeft size={17} />
-              回到{scene.returnTo.sceneId === 'hub' ? '栈道' : '旧纸库'}
-            </button>
-          )}
-          <nav className="exp-direct" aria-label="内容直达">
-            {links}
-          </nav>
+          {music.soundButton}
           <button
-            className="exp-menu"
+            className="exp-round exp-pins"
+            aria-label={pins ? '隐藏场景标记' : '显示场景标记'}
+            title={pins ? '隐藏场景标记' : '显示场景标记'}
+            aria-pressed={pins}
+            onClick={(event) => {
+              setPins((v) => !v);
+              if (event.detail && !menuOpen)
+                mount.current?.focus({ preventScroll: true });
+            }}
+          >
+            {pins ? <Eye size={21} /> : <EyeOff size={21} />}
+          </button>
+          <button
+            className="exp-menu exp-round"
             aria-expanded={menuOpen}
             aria-controls="exp-menu"
             aria-label={menuOpen ? '关闭导航' : '打开导航'}
+            title={menuOpen ? '关闭导航' : '导航与设置'}
             onClick={() => setMenuOpen((v) => !v)}
           >
-            {menuOpen ? <X size={21} /> : <Menu size={21} />}
+            {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
-          <div id="exp-menu" className="exp-settings" data-open={menuOpen}>
-            <nav aria-label="快捷导航">{links}</nav>
-            <a className="exp-workbench" href="/workbench">
-              <ArrowUpRight size={17} />
-              工作台
-            </a>
-            <ThemeSwitcher />
-            <MusicControl reading={!!panel} />
+          <div id="exp-menu" className="exp-settings" hidden={!menuOpen}>
+            <nav aria-label="快捷导航">
+              {links}
+              <a href="/workbench">
+                <ArrowUpRight size={17} />
+                工作台
+              </a>
+              <a href="/">
+                <House size={17} />
+                首页
+              </a>
+            </nav>
+            <button
+              className="exp-scenic"
+              onClick={toggleScenic}
+              aria-keyshortcuts="H"
+              disabled={!available}
+            >
+              <Scan size={18} />
+              只看场景<kbd>H</kbd>
+            </button>
+            <div className="exp-preferences">
+              <ThemeSwitcher />
+              {music.settings}
+            </div>
           </div>
         </div>
       </header>
+      {scenic && (
+        <button
+          className="exp-restore exp-round"
+          aria-label="恢复界面"
+          title="恢复界面（H）"
+          onClick={toggleScenic}
+        >
+          <PanelsTopLeft size={20} />
+        </button>
+      )}
       {menuOpen && (
         <button
           className="exp-dismiss"
@@ -569,7 +686,7 @@ export default function WorldShell({
             ref={mount}
             className={`game-mount ${ready ? 'is-ready' : ''}`}
             role="application"
-            aria-label="机甲探索。方向键或 WASD 移动，空格、回车或 E 互动，M 打开地图，Esc 停止自动行走。"
+            aria-label="庭院探索。方向键或 WASD 移动，空格、回车或 E 互动，M 打开地图，H 隐藏或恢复界面，Esc 停止自动行走。"
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The application receives movement and interaction keys.
             tabIndex={0}
           />
@@ -579,21 +696,23 @@ export default function WorldShell({
             near={near?.id}
             target={travel.targetId}
             walk={walk}
-            hidden={!pins || !available || !!panel || blueprint}
+            hidden={scenic || !pins || !available || !!panel || blueprint}
           />
         </div>
-        {compact && showPad && available && !panel && !blueprint && (
+        {!scenic && compact && showPad && available && !panel && !blueprint && (
           <div className="exp-stick">
             <VirtualJoystick onChange={(v) => game.current?.setDirection(v)} />
           </div>
         )}
         {available && !panel && !blueprint && (
           <div className="exp-feedback">
-            {notice && <output className="exp-toast">{notice}</output>}
+            {(music.error || notice) && (
+              <output className="exp-toast">{music.error || notice}</output>
+            )}
             {travel.moving ? (
               <button className="exp-stop" onClick={stop}>
                 <Footprints size={18} />
-                {destination ? '前往' + destination : '行走中'}
+                {destination ? '前往' + waypointName(destination) : '行走中'}
                 <span>停止</span>
                 <X size={15} />
               </button>
@@ -627,7 +746,7 @@ export default function WorldShell({
               ? '正在进入游戏室'
               : loadingScene
                 ? '正在进入' + getScene(loadingScene).title
-                : '正在打开机甲地图'}
+                : '正在打开庭院地图'}
           </output>
         )}
         {error && (
@@ -640,10 +759,14 @@ export default function WorldShell({
           </div>
         )}
       </div>
-      <footer className="exp-dock">
+      <footer className="exp-dock" hidden={scenic}>
         <div className="exp-tools">
           <Popover open={help} onOpenChange={setHelp}>
-            <PopoverTrigger aria-label="操作说明" title="操作说明">
+            <PopoverTrigger
+              className="exp-round"
+              aria-label="操作说明"
+              title="操作说明"
+            >
               <CircleHelp size={20} />
             </PopoverTrigger>
             <PopoverContent
@@ -653,11 +776,11 @@ export default function WorldShell({
             >
               <PopoverTitle>怎么探索</PopoverTitle>
               <p>
-                点地面行走。点场景标记或下方目的地，角色会走过去并自动互动。途中可改点别处，或按
+                点地面行走。点菱形标记，或从「步行」选择目的地，角色会走过去并自动互动。途中可改点别处，或按
                 Esc 停下。
               </p>
               <p>
-                点「地图」直接换舱或看内容。进入舱室后，点上方的「回到栈道」就能回到舱门外。
+                点「地图」直接切换地点或看内容。进入室内后，点左上角箭头就能回到入口。
               </p>
               {compact && (
                 <p>
@@ -673,24 +796,20 @@ export default function WorldShell({
                 <dd>空格 / 回车 / E</dd>
                 <dt>地图</dt>
                 <dd>M</dd>
+                <dt>隐藏或恢复界面</dt>
+                <dd>H</dd>
                 <dt>停下或关闭</dt>
                 <dd>Esc</dd>
               </dl>
               <p>
-                探索进度保存在当前浏览器。留意没有标记的小物件，也许会有发现。
+                点左上角的「收集回声」查看线索。右上角扬声器开启配乐，阅读时音量会自动降低。进度保存在当前浏览器。
               </p>
             </PopoverContent>
           </Popover>
-          <button
-            aria-label={pins ? '隐藏场景标记' : '显示场景标记'}
-            title={pins ? '隐藏场景标记' : '显示场景标记'}
-            aria-pressed={pins}
-            onClick={() => setPins((v) => !v)}
-          >
-            {pins ? <MapPin size={19} /> : <MapPinOff size={19} />}
-          </button>
           {compact && (
             <button
+              className="exp-round"
+              title={showPad ? '收起摇杆' : '打开摇杆'}
               aria-label={showPad ? '收起摇杆' : '打开摇杆'}
               aria-pressed={showPad}
               onClick={() => {
@@ -701,36 +820,32 @@ export default function WorldShell({
               <Joystick size={20} />
             </button>
           )}
-          <small>点地面行走 · 空格互动</small>
+          <small>点地面行走 · 点菱形互动</small>
         </div>
-        <nav className="exp-stops" aria-label="步行目的地">
-          <span>
-            <Footprints size={16} />
-            走到
-          </span>
-          {stops}
-        </nav>
-        <Popover open={stopsOpen} onOpenChange={setStopsOpen}>
-          <PopoverTrigger className="exp-stops-toggle" disabled={!available}>
-            <Footprints size={18} />
-            走到
-            <ChevronUp size={14} />
-          </PopoverTrigger>
-          <PopoverContent className="exp-popup exp-walk-pop" side="top">
-            <PopoverTitle>走到哪里？</PopoverTitle>
-            {stops}
-          </PopoverContent>
-        </Popover>
-        <button
-          className="exp-map"
-          aria-label="探索地图"
-          aria-keyshortcuts="M"
-          disabled={!available}
-          onClick={() => setBlueprint(true)}
-        >
-          <Map size={20} />
-          地图<kbd>M</kbd>
-        </button>
+        <div className="exp-travel">
+          <Popover open={stopsOpen} onOpenChange={setStopsOpen}>
+            <PopoverTrigger className="exp-stops-toggle" disabled={!available}>
+              <Footprints size={18} />
+              步行
+              <ChevronUp size={14} />
+            </PopoverTrigger>
+            <PopoverContent className="exp-popup exp-walk-pop" side="top">
+              <PopoverTitle>走到哪里？</PopoverTitle>
+              <p>抵达后自动互动</p>
+              {stops}
+            </PopoverContent>
+          </Popover>
+          <button
+            className="exp-map"
+            aria-label="探索地图"
+            aria-keyshortcuts="M"
+            disabled={!available}
+            onClick={() => setBlueprint(true)}
+          >
+            <Map size={20} />
+            地图<kbd>M</kbd>
+          </button>
+        </div>
       </footer>
       {blueprint && (
         <WorldAtlas

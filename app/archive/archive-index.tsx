@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Search, X } from 'lucide-react';
 import type { ArticleSummary } from '@/lib/content/source';
 
 const empty = { q: '', year: '', chapter: '', tag: '' };
@@ -73,6 +73,12 @@ export function ArchiveIndex({
     if (form.current) readForm(form.current);
   }, []);
   const active = Object.values(filters).some(Boolean);
+  const groups = new Map<string, ArticleSummary[]>();
+  for (const post of visible) {
+    const year = post.date.slice(0, 4);
+    if (!groups.has(year)) groups.set(year, []);
+    groups.get(year)!.push(post);
+  }
   return (
     <div className="ed-archive">
       <form
@@ -87,6 +93,9 @@ export function ArchiveIndex({
           readForm(e.currentTarget);
         }}
       >
+        <header className="ed-title">
+          <h1>文章与笔记</h1>
+        </header>
         <div className="ed-search">
           <button type="submit" aria-label="搜索文章">
             <Search size={18} aria-hidden="true" />
@@ -100,74 +109,104 @@ export function ArchiveIndex({
             defaultValue={filters.q}
           />
         </div>
-        <label>
-          年份
-          <select name="year" defaultValue={filters.year}>
-            <option value="">全部年份</option>
-            {years.map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          标签
-          <select name="tag" defaultValue={filters.tag}>
-            <option value="">全部标签</option>
-            {tags.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          章节
-          <select name="chapter" defaultValue={filters.chapter}>
-            <option value="">全部章节</option>
-            {chapters.map((c) => (
-              <option value={c.id} key={c.id}>
-                {c.title} · {c.subtitle}
-              </option>
-            ))}
-          </select>
-        </label>
-        {active && (
-          <button
-            type="button"
-            onClick={() => {
-              if (!form.current || !input.current) return;
-              input.current.value = '';
-              for (const select of form.current.querySelectorAll('select'))
-                select.value = '';
-              readForm(form.current);
-              input.current?.focus();
-            }}
-          >
-            <X size={15} />
-            清除筛选
-          </button>
-        )}
+        <div className="ed-selects">
+          <label>
+            <span className="sr-only">年份</span>
+            <select name="year" defaultValue={filters.year}>
+              <option value="">全部年份</option>
+              {years.map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" />
+          </label>
+          <label>
+            <span className="sr-only">标签</span>
+            <select name="tag" defaultValue={filters.tag}>
+              <option value="">全部标签</option>
+              {tags.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" />
+          </label>
+          <label>
+            <span className="sr-only">章节</span>
+            <select name="chapter" defaultValue={filters.chapter}>
+              <option value="">全部章节</option>
+              {chapters.map((c) => (
+                <option value={c.id} key={c.id}>
+                  {c.title} · {c.subtitle}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" />
+          </label>
+        </div>
+        <div className="ed-tally">
+          {active && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!form.current || !input.current) return;
+                input.current.value = '';
+                for (const select of form.current.querySelectorAll('select'))
+                  select.value = '';
+                readForm(form.current);
+                input.current?.focus();
+              }}
+            >
+              <X size={15} />
+              清除筛选
+            </button>
+          )}
+
+          <output>
+            {active
+              ? `找到 ${visible.length} 篇，共 ${posts.length} 篇`
+              : `共 ${posts.length} 篇`}
+          </output>
+        </div>
       </form>
       <section aria-label="文章列表" className="ed-results">
-        <output>
-          {active
-            ? `找到 ${visible.length} 篇，共 ${posts.length} 篇`
-            : `共 ${posts.length} 篇`}
-        </output>
         {visible.length === 0 && (
           <p className="ed-empty">
             这里还没有符合条件的文章。换个关键词，或清除筛选试试。
           </p>
         )}
-        {visible.map((post) => (
-          <a className="ed-entry" key={post.id} href={`/posts/${post.slug}`}>
-            <span className="ed-meta">
-              <time>{post.date}</time>
-              {post.status === 'draft' ? ' · 草稿' : ''} · {post.readingMinutes}{' '}
-              分钟{post.tags.length > 0 && ' · ' + post.tags.join(' / ')}
-            </span>
-            <h2>{post.title}</h2>
-            <p>{post.summary}</p>
-            <ArrowUpRight size={19} aria-hidden="true" />
-          </a>
+        {Array.from(groups, ([year, entries]) => (
+          <section key={year} className="ed-year" aria-label={year + ' 年'}>
+            <h2>
+              {year}
+              <small>{entries.length} 篇</small>
+            </h2>
+            <div>
+              {entries.map((post) => (
+                <a
+                  className="ed-entry"
+                  key={post.id}
+                  href={`/posts/${post.slug}`}
+                >
+                  <time dateTime={post.date}>
+                    <span className="sr-only">{year}.</span>
+                    {post.date.slice(5).replace('-', '.')}
+                  </time>
+                  <div className="ed-excerpt">
+                    <h3>{post.title}</h3>
+                    <p>{post.summary}</p>
+                  </div>
+                  <span className="ed-meta">
+                    {post.status === 'draft' && <b>草稿</b>}
+                    {post.tags.length > 0 && (
+                      <span>{post.tags.join(' / ')}</span>
+                    )}
+                    {post.readingMinutes} 分钟
+                  </span>
+                  <ArrowUpRight size={19} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </section>
         ))}
       </section>
     </div>

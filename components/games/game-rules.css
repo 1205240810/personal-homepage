@@ -9,7 +9,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.3rem 0.8rem 0.3rem 0.35rem;
+  padding: 0.3rem 0.75rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -18,19 +18,17 @@
   font-size: 0.8125rem;
   cursor: pointer;
   box-shadow: none;
-  transition:
-    border-color 0.15s,
-    transform 0.15s;
+  transition: border-color var(--dur-fast);
 }
 .game-rules-trigger:hover {
-  border-color: var(--rust);
+  border-color: var(--accent);
 }
 .game-rules-trigger:active {
   transform: translateY(1px);
 }
 .game-rules-trigger:focus-visible,
 .game-rules-close:focus-visible {
-  outline: 2px solid var(--rust);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .game-rules-mark {
@@ -39,7 +37,7 @@
   width: 1.35rem;
   height: 1.35rem;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--ink);
   color: var(--paper);
   font-weight: 700;
   font-size: 0.75rem;
@@ -48,11 +46,11 @@
   margin-top: 0.6rem;
   padding: 1rem 1.15rem 1.1rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg, 14px);
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  box-shadow: var(--shadow-2);
+  box-shadow: none;
   text-align: left;
   max-width: 1080px;
   font-size: 0.9375rem;
@@ -99,10 +97,10 @@
 }
 .game-rules-goal b,
 .game-rules-panel h3 {
-  color: var(--rust);
+  color: var(--accent);
   font-size: 0.875rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.03em;
 }
 .game-rules-goal b {
   margin-right: 0.6rem;
@@ -118,13 +116,14 @@
 .game-rules-panel ul {
   margin: 0;
   padding-left: 1.05rem;
+  list-style: disc;
   color: var(--ink-soft);
 }
 .game-rules-panel li + li {
   margin-top: 0.2rem;
 }
 .game-rules-panel li::marker {
-  color: var(--rust);
+  color: var(--accent);
 }
 .game-rules-keys {
   margin: 0;
@@ -158,43 +157,22 @@
 }
 /* 独立牌桌页：按钮放在页眉下方的一条细栏里。 */
 .game-rules-bar {
-  max-width: 1200px;
-  margin: 0.75rem auto 0;
-  padding: 0 1rem;
+  max-width: calc(var(--page-max) + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: 12px var(--page-gutter);
   position: relative;
   z-index: 5;
 }
-/* The standalone tables keep their dark felt in the light site theme. */
-html:not([data-theme='tech'])
-  :is(
-    .poker-immersive,
-    .blackjack-room-shell,
-    .standalone-room-stud,
-    .standalone-room-yahtzee
-  )
-  .game-rules-trigger {
+/* Poker owns its fullscreen header and keeps its dark felt in both themes. */
+html:not([data-theme='tech']) .poker-immersive .game-rules-trigger {
   color: #ecebe1;
   border-color: #e2e6d74d;
   background: #ffffff09;
 }
-html:not([data-theme='tech'])
-  :is(
-    .poker-immersive,
-    .blackjack-room-shell,
-    .standalone-room-stud,
-    .standalone-room-yahtzee
-  )
-  .game-rules-trigger:hover {
+html:not([data-theme='tech']) .poker-immersive .game-rules-trigger:hover {
   border-color: #e2e6d7aa;
 }
-html:not([data-theme='tech'])
-  :is(
-    .poker-immersive,
-    .blackjack-room-shell,
-    .standalone-room-stud,
-    .standalone-room-yahtzee
-  )
-  .game-rules-mark {
+html:not([data-theme='tech']) .poker-immersive .game-rules-mark {
   background: #dfce9c;
   color: #172620;
 }
@@ -217,7 +195,7 @@ html:not([data-theme='tech'])
     max-height: 72dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
-    border-radius: 18px 18px 0 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     padding-bottom: calc(1.1rem + env(safe-area-inset-bottom));
     animation-name: game-rules-up;
   }

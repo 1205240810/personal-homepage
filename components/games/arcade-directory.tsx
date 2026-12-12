@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { GAMES, type GameDefinition, type GameId } from '@/lib/games/catalog';
 import { RecentGames } from './recent-games';
+import { ArcadeStick } from './arcade-stick';
 import './arcade-directory.css';
 
 const modes = {
@@ -81,6 +82,15 @@ function destination(game: GameDefinition, mode: Mode, fromExplore: boolean) {
     (fromExplore ? '?from=explore' : '')
   );
 }
+function playRandom(
+  matches: GameDefinition[],
+  mode: Mode,
+  fromExplore: boolean,
+) {
+  if (!matches.length) return;
+  const game = matches[Math.floor(Math.random() * matches.length)];
+  location.assign(destination(game, mode, fromExplore));
+}
 type Filters = { mode: Mode; group: Group; query: string };
 
 function cleanFilters(
@@ -133,6 +143,7 @@ export function ArcadeDirectory({
     cleanFilters(asMode(initialMode), initialGroup, initialQuery),
   );
   const search = useRef<HTMLInputElement>(null);
+  const modeBar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const restore = () => setFilters(readFilters());
     restore();
@@ -156,7 +167,7 @@ export function ArcadeDirectory({
       modes[mode].games.some((game) => shelves[game.id][0] === g),
   );
   const terms = query.trim().split(/\s+/).map(normalize);
-  const matches = modes[mode].games.filter((game) => {
+  const searchResults = modes[mode].games.filter((game) => {
     const [shelf, caption, aliases] = shelves[game.id];
     const words = normalize(
       [
@@ -170,45 +181,56 @@ export function ArcadeDirectory({
         game.daily,
       ].join(' '),
     );
-    return (
-      (group === '全部' || shelf === group) &&
-      terms.every((t) => words.includes(t))
-    );
+    return terms.every((t) => words.includes(t));
   });
+  const byGroup = (category: Group) =>
+    category === '全部'
+      ? searchResults
+      : searchResults.filter((game) => shelves[game.id][0] === category);
+  const matches = byGroup(group);
   return (
     <>
       <header className="arcade-cover">
-        <div>
-          <p className="arcade-kicker">THE ARCADE</p>
+        <div className="arcade-title">
           <h1>游戏室</h1>
-          <p>独自解题，约友对弈。</p>
+          <ArcadeStick />
+        </div>
+        <div className="arcade-actions">
+          <search className="arcade-search">
+            <Search size={18} aria-hidden="true" />
+            <input
+              ref={search}
+              type="search"
+              aria-label="搜索游戏"
+              placeholder="搜索游戏"
+              value={query}
+              onChange={(e) => update({ ...filters, query: e.target.value })}
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="清空搜索"
+                onClick={() => {
+                  search.current?.focus();
+                  update({ ...filters, query: '' });
+                }}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            )}
+          </search>
           <button
             type="button"
             className="arcade-shuffle"
             disabled={!matches.length}
-            onClick={() =>
-              location.assign(
-                destination(
-                  matches[Math.floor(Math.random() * matches.length)],
-                  mode,
-                  fromExplore,
-                ),
-              )
-            }
+            onClick={() => playRandom(matches, mode, fromExplore)}
           >
             <Shuffle size={17} aria-hidden="true" /> 随机玩一款
           </button>
         </div>
-        <img
-          src="/art/arcade/table.svg"
-          alt=""
-          width="620"
-          height="280"
-          fetchPriority="high"
-        />
       </header>
       <RecentGames fromExplore={fromExplore} />
-      <div className="arcade-tools">
+      <div className="arcade-tools" ref={modeBar}>
         <nav aria-label="游戏模式" className="arcade-modes">
           {modeIds.map((id) => {
             const next: Filters = { mode: id, group: '全部', query };
@@ -237,120 +259,116 @@ export function ArcadeDirectory({
             );
           })}
         </nav>
-        <search className="arcade-search">
-          <Search size={18} aria-hidden="true" />
-          <input
-            ref={search}
-            type="search"
-            aria-label="搜索游戏"
-            placeholder="搜索游戏"
-            value={query}
-            onChange={(e) => update({ ...filters, query: e.target.value })}
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label="清空搜索"
-              onClick={() => {
-                search.current?.focus();
-                update({ ...filters, query: '' });
-              }}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
+        <output className={query || group !== '全部' ? undefined : 'sr-only'}>
+          {matches.length} 款游戏
+        </output>
+      </div>
+      <div className="arcade-collection">
+        <div className="arcade-filters">
+          <fieldset aria-label="游戏分类">
+            {options.map((g) => (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={group === g}
+                onClick={() => {
+                  update({ ...filters, group: g });
+                  // Switching a sticky category should reveal the first result.
+                  const bar = modeBar.current;
+                  if (bar && bar.getBoundingClientRect().top < 0)
+                    bar.scrollIntoView({ block: 'start' });
+                }}
+              >
+                {g}
+                <span aria-hidden="true">
+                  {String(byGroup(g).length).padStart(2, '0')}
+                </span>
+              </button>
+            ))}
+          </fieldset>
+        </div>
+        <section aria-label={modes[mode].name}>
+          {mode !== 'solo' && (
+            <p className="arcade-help">
+              {mode === 'online'
+                ? '选好游戏后创建房间，或用朋友发来的六位房间码加入。'
+                : '每天换新题。选一款游戏，在游戏内打开今日题。'}
+            </p>
           )}
-        </search>
-      </div>
-      <div className="arcade-filters">
-        <fieldset aria-label="游戏分类">
-          {options.map((g) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={group === g}
-              onClick={() => update({ ...filters, group: g })}
-            >
-              {g}
-            </button>
-          ))}
-        </fieldset>
-        <output>{matches.length} 款游戏</output>
-      </div>
-      <section aria-label={modes[mode].name}>
-        {mode !== 'solo' && (
-          <p className="arcade-help">
-            {mode === 'online'
-              ? '选好游戏后创建房间，或用朋友发来的六位房间码加入。'
-              : '每天换新题。选一款游戏，在游戏内打开今日题。'}
-          </p>
-        )}
-        {matches.length ? (
-          <ul className="arcade-grid">
-            {matches.map((game, i) => {
-              const online = mode === 'online' ? game.online : undefined;
-              return (
-                <li key={game.id}>
-                  <article className="arcade-print">
-                    <div className="arcade-picture">
-                      <img
-                        src={'/art/arcade/' + game.id + '.svg'}
-                        alt=""
-                        width="400"
-                        height="220"
-                        loading={i < 4 ? 'eager' : 'lazy'}
-                      />
-                    </div>
-                    <div className="arcade-caption">
-                      <div className="arcade-meta">
-                        <span>{online?.format ?? game.estimatedDuration}</span>
-                        {mode === 'solo' && game.online && (
-                          <a
-                            className="arcade-online"
-                            aria-label={game.online.title + '，进入联机房间'}
-                            href={destination(game, 'online', fromExplore)}
-                          >
-                            <Users size={14} aria-hidden="true" />
-                            联机
-                          </a>
-                        )}
-                        {mode === 'solo' && game.daily && (
-                          <span>
-                            <CalendarDays size={14} aria-hidden="true" />
-                            每日题
-                          </span>
-                        )}
+          {matches.length ? (
+            <ul className="arcade-grid">
+              {matches.map((game, i) => {
+                const online = mode === 'online' ? game.online : undefined;
+                return (
+                  <li key={game.id}>
+                    <article className="arcade-print">
+                      <div className="arcade-picture">
+                        <img
+                          src={'/art/arcade/' + game.id + '.svg'}
+                          alt=""
+                          width="400"
+                          height="220"
+                          loading={i < 4 ? 'eager' : 'lazy'}
+                        />
                       </div>
-                      <h2>
-                        <a
-                          className="arcade-open"
-                          href={destination(game, mode, fromExplore)}
-                        >
-                          {online?.title ?? game.title}
-                          <ArrowUpRight size={19} aria-hidden="true" />
-                        </a>
-                      </h2>
-                      <p>
-                        {online?.pitch ??
-                          (mode === 'daily' ? game.daily : shelves[game.id][1])}
-                      </p>
-                    </div>
-                  </article>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <div className="arcade-empty">
-            <p>当前分类里没有匹配的游戏。</p>
-            <button
-              type="button"
-              onClick={() => update({ mode: 'solo', group: '全部', query: '' })}
-            >
-              查看全部游戏
-            </button>
-          </div>
-        )}
-      </section>
+                      <div className="arcade-caption">
+                        <h2>
+                          <a
+                            className="arcade-open"
+                            href={destination(game, mode, fromExplore)}
+                          >
+                            {online?.title ?? game.title}
+                            <ArrowUpRight size={19} aria-hidden="true" />
+                          </a>
+                        </h2>
+                        <p>
+                          {online?.pitch ??
+                            (mode === 'daily'
+                              ? game.daily
+                              : shelves[game.id][1])}
+                        </p>
+                        <div className="arcade-meta">
+                          <span>
+                            {online?.format ?? game.estimatedDuration}
+                          </span>
+                          {mode === 'solo' && game.online && (
+                            <a
+                              className="arcade-online"
+                              aria-label={game.online.title + '，进入联机房间'}
+                              href={destination(game, 'online', fromExplore)}
+                            >
+                              <Users size={14} aria-hidden="true" />
+                              联机
+                            </a>
+                          )}
+                          {mode === 'solo' && game.daily && (
+                            <span>
+                              <CalendarDays size={14} aria-hidden="true" />
+                              每日题
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="arcade-empty">
+              <p>当前分类里没有匹配的游戏。</p>
+              <button
+                type="button"
+                onClick={() =>
+                  update({ mode: 'solo', group: '全部', query: '' })
+                }
+              >
+                查看全部游戏
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
     </>
   );
 }

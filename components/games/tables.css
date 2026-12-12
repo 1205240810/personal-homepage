@@ -1,16 +1,5 @@
-/* Card-table rooms (21点 / 梭哈 / 快艇骰子): one family of deep, muted room
-   tones — pine, slate and plum all pulled toward the same low-chroma dark —
-   so every table reads as the same quiet club rather than three venues.
-   Cards, chips and dice keep their real colours. */
-.blackjack-room-shell {
-  background: #0b1512;
-}
-.standalone-room-yahtzee {
-  --arcade-bg: #0d1820;
-}
-.standalone-room-stud {
-  --arcade-bg: #151214;
-}
+/* Keep the physical table colours within the games. The surrounding
+   navigation, rules and footer follow the visitor’s theme. */
 .standalone-room .yd-game {
   background:
     radial-gradient(ellipse at 30% 0%, #1f2f3b 0%, transparent 60%), #0d1820;

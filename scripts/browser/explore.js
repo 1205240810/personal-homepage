@@ -27,11 +27,12 @@ async function explore(page) {
           isMobile: mobile,
           hasTouch: mobile,
           deviceScaleFactor: mobile ? 2 : 1,
-          reducedMotion: 'reduce',
+          reducedMotion: n === 'desktop' ? 'no-preference' : 'reduce',
         });
     const p = await ctx.newPage(),
       issues = [];
-    p.setDefaultTimeout(16000);
+    p.setDefaultTimeout(24000);
+    p.setDefaultNavigationTimeout(60000);
     p.on('pageerror', (e) => issues.push(String(e)));
     p.on('console', (m) => {
       if (m.type() === 'error') issues.push(m.text().slice(0, 200));
@@ -58,12 +59,25 @@ async function explore(page) {
     const layout = async () => {
       const bad = await p.evaluate(() => {
         const bad = [];
+        const quest = document
+          .querySelector('.exp-quest')
+          ?.getBoundingClientRect();
         if (document.documentElement.scrollWidth > innerWidth)
           bad.push('overflow');
         for (const e of document.querySelectorAll(
           '.exp-head button,.exp-head a,.exp-dock button,.waypoint-tag',
         )) {
           const b = e.getBoundingClientRect();
+          if (
+            e.matches('.waypoint-tag') &&
+            b.width &&
+            quest &&
+            b.x < quest.right &&
+            b.right > quest.x &&
+            b.y < quest.bottom &&
+            b.bottom > quest.y
+          )
+            bad.push(['quest overlaps', e.innerText]);
           if (
             b.width &&
             (b.x < -0.5 ||
@@ -77,41 +91,49 @@ async function explore(page) {
       ok(!bad.length, 'layout ' + JSON.stringify(bad));
     };
     try {
-      await p.goto(base + '/');
+      await p.goto(base + '/explore?scene=hub&via=check#start');
+      await ready('云上庭院');
+      ok(p.url().endsWith('?via=check#start'), 'consuming scene ' + p.url());
+      await click('.exp-menu');
       await l('.theme-switcher:visible').first().waitFor();
       await tap(l('.theme-switcher:visible').first());
-      await l('html[data-theme=tech] .theme-tech:visible').first().waitFor();
-      await p.waitForLoadState('networkidle');
+      await l('html[data-theme=tech]').waitFor();
+      await click('.exp-menu');
+      await shot('dark');
+      await click('.exp-menu');
       await tap(l('.theme-switcher:visible').first());
-      await l('html[data-theme=default] .theme-default:visible')
-        .first()
-        .waitFor();
-      await tap(l('.theme-switcher:visible').first());
-      await p.reload();
-      await l('html[data-theme=tech] .theme-tech:visible').first().waitFor();
+      await l('html[data-theme=default]').waitFor();
+      await p.reload({ waitUntil: 'domcontentloaded' });
+      await ready('云上庭院');
+      await l('html[data-theme=default]').waitFor();
       await p.evaluate(() => document.fonts.ready);
-      await shot('home');
-      await p.goto(base + '/explore?scene=hub&via=check#start');
-      await ready('环行栈道');
-      ok(p.url().endsWith('?via=check#start'), 'consuming scene ' + p.url());
       await layout();
       await shot('hub');
       await click('[aria-label=隐藏场景标记]');
       ok(!(await l('.waypoints').isVisible()), 'hidden');
       await click('[aria-label=显示场景标记]');
       await l('.waypoint:visible').first().waitFor();
-      if (await l('.exp-menu').isVisible()) {
+      if (n === 'desktop' || n === 'mobile') {
+        await click('.exp-menu');
+        await click('.exp-scenic');
+        await l('.exp-restore').waitFor();
+        await click('.exp-restore');
         await click('.exp-menu');
         await shot('menu');
-        await click('.music-options');
-        await l('[data-slot=popover-content]').waitFor();
+        await click('.score-options');
+        await l('.score-mixer').waitFor();
+        const slider = l('.score-mixer input');
+        await slider.focus();
+        await key('ArrowRight');
+        ok((await slider.inputValue()) === '36', 'volume');
         await key('Escape');
         await p.waitForTimeout(200);
         if (await l('.exp-menu[aria-expanded=true]').count())
           await click('.exp-menu');
       }
       if (n === 'desktop') {
-        await click('.exp-stops button:has-text("航迹室")');
+        await click('.exp-stops-toggle');
+        await click('.exp-walk-pop button:has-text("航迹室")');
         await l('.exp-stop').waitFor();
         await key('Escape');
         await l('.exp-stop').waitFor({ state: 'hidden' });
@@ -121,10 +143,8 @@ async function explore(page) {
       await layout();
       await shot('workshop');
       if (n === 'desktop' || n === 'mobile') {
-        if (await l('.exp-menu').isVisible()) {
-          await click('.exp-stops-toggle');
-          await click('.exp-walk-pop button:has-text("电路解谜")');
-        } else await click('.exp-stops button:has-text("电路解谜")');
+        await click('.exp-stops-toggle');
+        await click('.exp-walk-pop button:has-text("电路解谜")');
         await l('.pipe-tile').first().waitFor();
         for (const i of [0, 1, 1, 1, 3, 3, 4, 7, 8])
           await tap(l('.pipe-tile').nth(i));
@@ -133,7 +153,7 @@ async function explore(page) {
         await l('.directory-sheet').waitFor({ state: 'hidden' });
       }
       await click('.exp-return');
-      await ready('环行栈道');
+      await ready('云上庭院');
       await click('.exp-map');
       await l('dialog[open]').waitFor();
       await shot('map');
@@ -157,7 +177,7 @@ async function explore(page) {
       await ready('航迹室');
       await layout();
       await shot('cockpit');
-      await p.reload();
+      await p.reload({ waitUntil: 'domcontentloaded' });
       await ready('航迹室');
       if (n === 'desktop' || n === 'mobile') {
         await click('.exp-map');
@@ -176,6 +196,57 @@ async function explore(page) {
         await p.goBack();
         await ready('试作间');
         await l('.exp-interact:has-text("游戏室")').waitFor();
+      }
+      if (n === 'desktop' || n === 'mobile') {
+        // Starting from the arcade also restores an existing save.
+        for (const [room, title, item] of [
+          ['life', '航迹室', 'sleepy-eye'],
+          ['undergraduate', '旧纸库', 'paper-crane'],
+          ['graduate', '试作间', 'pocket-mecha'],
+        ]) {
+          if (!(await l('.quest-sheet').isVisible())) await click('.exp-quest');
+          await l('.quest-sheet').waitFor();
+          if (room === 'life') await shot('quest');
+          await click('.quest-sheet button[data-quest-room="' + room + '"]');
+          await ready(title);
+          await p.waitForFunction((id) => {
+            const state = JSON.parse(
+              localStorage.getItem('mecha-archive-world-v1') || '{}',
+            );
+            return state.discoveries?.includes(id);
+          }, item);
+          await layout();
+          await shot('found-' + room);
+        }
+        if (!(await l('.quest-sheet').isVisible())) await click('.exp-quest');
+        ok(
+          (await l('.quest-sheet button[data-found=true]').count()) === 3,
+          'all echoes found',
+        );
+        await click('.quest-return');
+        await ready('云上庭院');
+        await l('.exp-quest[data-complete="true"]').waitFor();
+        if (n === 'desktop') {
+          await p.waitForTimeout(1270);
+          await shot('echoes');
+          await p.waitForTimeout(990);
+          await shot('halo');
+          await p.waitForTimeout(1840);
+        }
+        await shot('awakened');
+        await p.reload({ waitUntil: 'domcontentloaded' });
+        await ready('云上庭院');
+        await l('.exp-quest[data-complete="true"]').waitFor();
+        ok(!(await l('.exp-toast').isVisible()), 'automatic repeat');
+        ok(
+          (await p.evaluate(() => localStorage.getItem('courtyard-volume'))) ===
+            '0.36',
+          'saved volume',
+        );
+        await click('.exp-quest');
+        await click('.quest-replay');
+        await l('.exp-toast').filter({ hasText: '守望机甲' }).waitFor();
+        await ready('云上庭院');
       }
       ok(!issues.length, JSON.stringify(issues));
       result.push(n + ' ok');

@@ -4,12 +4,12 @@ import { useLayoutEffect, useRef } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   BookOpen,
   ChevronDown,
   FolderOpen,
   Gamepad2,
   MapPin,
+  Footprints,
   Notebook,
   UserRound,
   X,
@@ -22,7 +22,7 @@ import { DISCOVERIES } from '@/lib/world/discoveries';
 import './atlas.css';
 
 const hub = getScene('hub');
-const roomNumber = (index: number) => String(index + 1).padStart(2, '0');
+const roomNumber = (index: number) => String(index + 1);
 
 export function WorldAtlas({
   posts,
@@ -84,7 +84,7 @@ export function WorldAtlas({
         <p id="world-atlas-location">
           <MapPin size={16} aria-hidden />
           当前位置
-          <strong>{atHub ? '环行栈道' : scene.title}</strong>
+          <strong>{atHub ? '云上庭院' : scene.title}</strong>
         </p>
         <button
           className="wa-close"
@@ -102,7 +102,7 @@ export function WorldAtlas({
                 src={hub.art}
                 width={hub.width}
                 height={hub.height}
-                alt="环行栈道与三座舱门的俯视图"
+                alt="云上庭院全景，编号对应可直达的地点"
               />
               {DISTRICTS.map((d, i) => {
                 const here = scene.id === d.sceneId;
@@ -110,13 +110,10 @@ export function WorldAtlas({
                   <button
                     key={d.id}
                     className="wa-marker"
-                    // Keep the player's exact position visible on the east walkway.
-                    data-left={
-                      player &&
-                      player.x > d.position.x + 4 &&
-                      Math.abs(player.y - d.position.y) < 18
-                        ? ''
-                        : undefined
+                    data-below={
+                      !!player &&
+                      player.y < d.position.y &&
+                      Math.abs(player.x - d.position.x) < 10
                     }
                     style={{
                       left: `${d.position.x}%`,
@@ -127,7 +124,6 @@ export function WorldAtlas({
                     aria-current={here ? 'location' : undefined}
                   >
                     <b>{roomNumber(i)}</b>
-                    <span>{d.title}</span>
                   </button>
                 );
               })}
@@ -144,16 +140,16 @@ export function WorldAtlas({
             </div>
             <figcaption>
               <span className={player ? 'wa-key' : undefined}>
-                {player ? '你在这里' : '点选编号进入舱室'}
+                {player ? '你的位置' : '点编号直接前往'}
               </span>
               <button onClick={() => go(hub.id)}>
                 <ArrowLeft size={16} aria-hidden />
-                {atHub ? '继续探索栈道' : '回到栈道'}
+                {atHub ? '继续探索' : '回庭院'}
               </button>
             </figcaption>
           </figure>
-          <nav className="wa-rooms" aria-label="前往舱室">
-            <h3>前往舱室</h3>
+          <nav className="wa-rooms" aria-label="直达地点">
+            <h3>直达地点</h3>
             {DISTRICTS.map((d, i) => {
               const here = scene.id === d.sceneId;
               return (
@@ -162,42 +158,43 @@ export function WorldAtlas({
                   onClick={() => go(d.sceneId)}
                   aria-current={here ? 'location' : undefined}
                 >
-                  <b>{roomNumber(i)}</b>
+                  <img
+                    src={getScene(d.sceneId).art.replace(
+                      /\.webp$/,
+                      '-thumb.webp',
+                    )}
+                    width={100}
+                    height={64}
+                    alt=""
+                  />
                   <span>
-                    <strong>{d.title}</strong>
-                    {here && <em>所在舱室</em>}
+                    <strong>
+                      <b aria-hidden>{roomNumber(i)}</b>
+                      {d.title}
+                    </strong>
+                    {here && <em>当前</em>}
                     <small>
-                      {d.id === 'blog' ? (
-                        <>
-                          {posts.length} 篇文章
-                          {posts[0] && (
-                            <>
-                              {' '}
-                              ·{' '}
-                              <time dateTime={posts[0].date.slice(0, 10)}>
-                                最近 {posts[0].date.slice(0, 10)}
-                              </time>
-                            </>
-                          )}
-                        </>
-                      ) : d.id === 'projects' ? (
-                        `${projects.length} 个公开项目与在线演示`
-                      ) : (
-                        d.subtitle
-                      )}
+                      {d.id === 'blog'
+                        ? `${posts.length} 篇文章与笔记`
+                        : d.id === 'projects'
+                          ? `${projects.length} 个公开项目与在线演示`
+                          : d.subtitle}
                     </small>
                   </span>
                   <ArrowRight size={19} aria-hidden />
                 </button>
               );
             })}
-            <button onClick={onWalkToArcade ?? (() => go('graduate'))}>
-              <Gamepad2 size={22} aria-hidden />
+            <button
+              className="wa-arcade"
+              onClick={onWalkToArcade ?? (() => go('graduate'))}
+            >
+              <Footprints size={18} aria-hidden />
               <span>
                 <strong>
                   {onWalkToArcade ? '走到街机' : '去试作间找街机'}
                 </strong>
-                <small>试作间里的街机角</small>
+                <small>在试作间停下</small>
               </span>
               <ArrowRight size={19} aria-hidden />
             </button>
@@ -216,14 +213,12 @@ export function WorldAtlas({
               <button key={d.id} onClick={() => onAction(d.action)}>
                 <Icon size={18} aria-hidden />
                 {text}
-                <ArrowUpRight size={16} aria-hidden />
               </button>
             );
           })}
           <button onClick={() => onAction({ type: 'open-arcade' })}>
             <Gamepad2 size={19} aria-hidden />
             游戏室
-            <ArrowUpRight size={16} aria-hidden />
           </button>
         </nav>
         <details className="wa-notes">
@@ -237,7 +232,7 @@ export function WorldAtlas({
           </summary>
           <p>
             {found.length === 0 &&
-              '留意舱室里不起眼的小物件，找到的故事会收在这里。'}
+              '留意各处不起眼的小物件，找到的故事会收在这里。'}
             探索进度保存在本机。
           </p>
           {found.map((d) => (

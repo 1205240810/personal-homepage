@@ -102,7 +102,7 @@ const contrast = (a: string, b: string) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-void test('科技主题的文字色在所有底色上满足 WCAG AA（≥ 4.5:1）', () => {
+void test('黑色主题的文字色在所有底色上满足 WCAG AA（≥ 4.5:1）', () => {
   const css = readFileSync('app/theme-tech.css', 'utf8');
   const token = (name: string) => {
     const m = new RegExp(`--tech-${name}:\\s*(#[0-9a-f]{6})`).exec(css);
@@ -117,17 +117,23 @@ void test('科技主题的文字色在所有底色上满足 WCAG AA（≥ 4.5:1�
       );
 });
 
-void test('科技主题的网格和画框不拦截操作，也不增加自动播放动画', () => {
-  const css = readFileSync('app/theme-tech.css', 'utf8');
-  assert.match(css, /--tech-grid:/);
-  for (const selector of [
-    'body:has(.site-header)::before',
-    '.cover-frame::after',
-  ]) {
-    const rule = css.slice(css.indexOf(selector)).split('}')[0];
-    assert.ok(rule.includes('pointer-events: none'), selector);
-  }
-  assert.doesNotMatch(css, /animation(?:-name)?:/);
+void test('白色主题的文字和链接在各层底色上均保持足够对比度', () => {
+  const css = readFileSync('app/tokens.css', 'utf8');
+  const token = (name: string) => {
+    const match = new RegExp('--' + name + ':\\s*(#[0-9a-f]{6});').exec(css);
+    assert.ok(match, name);
+    return match[1];
+  };
+  for (const fg of ['ink', 'ink-soft', 'ink-faint', 'accent'])
+    for (const bg of ['paper', 'surface', 'surface-sunk'])
+      assert.ok(contrast(token(fg), token(bg)) >= 4.5, fg + ' on ' + bg);
+});
+
+void test('切换主题不触发自动播放动画', () => {
+  assert.doesNotMatch(
+    readFileSync('app/theme-tech.css', 'utf8'),
+    /animation(?:-name)?:/,
+  );
   assert.doesNotMatch(
     readFileSync('app/theme-tech.generated.css', 'utf8'),
     /animation:/,

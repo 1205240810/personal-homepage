@@ -23,19 +23,32 @@ for (const scene of SCENES) {
   assert(!ids.has(scene.id), `重复场景 ID: ${scene.id}`);
   ids.add(scene.id);
   await access(`public${scene.art}`);
-  for (const light of scene.lighting ?? []) {
+  for (const effect of scene.effects ?? []) {
     assert(
-      [light.x, light.y, light.radius, light.color, light.strength].every(
+      [effect.x, effect.y, effect.width, effect.direction].every(
         Number.isFinite,
       ) &&
-        light.x >= 0 &&
-        light.x <= scene.width &&
-        light.y >= 0 &&
-        light.y <= scene.height &&
-        light.radius > 0 &&
-        light.strength >= 0 &&
-        light.strength <= 1,
-      `无效场景灯光: ${scene.id}`,
+        effect.x >= 0 &&
+        effect.x <= scene.width &&
+        effect.y >= 0 &&
+        effect.y <= scene.height &&
+        effect.width > 0,
+      `无效场景动效: ${scene.id}`,
+    );
+  }
+  for (const stair of scene.stairs ?? []) {
+    assert(
+      stair.steps > 0 &&
+        stair.run > 0 &&
+        stair.rise >= 0 &&
+        stair.outline.length === 4,
+      `台阶参数无效: ${scene.id}`,
+    );
+    assert(
+      scene.walkable.some(
+        (p) => JSON.stringify(p) === JSON.stringify(stair.outline),
+      ),
+      `楼梯缺少对应地面: ${scene.id}`,
     );
   }
   const layerIds = new Set<string>();
@@ -83,29 +96,11 @@ for (const scene of SCENES) {
       `门坐标无效: ${door.nodeId}`,
     );
   }
-  for (const fixture of scene.fixtures ?? []) {
-    const node = scene.nodes.find((item) => item.id === fixture.nodeId);
-    assert(node, `场景实体缺少互动节点: ${fixture.nodeId}`);
-    assert(
-      node.action.type === 'open-arcade',
-      `街机实体应通往游戏室: ${fixture.nodeId}`,
-    );
-    assert(
-      [fixture.x, fixture.y, fixture.width, fixture.height].every(
-        Number.isFinite,
-      ) &&
-        fixture.width > 0 &&
-        fixture.height > 0 &&
-        fixture.x - fixture.width / 2 >= 0 &&
-        fixture.x + fixture.width / 2 <= scene.width &&
-        fixture.y - fixture.height >= 0 &&
-        fixture.y <= scene.height,
-      `无效场景实体坐标: ${fixture.nodeId}`,
-    );
-  }
   const tiled = JSON.parse(
     await readFile(`public/maps/${scene.id}.json`, 'utf8'),
   );
+  assert.equal(tiled.tileheight, 32);
+  assert.equal(tiled.tilewidth, 32);
   assert.equal(tiled.orientation, 'orthogonal');
   assert.equal(tiled.width, Math.ceil(scene.width / 32));
   assert.equal(tiled.height, Math.ceil(scene.height / 32));

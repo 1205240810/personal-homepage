@@ -2,7 +2,7 @@
 /* oxlint-disable nextjs/no-img-element -- Pre-sized local WebP variants are served directly on both deployment targets. */
 'use client';
 import { useEffect, useRef } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { IcpFilingLink } from '@/components/icp-filing-link';
 import type { Article } from '@/lib/content/source';
 import profile from '@/content/data/profile.json';
@@ -52,9 +52,40 @@ export function ArticleView({
   article: Article;
   embedded?: boolean;
 }) {
+  const toc = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (
+      toc.current &&
+      !embedded &&
+      window.matchMedia('(min-width: 961px)').matches
+    )
+      toc.current.open = true;
+  }, [article.id, embedded]);
+  // Some imported posts include their own title as the first heading. Keep
+  // its original fragment identifier on the visible title for incoming links.
+  const first = article.headings[0];
+  const opening =
+    first && first.title === article.title
+      ? `<h${first.level} id="${first.id}">${first.title}</h${first.level}>`
+      : '';
+  const repeatedTitle =
+    !!opening && article.html.trimStart().startsWith(opening);
+  const body = repeatedTitle
+    ? article.html.trimStart().slice(opening.length).trimStart()
+    : article.html.trimStart();
+  const headings = repeatedTitle ? article.headings.slice(1) : article.headings;
+  const minLevel = Math.min(...headings.map((h) => h.level));
+  const hasSummary =
+    article.summary && !body.startsWith('<p>' + article.summary);
   return (
     <article className="reading-article">
       <div className="reading-meta">
+        {!embedded && (
+          <a className="ed-back" href="/archive">
+            <ArrowLeft size={16} aria-hidden="true" />
+            全部文章
+          </a>
+        )}
         <span>
           {article.chapter === 'undergraduate'
             ? '本科旧文'
@@ -63,11 +94,14 @@ export function ArticleView({
               : '生活杂谈'}
         </span>
         <span>
-          {article.date} · {article.readingMinutes} 分钟
+          <time dateTime={article.date}>
+            {article.date.replaceAll('-', '.')}
+          </time>{' '}
+          · {article.readingMinutes} 分钟
         </span>
       </div>
-      <h1>{article.title}</h1>
-      <p className="reading-summary">{article.summary}</p>
+      <h1 id={repeatedTitle ? first.id : undefined}>{article.title}</h1>
+      {hasSummary && <p className="reading-summary">{article.summary}</p>}
       {article.status === 'draft' && (
         <p className="draft-notice">编辑草稿 · 等待本人核对，尚未公开发布。</p>
       )}
@@ -83,19 +117,17 @@ export function ArticleView({
         )}
       </div>
       <div
-        className={
-          article.headings.length > 2 && !embedded ? 'ed-with-toc' : undefined
-        }
+        className={headings.length > 2 && !embedded ? 'ed-with-toc' : undefined}
       >
-        {article.headings.length > 2 && (
-          <details className="reading-toc" open={!embedded || undefined}>
-            <summary>文章目录 · {article.headings.length} 节</summary>
+        {headings.length > 2 && (
+          <details className="reading-toc" ref={toc}>
+            <summary>文章目录 · {headings.length} 节</summary>
             <nav aria-label="文章目录">
-              {article.headings.map((h) => (
+              {headings.map((h) => (
                 <a
                   key={h.id}
                   href={`#${encodeURIComponent(h.id)}`}
-                  style={{ paddingLeft: Math.max(0, h.level - 2) * 12 }}
+                  style={{ paddingLeft: (h.level - minLevel) * 12 }}
                 >
                   {h.title}
                 </a>
@@ -103,7 +135,7 @@ export function ArticleView({
             </nav>
           </details>
         )}
-        <ArticleBody html={article.html} />
+        <ArticleBody html={body} />
       </div>
       <footer className="article-source">
         {article.sourceURL && (
@@ -145,7 +177,6 @@ export function ProfileView({
           <div>
             {standalone ? (
               <header className="ed-title">
-                <p>ABOUT</p>
                 <h1>{profile.displayName}</h1>
               </header>
             ) : (
@@ -158,10 +189,10 @@ export function ProfileView({
               </>
             )}
             <p className="profile-intro">
-              你好，我是「徒手拆机甲」，目前在西北工业大学读软件工程硕士。这里放着我的文章、作品，以及一些日常记录。
+              我在西北工业大学读软件工程硕士。这里放着我的文章、作品和一些日常记录。
             </p>
             <p className="profile-intro">
-              这个博客从本科时的算法笔记开始。后来，写下来的东西慢慢多了起来：比赛后的总结、做工程时遇到的问题，还有代码之外的想法。旧文章也都留着，算是一份持续更新的个人记录。
+              本科时，我把这里当成算法笔记本。后来有了比赛复盘、工程实践和一些生活随笔。以前的文章也都留着。
             </p>
             <a
               className="quiet-link"
@@ -186,7 +217,7 @@ export function ProfileView({
                 alt="海面与远山"
               />
               <span>
-                相册里的春天 <ArrowUpRight size={15} />
+                相册里的春天 <ArrowUpRight size={15} aria-hidden="true" />
               </span>
             </a>
           )}

@@ -1,0 +1,137 @@
+.expedition .exp-quest {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 12px);
+  padding: 0 14px;
+  min-height: 41px;
+  color: var(--hud-fg);
+  background: var(--glass);
+  box-shadow: var(--cast);
+  backdrop-filter: blur(8px);
+  border-radius: 24px;
+  font-weight: 520;
+  font-size: 14px;
+}
+.exp-quest b {
+  font: 500 13px var(--font-mono);
+}
+.exp-quest svg,
+.exp-quest b,
+.quest-sheet button[data-found='true'] svg,
+.expedition .exp-score[aria-pressed='true'] {
+  color: var(--signal, var(--accent));
+}
+.exp-quest[data-complete='true'] svg {
+  fill: var(--accent-soft);
+}
+.exp-popup.quest-sheet {
+  width: min(324px, calc(100vw - 26px));
+  padding: 20px;
+}
+.exp-popup.quest-sheet p,
+.exp-popup.score-mixer p {
+  font-size: 14px;
+}
+.exp-popup.quest-sheet button {
+  display: grid;
+  grid-template-columns: 24px 1fr 22px;
+  gap: 10px;
+  padding: 10px 0;
+  text-align: left;
+}
+.exp-popup.quest-sheet button:first-of-type {
+  border-top: 1px solid var(--line);
+}
+.exp-popup.quest-sheet button:last-of-type {
+  border-bottom: 0;
+}
+.exp-popup.quest-sheet button small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.exp-popup.quest-sheet .quest-return {
+  display: flex;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  margin-top: 8px;
+}
+.exp-preferences .score-options {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--hud-fg);
+  border: 1px solid var(--hud-line);
+  border-radius: 7px;
+  white-space: nowrap;
+  height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.exp-popup.score-mixer label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  padding-block: 8px;
+}
+.score-mixer input {
+  flex: 1;
+  accent-color: var(--accent);
+  min-width: 0;
+}
+.score-mixer label span {
+  font: 13px var(--font-mono);
+  min-width: 35px;
+}
+@media (max-width: 540px) {
+  .expedition .exp-location h1 {
+    font-size: 18px;
+    letter-spacing: 0.04em;
+  }
+  .expedition .exp-location {
+    gap: 8px;
+  }
+  .expedition .exp-return {
+    font-size: 0;
+    gap: 0;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+  .expedition .exp-quest {
+    font-size: 13px;
+    gap: 6px;
+    padding-inline: 12px;
+    top: calc(100% + 9px);
+  }
+  .expedition .exp-head-actions {
+    gap: 5px;
+  }
+}
+@media (max-height: 500px) {
+  .expedition .exp-quest {
+    position: static;
+    font-size: 13px;
+    min-height: 42px;
+    gap: 5px;
+    padding-inline: 12px;
+  }
+  .expedition .exp-quest span {
+    display: none;
+  }
+  .expedition .exp-location h1 {
+    font-size: 17px;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 440px) and (max-height: 500px) {
+  .expedition .exp-quest {
+    position: absolute;
+  }
+}

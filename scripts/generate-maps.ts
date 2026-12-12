@@ -33,7 +33,7 @@ for (const s of SCENES) {
     width: Math.ceil(s.width / 32),
     height: Math.ceil(s.height / 32),
     tilewidth: 32,
-    tileheight: Math.ceil(s.height / 32),
+    tileheight: 32,
     infinite: false,
     nextlayerid: 4,
     nextobjectid: 500,

@@ -13,6 +13,6 @@ export default async function Home() {
     ...published.filter((p) => !selected.includes(p)),
   ]
     .slice(0, 3)
-    .map(({ slug, title, date }) => ({ slug, title, date }));
+    .map(({ slug, title, date, summary }) => ({ slug, title, date, summary }));
   return <Arrival reading={reading} count={published.length} />;
 }

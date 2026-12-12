@@ -288,8 +288,8 @@ export function ProjectWorkbench({
       className="project-library"
       aria-labelledby="project-library-title"
     >
-      <header className="b-section-head">
-        <h2 id="project-library-title">作品试用</h2>
+      <header className="bench-title">
+        <h1 id="project-library-title">工作台</h1>
         <a className="b-text-link" href="/projects">
           全部作品 <ArrowUpRight size={14} />
         </a>
