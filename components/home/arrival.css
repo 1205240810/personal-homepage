@@ -5,10 +5,10 @@
 }
 .folio-lead {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 3%;
+  grid-template-columns: 0.92fr 1.11fr;
+  gap: 2%;
   align-items: center;
-  padding-block: clamp(50px, 5.1vw, 82px) clamp(54px, 5.7vw, 94px);
+  padding-block: clamp(46px, 4vw, 64px) clamp(52px, 4.4vw, 72px);
 }
 .folio-copy h1 {
   margin: 0 0 24px -0.05em;
@@ -26,13 +26,17 @@
   line-height: 1.6;
   color: var(--ink-soft);
   letter-spacing: 0.005em;
+  text-wrap: balance;
 }
 .folio-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: clamp(20px, 2.6vw, 40px);
-  margin-top: clamp(30px, 3.2vw, 48px);
+  margin-top: clamp(26px, 2.65vw, 42px);
+}
+.folio-copy .sunny-link {
+  margin-top: clamp(14px, 1.6vw, 24px);
 }
 .folio-actions a,
 .folio-section a,
@@ -60,17 +64,19 @@
     background var(--dur),
     color var(--dur);
 }
-.folio-actions a:first-child:hover {
+.folio-actions a:first-child:is(:hover, :focus-visible) {
   color: #121212;
   background: var(--signal);
 }
-.folio a svg {
+.folio a > svg.lucide,
+.folio-samples h3 svg {
   transition: transform var(--dur) var(--ease);
 }
-.folio a:hover svg {
+.folio a:hover > svg.lucide,
+.folio-samples a:hover h3 svg {
   transform: translate(2px, -2px);
 }
-.folio-actions a:first-child:hover svg {
+.folio-actions a:first-child:hover svg.lucide {
   transform: translateX(3px);
 }
 .folio a:is(:hover, :focus-visible) {
@@ -85,35 +91,47 @@
   place-items: center;
   cursor: zoom-in;
   outline-offset: 10px;
-  aspect-ratio: 1.42;
+  aspect-ratio: 1.5;
+  background: none;
+  color: var(--ink);
+  border: 0;
+  padding: 0;
 }
 .folio-figure img {
   display: block;
-  width: 92%;
+  width: 100%;
   z-index: 1;
   position: relative;
   height: auto;
-  transform: rotate(-4deg);
-  transition: transform 0.5s var(--ease);
 }
-.assembly-orbit {
+.guardian-sun {
   position: absolute;
   top: 3%;
-  left: 16%;
-  height: 94%;
+  left: 12%;
+  height: 48%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--signal);
+  background: linear-gradient(170deg, #ff531c 4%, #ffac5c);
+  transition: transform 0.72s var(--ease);
 }
-.assembly-zoom {
+.guardian-birds {
+  position: absolute;
+  left: 0;
+  top: 6%;
+  width: 23%;
+  z-index: 1;
+  transition: transform 0.85s var(--ease);
+}
+.guardian-zoom {
   position: absolute;
   display: grid;
   place-items: center;
   right: 0;
-  bottom: 0;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--line-strong);
+  top: 0;
+  z-index: 2;
+  width: clamp(34px, 3.25vw, 44px);
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
   color: var(--ink-soft);
   border-radius: 50%;
   transition:
@@ -121,12 +139,15 @@
     border-color var(--dur);
 }
 @media (hover: hover) {
-  .folio-figure:hover img {
-    transform: rotate(-2deg) translateY(-5px);
+  .folio-figure:hover .guardian-sun {
+    transform: translateY(-3%);
   }
-  .folio-figure:hover .assembly-zoom {
+  .folio-figure:hover .guardian-birds {
+    transform: translate(-5%, -7%);
+  }
+  .folio-figure:hover .guardian-zoom {
     color: var(--ink);
-    border-color: var(--ink);
+    border-color: var(--line-strong);
   }
 }
 .folio-gallery {
@@ -183,17 +204,50 @@ body:has(.folio-gallery[open]) {
   color: var(--ink-soft);
 }
 .drawing-stage {
+  container-type: size;
+  display: flex;
   overflow: auto;
   overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.drawing-plate {
+  flex: none;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  user-select: none;
+  transition-property: none;
+}
+.drawing-plate[data-guardian] {
+  width: min(100%, 150cqh);
+  aspect-ratio: 1.5;
+  height: auto;
 }
 .drawing-stage img {
+  display: block;
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  max-width: none;
+  transition-property: none;
+}
+.drawing-stage[data-zoomed] {
+  cursor: grab;
+  touch-action: auto;
+}
+.drawing-stage[data-zoomed]:active {
+  cursor: grabbing;
+}
+.drawing-stage[data-zoomed] .drawing-plate {
+  width: min(265%, max(175%, 1050px));
+  height: auto;
+}
+.drawing-stage[data-zoomed] .drawing-plate[data-guardian] {
+  max-width: 265cqh;
 }
 .drawing-stage[data-zoomed] img {
-  width: max(175%, 1100px);
   height: auto;
 }
 .folio-section {
@@ -223,20 +277,22 @@ body:has(.folio-gallery[open]) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(20px, 2vw, 34px);
 }
+.folio-samples a {
+  color: var(--ink);
+  transition: color var(--dur);
+}
 .folio-sample {
-  aspect-ratio: 1.72;
+  aspect-ratio: 1.5;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--surface-sunk);
 }
 .folio-sample img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform var(--dur-slow) var(--ease);
-}
-.photo-sample img {
-  object-position: 50% 43%;
 }
 .folio-samples h3,
 .folio-post h3 {
@@ -252,9 +308,15 @@ body:has(.folio-gallery[open]) {
 .folio-samples h3 {
   margin-top: 18px;
 }
+.folio-post h3 {
+  text-wrap: balance;
+}
+.folio-samples p {
+  text-wrap: balance;
+}
 .folio-samples svg {
-  width: 19px;
-  height: 19px;
+  flex: none;
+  color: var(--ink-soft);
 }
 .folio-samples p,
 .folio-post p {
@@ -263,8 +325,13 @@ body:has(.folio-gallery[open]) {
   line-height: 1.65;
   color: var(--ink-soft);
 }
-.folio-samples a:hover img {
-  transform: scale(1.035);
+.folio-samples a:is(:hover, :focus-visible) svg {
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .folio-samples a:hover img {
+    transform: scale(1.025);
+  }
 }
 .folio-reading {
   display: grid;
@@ -310,7 +377,19 @@ body:has(.folio-gallery[open]) {
 .folio-footer a:last-child {
   margin-left: auto;
 }
+@media (max-width: 1040px) {
+  .guardian-zoom {
+    top: -6px;
+  }
+  .guardian-zoom svg {
+    width: 14px;
+    height: 14px;
+  }
+}
 @media (max-width: 920px) {
+  .folio-copy p {
+    font-size: min(2.05vw, 16px);
+  }
   .folio-actions a {
     font-size: 14px;
     gap: 6px;
@@ -319,6 +398,12 @@ body:has(.folio-gallery[open]) {
   .folio-actions a:first-child {
     padding-inline: 16px;
     gap: 12px;
+  }
+  .folio-samples p {
+    font-size: 14px;
+  }
+  .folio-samples h3 {
+    gap: 4px;
   }
   .folio-reading {
     grid-template-columns: 1fr 3fr;
@@ -331,8 +416,8 @@ body:has(.folio-gallery[open]) {
 @media (max-width: 720px) {
   .folio-lead {
     grid-template-columns: 1fr;
-    gap: 34px;
-    padding-block: 46px 40px;
+    gap: 16px;
+    padding-block: 38px 34px;
   }
   .folio-copy h1 {
     font-size: clamp(48px, 14.4vw, 84px);
@@ -346,26 +431,40 @@ body:has(.folio-gallery[open]) {
     gap: 22px;
   }
   .folio-figure {
-    width: min(100%, 440px);
+    width: min(100%, 490px);
     justify-self: center;
   }
-  .folio-figure img {
-    width: 93%;
-  }
-  .assembly-zoom {
-    width: 40px;
-    height: 40px;
+  .folio-copy .sunny-link {
+    margin-top: 8px;
   }
   .folio-samples,
   .folio-reading {
     grid-template-columns: minmax(0, 1fr);
-    gap: 34px;
-  }
-  .folio-reading {
     gap: 0;
   }
+  .folio-samples a {
+    display: grid;
+    grid-template-columns: min(34vw, 190px) minmax(0, 1fr);
+    gap: clamp(14px, 3.8vw, 24px);
+    align-items: center;
+    padding-block: 18px;
+  }
+  .folio-samples a:first-child {
+    padding-top: 0;
+  }
+  .folio-samples a:last-child {
+    padding-bottom: 0;
+  }
+  .folio-samples a + a {
+    border-top: 1px solid var(--line);
+  }
   .folio-samples h3 {
-    margin-top: 14px;
+    margin-top: 0;
+    font-size: clamp(16px, 4.4vw, 21px);
+  }
+  .folio-samples p {
+    font-size: clamp(13px, 3.5vw, 15px);
+    line-height: 1.55;
   }
   .folio-reading .folio-section {
     flex-direction: row;
@@ -386,6 +485,14 @@ body:has(.folio-gallery[open]) {
   }
 }
 @media (max-width: 360px) {
+  .folio-samples a {
+    grid-template-columns: 32% minmax(0, 1fr);
+    gap: 12px;
+  }
+  .folio-samples svg {
+    width: 16px;
+    height: 16px;
+  }
   .folio-actions {
     gap: 14px;
   }
@@ -394,14 +501,16 @@ body:has(.folio-gallery[open]) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .folio-figure img {
+  .guardian-birds,
+  .guardian-sun {
     transition: none;
   }
-  .folio-figure:hover img {
-    transform: rotate(-4deg);
-  }
+  .folio-figure:hover .guardian-sun,
+  .folio-figure:hover .guardian-birds,
   .folio-samples a:hover img,
-  .folio a:hover svg {
+  .folio a:hover > svg.lucide,
+  .folio-actions a:first-child:hover svg.lucide,
+  .folio-samples a:hover h3 svg {
     transform: none;
   }
 }

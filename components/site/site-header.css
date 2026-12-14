@@ -191,23 +191,16 @@
   .site-tools {
     gap: 7px;
   }
-  .site-tools .theme-choice svg {
-    display: block;
-  }
   .site-tools .music-controls button {
     width: 36px !important;
   }
 }
 @media (max-width: 355px) {
-  .site-tools .theme-choice strong {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .site-tools {
+    gap: 4px;
   }
   .site-tools .site-theme {
-    min-width: 32px;
+    min-width: 44px;
     justify-content: center;
   }
 }

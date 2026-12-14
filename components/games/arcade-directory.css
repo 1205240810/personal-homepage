@@ -158,6 +158,12 @@
   border-bottom: 1px solid var(--line-strong);
   color: var(--ink-soft);
 }
+.arcade-tools .sunny-link {
+  color: var(--ink);
+}
+.arcade-tools .sunny-link:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
 .arcade-modes {
   gap: clamp(28px, 3.4vw, 54px);
 }
@@ -408,6 +414,14 @@
   }
 }
 @media (max-width: 600px) {
+  .arcade-tools {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .arcade-tools .sunny-link {
+    order: -1;
+    margin-top: 4px;
+  }
   .arcade-cover {
     padding-top: 24px;
     gap: 16px;

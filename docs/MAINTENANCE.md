@@ -86,7 +86,7 @@ node scripts/inspect-cnblogs-backup.mjs /path/to/official-backup.db
 
 公开项目维护在 `content/data/projects.json`，保留源链接、描述核对日期和实际演示地址。
 
-场景背景和缩略图在 `public/art/courtyard/`。首页主图为 `public/art/disassembly.webp`，放大和翻页由 `components/home/mechanism.tsx` 处理。五幅旧作在 `lib/arrival-art.ts` 中维护，按需加载。
+场景背景和缩略图在 `public/art/courtyard/`。首页按显示尺寸加载 `public/art/guardian-960.webp` 或 `public/art/guardian.webp`，精选作品封面在 `public/art/folio/`。画集由 `components/home/mechanism.tsx` 处理，第二幅为机甲头部拆解图，后五幅在 `lib/arrival-art.ts` 中维护。详见[首页插画和验收说明](design/folio-art.md)。
 
 黄斗篷旅人使用四张八向图集 `public/art/explorer/hiker-*.webp`。步态随实际移动距离推进，另有起步、收步与楼梯动作。修改 `lib/world/jointed-player.ts` 中的步幅、脚底锚点或帧编号后，用 `scripts/render-explorer.mjs` 重绘图集。详见[旅人动作说明](design/explorer.md)。
 

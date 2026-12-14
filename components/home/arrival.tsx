@@ -5,9 +5,31 @@ import { SiteHeader } from '@/components/site/site-header';
 import { MusicControl } from '@/components/world/music-control';
 import { IcpFilingLink } from '@/components/icp-filing-link';
 import { Mechanism } from './mechanism';
+import { SunnyLink } from '@/components/games/sunny-link';
 import { GAMES } from '@/lib/games/catalog';
 import { WORKBENCH_PROJECTS } from '@/lib/workbench-projects';
 import './arrival.css';
+
+const selectedWork = [
+  {
+    id: 'album',
+    title: '智能相册分析',
+    description: '按季节、昼夜和场景筛选照片',
+    href: '/workbench?project=intelligent-album-demo#lab',
+  },
+  {
+    id: 'lab',
+    title: 'OSPF 网络实验',
+    description: '配置四个节点，模拟连通性测试',
+    href: '/workbench?project=ospf-v2-demo#lab',
+  },
+  {
+    id: 'arcade',
+    title: '游戏室',
+    description: `${GAMES.length} 款游戏，${GAMES.filter((g) => g.online).length} 款支持好友联机`,
+    href: '/games',
+  },
+];
 
 export default function Arrival({
   reading,
@@ -36,6 +58,7 @@ export default function Arrival({
                 <ArrowUpRight size={18} />
               </a>
             </div>
+            <SunnyLink />
           </div>
           <Mechanism />
         </section>
@@ -48,54 +71,33 @@ export default function Arrival({
             </a>
           </div>
           <div className="folio-samples">
-            <a href="/workbench?project=intelligent-album-demo#lab">
-              <div className="folio-sample photo-sample">
-                <img
-                  alt="暖光透过冬夜里悬挂的油纸伞"
-                  src="/art/album/preview/8-1280.webp"
-                  width={1350}
-                  height={1800}
-                />
-              </div>
-              <h3>
-                智能相册分析
-                <ArrowUpRight />
-              </h3>
-              <p>按季节、时间和画面特征找照片</p>
-            </a>
-            <a href="/workbench?project=ospf-v2-demo#lab">
-              <div className="folio-sample network-sample">
-                <img
-                  src="/art/network-lab.svg"
-                  alt="在三层透明机架间互联的路由节点"
-                  width={600}
-                  height={360}
-                />
-              </div>
-              <h3>
-                OSPF 网络实验
-                <ArrowUpRight />
-              </h3>
-              <p>配置四个节点，验证网络连通性</p>
-            </a>
-            <a href="/games">
-              <div className="folio-sample game-sample">
-                <img
-                  src="/art/arcade/hanami.svg"
-                  alt="花街七席的纸扇与花札"
-                  width={400}
-                  height={220}
-                />
-              </div>
-              <h3>
-                游戏室
-                <ArrowUpRight />
-              </h3>
-              <p>
-                {GAMES.length} 款游戏，{GAMES.filter((g) => g.online).length}{' '}
-                款支持好友联机
-              </p>
-            </a>
+            {selectedWork.map(({ id, title, href, description }) => (
+              <a
+                key={id}
+                href={href}
+                aria-labelledby={`pick-${id}`}
+                aria-describedby={`caption-${id}`}
+              >
+                <div className="folio-sample">
+                  <img
+                    src={`/art/folio/${id}-480.webp`}
+                    srcSet={`/art/folio/${id}-480.webp 480w, /art/folio/${id}-960.webp 960w`}
+                    sizes="(max-width: 720px) min(34vw, 190px), min(29vw, 414px)"
+                    alt=""
+                    width={480}
+                    height={320}
+                    loading="lazy"
+                  />
+                </div>
+                <div className="folio-sample-caption">
+                  <h3 id={`pick-${id}`}>
+                    {title}
+                    <ArrowUpRight size={19} aria-hidden="true" />
+                  </h3>
+                  <p id={`caption-${id}`}>{description}</p>
+                </div>
+              </a>
+            ))}
           </div>
         </section>
         <section className="folio-reading" aria-labelledby="reading-title">
