@@ -109,8 +109,8 @@ void test('黑色主题的文字色在所有底色上满足 WCAG AA（≥ 4.5:1�
     assert.ok(m, name);
     return m[1];
   };
-  for (const text of ['ink', 'muted', 'accent', 'accent-2', 'warn'])
-    for (const bg of ['bg', 'surface', 'surface-2'])
+  for (const text of ['ink', 'muted', 'faint', 'accent', 'accent-2', 'warn'])
+    for (const bg of ['bg', 'surface', 'surface-2', 'soft'])
       assert.ok(
         contrast(token(text), token(bg)) >= 4.5,
         `${text} on ${bg}: ${contrast(token(text), token(bg)).toFixed(2)}`,

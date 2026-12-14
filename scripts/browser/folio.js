@@ -74,6 +74,15 @@ async function folio(page) {
       await tap('.site-theme');
       await l('html[data-theme=tech]').waitFor();
       await checkTheme('黑色');
+      await p.reload();
+      await checkTheme('黑色');
+      const sky = l('.folio-figure .guardian-sun');
+      const hasOrbit = () =>
+        sky.evaluate(
+          (sun) => getComputedStyle(sun, '::before').content !== 'none',
+        );
+      check(await hasOrbit(), 'night sky missing after reload');
+      await l('.folio-figure img').evaluate((img) => img.decode());
       await shot('dark');
       await tap('.folio-figure');
       const drawing = l('.drawing-stage img');
@@ -153,6 +162,11 @@ async function folio(page) {
       await l('.arcade-grid img').evaluate((img) => img.decode());
       await shot('sunny');
       check((await l('.arcade-grid li').count()) === 1, 'search');
+      await tap('.site-theme');
+      await checkTheme('白色');
+      await p.goto(site.origin);
+      await checkTheme('白色');
+      check(!(await hasOrbit()), 'night sky visible in light theme');
       check(!issues.length, issues.join(', '));
       result.push(width);
     } finally {

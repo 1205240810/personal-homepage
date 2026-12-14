@@ -42,7 +42,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--b-console-rule);
-  background: #303338;
+  background: var(--b-node);
   border-radius: 50%;
   color: var(--b-console-muted);
   box-shadow: 0 0 0 5px var(--b-input);
@@ -50,7 +50,7 @@
 #workbench .demo-node[aria-pressed='true'] .demo-node-icon {
   border-color: var(--b-action);
   color: var(--b-action);
-  background: #543124;
+  background: var(--b-node-active);
 }
 #workbench .demo-node strong {
   font:
@@ -263,7 +263,10 @@
   left: 0;
   width: 100%;
   text-align: left;
-  background: linear-gradient(transparent, #101113ef);
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--b-input) 93.73%, transparent)
+  );
   padding: 20px 8px 6px;
   color: var(--b-console-ink);
   font-size: 12px;

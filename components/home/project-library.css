@@ -85,7 +85,7 @@
   stroke-width: 2.5;
 }
 #workbench .delivery-map circle {
-  fill: #303338;
+  fill: var(--b-node);
   stroke: var(--b-wire);
   stroke-width: 1.5;
   transition:
@@ -93,7 +93,7 @@
     stroke 0.25s;
 }
 #workbench .delivery-map .route-used circle {
-  fill: #543124;
+  fill: var(--b-node-active);
   stroke: var(--b-action);
 }
 #workbench .delivery-map .route-place text {

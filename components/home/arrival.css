@@ -377,6 +377,153 @@ body:has(.folio-gallery[open]) {
 .folio-footer a:last-child {
   margin-left: auto;
 }
+/* Keep the two skies on the same transparent painting, including in the gallery. */
+html[data-theme='tech'] .guardian-sun {
+  background:
+    radial-gradient(
+      ellipse 87% 101% at 75% 93%,
+      transparent 80%,
+      #e4f4ff06 94%,
+      #dbf4ff55 97%,
+      #fff1c495
+    ),
+    radial-gradient(
+      ellipse 104% 126% at 76% 108%,
+      #142948,
+      #173454 52%,
+      #245d8e 73%,
+      #59adce 85%,
+      #bcecf4 93%,
+      #e0f8ff
+    );
+  box-shadow:
+    0 0 20px #78ccff26,
+    0 0 65px #2ba9f433,
+    inset 2px 2px 3px #a7ecff;
+}
+html[data-theme='tech'] .guardian-sun::before,
+html[data-theme='tech'] .guardian-sun::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+}
+html[data-theme='tech'] .guardian-sun::before {
+  inset: -9%;
+  border: 1px solid #80d2ff50;
+  background: repeating-conic-gradient(
+    #96e1ff75 0deg 0.45deg,
+    transparent 0.45deg 6deg
+  );
+  mask-image: radial-gradient(closest-side, transparent 95%, black 95.7%);
+}
+html[data-theme='tech'] .guardian-sun::after {
+  inset: -20%;
+  border: 1px solid #88cdf83f;
+  mask-image: conic-gradient(
+    black,
+    transparent 12% 33%,
+    black 52%,
+    transparent 58%,
+    black 80%,
+    transparent 90%,
+    black
+  );
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html[data-theme='tech'] .folio-figure .guardian-sun::before {
+    transition: transform 0.85s var(--ease);
+  }
+  html[data-theme='tech']
+    .folio-figure:is(:hover, :focus-visible)
+    .guardian-sun::before {
+    transform: rotate(10deg);
+  }
+}
+html[data-theme='tech'] .guardian-birds {
+  color: #e4f4f8;
+}
+html[data-theme='tech'] .guardian-zoom {
+  color: var(--accent);
+  border-color: #6cbbe84a;
+  background: #1b334666;
+}
+html[data-theme='tech']
+  .folio-figure:is(:hover, :focus-visible)
+  .guardian-zoom {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+/* Only the cover has light spilling beyond its frame. The gallery stays pannable. */
+html[data-theme='tech'] .folio-figure::before,
+html[data-theme='tech'] .folio-figure::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-theme='tech'] .folio-figure::before {
+  inset: -12% -6% -10% -24%;
+  background:
+    radial-gradient(
+      ellipse at 47% 46%,
+      #246b9570,
+      #16568647 32%,
+      #1749711a 56%,
+      transparent 72%
+    ),
+    radial-gradient(ellipse at 65% 62%, #1162694f, transparent 65%);
+  mask-image: radial-gradient(ellipse closest-side, black 48%, transparent);
+}
+html[data-theme='tech'] .folio-figure::after {
+  inset: -5% 0 0 -9%;
+  --star: #b3e9ffbb;
+  background:
+    radial-gradient(circle 1.4px at 8% 34%, var(--star), transparent),
+    radial-gradient(circle 1.8px at 22% 61%, var(--star), transparent),
+    radial-gradient(circle 1.2px at 9% 78%, var(--star), transparent),
+    radial-gradient(circle 1.8px at 49% 7%, var(--star), transparent),
+    radial-gradient(circle 2px at 72% 10%, var(--star), transparent),
+    radial-gradient(circle 1.5px at 83% 4%, var(--star), transparent),
+    radial-gradient(circle 1.2px at 3% 51%, var(--star), transparent),
+    radial-gradient(circle 1.4px at 26% 4%, var(--star), transparent),
+    radial-gradient(circle 1.4px at 16% 8%, var(--star), transparent);
+}
+html[data-theme='tech'] .folio-actions a:first-child {
+  background: var(--tech-accent-2);
+  color: var(--paper);
+  box-shadow:
+    inset 0 1px 0 #e3faff80,
+    0 6px 24px -12px #58dcff49;
+}
+html[data-theme='tech']
+  .folio-actions
+  a:first-child:is(:hover, :focus-visible) {
+  background: var(--accent);
+}
+html[data-theme='tech']
+  :is(
+    .folio-section a,
+    .folio-actions a:nth-child(2),
+    .folio-samples h3,
+    .folio-post
+  )
+  svg.lucide {
+  color: var(--accent);
+}
+html[data-theme='tech'] .folio-post time {
+  color: #87bfd6;
+}
+html[data-theme='tech'] :is(.folio-picks, .folio-reading) {
+  border-image: linear-gradient(
+      90deg,
+      #89d7ee85,
+      #355069 14%,
+      #283b53 76%,
+      #42678c
+    )
+    1;
+}
 @media (max-width: 1040px) {
   .guardian-zoom {
     top: -6px;
@@ -414,6 +561,9 @@ body:has(.folio-gallery[open]) {
   }
 }
 @media (max-width: 720px) {
+  html[data-theme='tech'] .folio-figure::before {
+    inset: -18% -5% -12%;
+  }
   .folio-lead {
     grid-template-columns: 1fr;
     gap: 16px;
