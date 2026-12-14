@@ -2,782 +2,782 @@
    「黑色」theme colour remap for hard-coded page colours. */
 /*  components/home/pulse-game.css  */
 html[data-theme='tech'] #workbench .pulse-game {
-    border-top: 1px solid rgb(255 135 91 / 0.45)
+    border-top: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-heading {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-heading h2 {
-    color: #f5f5f4
+    color: #eff6ff
 }
 html[data-theme='tech'] #workbench #pulse-rule {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-console {
-    background: #191b1d;
-    border: 1px solid rgb(255 135 91 / 0.45)
+    background: #121f30;
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-levels button {
-    border: 1px solid rgb(255 135 91 / 0.45);
-    color: #bdbfc4
+    border: 1px solid rgb(131 222 247 / 0.45);
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-levels button[data-pressed] {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-moves {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-moves strong {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-board {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-cell {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-cell span {
-    border: 1px solid rgb(255 135 91 / 0.45);
-    color: #f5f5f4
+    border: 1px solid rgb(131 222 247 / 0.45);
+    color: #eff6ff
 }
 html[data-theme='tech'] #workbench .pulse-cell.is-on {
-    background: #25272a;
-    border-color: rgb(255 135 91 / 0.45)
+    background: #1a2a3f;
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-cell.is-on span {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-cell.is-hint {
-    outline: 2px solid rgb(255 135 91 / 0.45)
+    outline: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .is-solved .pulse-board {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-feedback {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-actions {
-    border-top: 1px solid rgb(255 135 91 / 0.45)
+    border-top: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-actions button {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-actions button:hover:not(:disabled) {
-    color: #ff875b
+    color: #83def7
 }
 html[data-theme='tech'] #workbench .pulse-chapters {
-    border-bottom: 1px solid rgb(255 135 91 / 0.45)
+    border-bottom: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] #workbench .pulse-chapters button {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-chapters button[data-pressed] {
-    background: #25272a;
-    color: #bdbfc4
+    background: #1a2a3f;
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-level-title {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] #workbench .pulse-progress {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] :is(#workbench, .signal-stage) .pulse-resume {
-    border: 1px solid rgb(255 135 91 / 0.45);
-    background: #191b1d;
-    color: #bdbfc4
+    border: 1px solid rgb(131 222 247 / 0.45);
+    background: #121f30;
+    color: #b0c2d8
 }
 html[data-theme='tech'] :is(#workbench, .signal-stage) .pulse-resume button {
-    background: #25272a;
-    color: #bdbfc4
+    background: #1a2a3f;
+    color: #b0c2d8
 }
 html[data-theme='tech'] :is(#workbench, .signal-stage) .pulse-game button:focus-visible {
-    outline: 2px solid rgb(255 135 91 / 0.45)
+    outline: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] :is(#workbench, .signal-stage) .pulse-game .pulse-cell:focus-visible {
-    outline-color: rgb(255 135 91 / 0.45)
+    outline-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] :is(#workbench, .signal-stage) .pulse-storage {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] :is(#workbench, .signal-stage) .pulse-chapter-description {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 /*  components/games/mech-sweeper.css  */
 html[data-theme='tech'] .sweeper-stage {
-    border: 1px solid var(--line, rgb(255 135 91 / 0.45));
-    background: var(--surface-gradient, #191b1d)
+    border: 1px solid var(--line, rgb(131 222 247 / 0.45));
+    background: var(--surface-gradient, #121f30)
 }
 html[data-theme='tech'] .sweeper-heading {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sweeper-heading h2 {
-    color: #f5f5f4
+    color: #eff6ff
 }
 html[data-theme='tech'] #sweeper-rule {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sweeper-console {
-    background: var(--surface-sunk, #191b1d);
-    border: 1px solid var(--line, rgb(255 135 91 / 0.45))
+    background: var(--surface-sunk, #121f30);
+    border: 1px solid var(--line, rgb(131 222 247 / 0.45))
 }
 html[data-theme='tech'] .sweeper-levels button {
-    border: 1px solid var(--line-strong, rgb(255 135 91 / 0.45));
-    color: #bdbfc4
+    border: 1px solid var(--line-strong, rgb(131 222 247 / 0.45));
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sweeper-levels button[data-pressed] {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sweeper-board-switch {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sweeper-board-switch button {
-    border: 1px solid var(--line-strong, rgb(255 135 91 / 0.45)) !important;
-    color: #bdbfc4
+    border: 1px solid var(--line-strong, rgb(131 222 247 / 0.45)) !important;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sweeper-board-switch button:hover:not(:disabled), html[data-theme='tech'] .sweeper-actions button:hover:not(:disabled) {
-    color: #ff875b
+    color: #83def7
 }
 html[data-theme='tech'] .sweeper-stats {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sweeper-stats strong {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] fieldset.sweeper-board {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sweeper-cell:focus-visible {
-    outline: 2px solid rgb(255 135 91 / 0.45)
+    outline: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sweeper-cell.is-start {
-    outline: 1px dashed rgb(255 135 91 / 0.45)
+    outline: 1px dashed rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sweeper-fault {
-    background: radial-gradient(circle at 40% 35%, #25272a, #a3402a 70%)
+    background: radial-gradient(circle at 40% 35%, #1a2a3f, #a3402a 70%)
 }
 html[data-theme='tech'] .sweeper-cell.is-boom .sweeper-fault {
-    background: radial-gradient(circle, #191b1d, #25272a 50%, #e2763d)
+    background: radial-gradient(circle, #121f30, #1a2a3f 50%, #e2763d)
 }
 html[data-theme='tech'] .sweeper-play.is-lost fieldset.sweeper-board {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sweeper-play.is-won fieldset.sweeper-board {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sweeper-feedback {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sweeper-play.is-lost .sweeper-feedback {
-    color: #ff875b
+    color: #83def7
 }
 html[data-theme='tech'] .sweeper-actions {
-    border-top: 1px solid rgb(255 135 91 / 0.45)
+    border-top: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sweeper-actions button {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sweeper-progress {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sweeper-storage {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 /*  components/games/circuit-repair.css  */
 html[data-theme='tech'] .circuit-stage {
-    border: 1px solid var(--line, rgb(255 135 91 / 0.45));
-    background: var(--surface-gradient, #191b1d)
+    border: 1px solid var(--line, rgb(131 222 247 / 0.45));
+    background: var(--surface-gradient, #121f30)
 }
 html[data-theme='tech'] .circuit-heading {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-heading h2 {
-    color: #f5f5f4
+    color: #eff6ff
 }
 html[data-theme='tech'] #circuit-rule {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-console {
-    background: var(--surface-sunk, #191b1d);
-    border: 1px solid var(--line, rgb(255 135 91 / 0.45))
+    background: var(--surface-sunk, #121f30);
+    border: 1px solid var(--line, rgb(131 222 247 / 0.45))
 }
 html[data-theme='tech'] .circuit-sizes button {
-    border: 1px solid var(--line-strong, rgb(255 135 91 / 0.45));
-    color: #bdbfc4
+    border: 1px solid var(--line-strong, rgb(131 222 247 / 0.45));
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-sizes button[data-pressed] {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .circuit-board-switch {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-board-switch button {
-    border: 1px solid var(--line-strong, rgb(255 135 91 / 0.45)) !important;
-    color: #bdbfc4
+    border: 1px solid var(--line-strong, rgb(131 222 247 / 0.45)) !important;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-board-switch button:hover:not(:disabled), html[data-theme='tech'] .circuit-actions button:hover:not(:disabled) {
-    color: #ff875b
+    color: #83def7
 }
 html[data-theme='tech'] .circuit-stats {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-stats strong {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-board {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .circuit-cell:focus-visible {
-    outline: 2px solid rgb(255 135 91 / 0.45)
+    outline: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .circuit-wire line {
-    stroke: #bdbfc4
+    stroke: #b0c2d8
 }
 html[data-theme='tech'] .circuit-joint {
-    fill: #bdbfc4
+    fill: #b0c2d8
 }
 html[data-theme='tech'] .circuit-bulb {
-    fill: #f5f5f4;
-    stroke: #bdbfc4
+    fill: #eff6ff;
+    stroke: #b0c2d8
 }
 html[data-theme='tech'] .circuit-core {
-    fill: #ff875b
+    fill: #83def7
 }
 html[data-theme='tech'] .circuit-cell.is-hint {
-    outline: 2px solid rgb(255 135 91 / 0.45)
+    outline: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .circuit-play.is-solved .circuit-board {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .circuit-feedback {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-actions {
-    border-top: 1px solid rgb(255 135 91 / 0.45)
+    border-top: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .circuit-actions button {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-progress {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .circuit-storage {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 /*  components/games/fault-finder.css  */
 html[data-theme='tech'] .fault-stage {
-    border: 1px solid var(--line, rgb(255 135 91 / 0.45));
-    background: var(--surface-gradient, #191b1d)
+    border: 1px solid var(--line, rgb(131 222 247 / 0.45));
+    background: var(--surface-gradient, #121f30)
 }
 html[data-theme='tech'] .fault-heading {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-heading h2 {
-    color: #f5f5f4
+    color: #eff6ff
 }
 html[data-theme='tech'] #fault-rule {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-console {
-    background: var(--surface-sunk, #191b1d);
-    border: 1px solid var(--line, rgb(255 135 91 / 0.45))
+    background: var(--surface-sunk, #121f30);
+    border: 1px solid var(--line, rgb(131 222 247 / 0.45))
 }
 html[data-theme='tech'] .fault-levels button {
-    border: 1px solid var(--line-strong, rgb(255 135 91 / 0.45));
-    color: #bdbfc4
+    border: 1px solid var(--line-strong, rgb(131 222 247 / 0.45));
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-levels button[data-pressed] {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .fault-board-switch {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-board-switch button {
-    border: 1px solid var(--line-strong, rgb(255 135 91 / 0.45)) !important;
-    color: #bdbfc4
+    border: 1px solid var(--line-strong, rgb(131 222 247 / 0.45)) !important;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-board-switch button:hover:not(:disabled), html[data-theme='tech'] .fault-actions button:hover:not(:disabled) {
-    color: #ff875b
+    color: #83def7
 }
 html[data-theme='tech'] .fault-stats {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-stats strong {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-cell {
-    border: 1px solid rgb(255 135 91 / 0.45) !important
+    border: 1px solid rgb(131 222 247 / 0.45) !important
 }
 html[data-theme='tech'] .fault-cell:focus-visible {
-    outline: 2px solid rgb(255 135 91 / 0.45)
+    outline: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .fault-cell.is-fault {
-    border-color: rgb(255 135 91 / 0.45) !important
+    border-color: rgb(131 222 247 / 0.45) !important
 }
 html[data-theme='tech'] .fault-cell.is-ok {
-    background: #25272a;
-    border-color: rgb(255 135 91 / 0.45) !important;
-    color: #bdbfc4
+    background: #1a2a3f;
+    border-color: rgb(131 222 247 / 0.45) !important;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-cell.is-hint {
-    outline: 2px dashed rgb(255 135 91 / 0.45)
+    outline: 2px dashed rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .fault-sensor {
-    border: 2px solid rgb(255 135 91 / 0.45) !important
+    border: 2px solid rgb(131 222 247 / 0.45) !important
 }
 html[data-theme='tech'] .fault-sensor.is-conflict {
-    border-color: rgb(255 135 91 / 0.45) !important
+    border-color: rgb(131 222 247 / 0.45) !important
 }
 html[data-theme='tech'] .fault-sensor.is-lit, html[data-theme='tech'] .fault-sensor:focus-visible {
-    border-color: rgb(255 135 91 / 0.45) !important
+    border-color: rgb(131 222 247 / 0.45) !important
 }
 html[data-theme='tech'] .fault-feedback {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-actions button {
-    border: 1px solid var(--line-strong, rgb(255 135 91 / 0.45)) !important;
-    color: #bdbfc4
+    border: 1px solid var(--line-strong, rgb(131 222 247 / 0.45)) !important;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-actions .fault-submit {
-    border-color: rgb(255 135 91 / 0.45) !important
+    border-color: rgb(131 222 247 / 0.45) !important
 }
 html[data-theme='tech'] .fault-progress {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-keys {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .fault-storage {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 /*  components/games/signal-pulse.css  */
 html[data-theme='tech'] .signal-stage .pulse-game {
-    border-top: 1px solid rgb(255 135 91 / 0.45)
+    border-top: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .pulse-heading {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-heading h2 {
-    color: #f5f5f4
+    color: #eff6ff
 }
 html[data-theme='tech'] .signal-stage #pulse-rule {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-console {
-    background: var(--surface-sunk, #191b1d);
-    border: 1px solid var(--line, rgb(255 135 91 / 0.45))
+    background: var(--surface-sunk, #121f30);
+    border: 1px solid var(--line, rgb(131 222 247 / 0.45))
 }
 html[data-theme='tech'] .signal-stage .pulse-levels button {
-    border: 1px solid var(--line-strong, rgb(255 135 91 / 0.45));
-    color: #bdbfc4
+    border: 1px solid var(--line-strong, rgb(131 222 247 / 0.45));
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-levels button[data-pressed] {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .pulse-moves {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-moves strong {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-board {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .pulse-cell {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .pulse-cell span {
-    border: 1px solid rgb(255 135 91 / 0.45);
-    color: #f5f5f4
+    border: 1px solid rgb(131 222 247 / 0.45);
+    color: #eff6ff
 }
 html[data-theme='tech'] .signal-stage .pulse-cell.is-on {
-    background: #25272a;
-    border-color: rgb(255 135 91 / 0.45)
+    background: #1a2a3f;
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .pulse-cell.is-on span {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .pulse-cell.is-hint {
-    outline: 2px solid rgb(255 135 91 / 0.45)
+    outline: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .is-solved .pulse-board {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .pulse-feedback {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-actions {
-    border-top: 1px solid rgb(255 135 91 / 0.45)
+    border-top: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .pulse-actions button {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-actions button:hover:not(:disabled) {
-    color: #ff875b
+    color: #83def7
 }
 html[data-theme='tech'] .signal-stage .pulse-chapters {
-    border-bottom: 1px solid rgb(255 135 91 / 0.45)
+    border-bottom: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .signal-stage .pulse-chapters button {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-chapters button[data-pressed] {
-    background: #25272a;
-    color: #bdbfc4
+    background: #1a2a3f;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-level-title {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-progress {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-daily-total {
-    color: #ff875b
+    color: #83def7
 }
 html[data-theme='tech'] .signal-stage .pulse-daily-rule {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .signal-stage .pulse-daily-live {
-    color: #ff875b
+    color: #83def7
 }
 /*  components/games/sudoku/generated/sudoku.css  */
 html[data-theme='tech'] .sg {
-    --sg-bg: #191b1d;
-    --sg-paper: #191b1d;
-    --sg-ink: #f5f5f4;
-    --sg-line: #25272a;
-    --sg-teal: #ff875b;
-    --sg-soft: #191b1d
+    --sg-bg: #121f30;
+    --sg-paper: #121f30;
+    --sg-ink: #eff6ff;
+    --sg-line: #1a2a3f;
+    --sg-teal: #83def7;
+    --sg-soft: #121f30
 }
 html[data-theme='tech'] .sg button:focus-visible, html[data-theme='tech'] .sg select:focus-visible, html[data-theme='tech'] .sg input:focus-visible {
-    outline: 3px solid rgb(255 135 91 / 0.45)
+    outline: 3px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-header {
-    border-bottom: 1px solid rgb(255 135 91 / 0.45)
+    border-bottom: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-board {
-    border: 2px solid rgb(255 135 91 / 0.45)
+    border: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-box-right {
-    border-right: 2px solid rgb(255 135 91 / 0.45)
+    border-right: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-box-bottom {
-    border-bottom: 2px solid rgb(255 135 91 / 0.45)
+    border-bottom: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-given {
-    color: #f5f5f4 !important
+    color: #eff6ff !important
 }
 html[data-theme='tech'] .sg .sg-entered {
-    color: #ff875b !important
+    color: #83def7 !important
 }
 html[data-theme='tech'] .sg .sg-peer {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-hint-unit {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-same {
-    background: #25272a
+    background: #1a2a3f
 }
 html[data-theme='tech'] .sg .sg-hint-target {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-selected {
-    background: #25272a !important
+    background: #1a2a3f !important
 }
 html[data-theme='tech'] .sg .sg-conflict {
-    background: #191b1d !important;
-    color: #ff875b !important
+    background: #121f30 !important;
+    color: #83def7 !important
 }
 html[data-theme='tech'] .sg .sg-cell:hover {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-notes {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-progress-line {
-    background: #25272a
+    background: #1a2a3f
 }
 html[data-theme='tech'] .sg .sg-tools button {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-tools button:hover:not(:disabled) {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-tools .sg-active {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-keypad button {
-    background: #25272a;
-    border: 1px solid rgb(255 135 91 / 0.45)
+    background: #1a2a3f;
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-keypad button:hover:not(:disabled) {
-    background: #25272a
+    background: #1a2a3f
 }
 html[data-theme='tech'] .sg .sg-keypad button small {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-key-help {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-coach {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-switch {
-    background: #25272a !important
+    background: #1a2a3f !important
 }
 html[data-theme='tech'] .sg .sg-switch span {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-coach-caption {
-    border-bottom: 1px solid rgb(255 135 91 / 0.45)
+    border-bottom: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-tag {
-    border: 1px solid rgb(255 135 91 / 0.45);
-    background: #191b1d;
-    color: #bdbfc4
+    border: 1px solid rgb(131 222 247 / 0.45);
+    background: #121f30;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-error-tag {
-    color: #ff875b;
-    background: #191b1d;
-    border-color: rgb(255 135 91 / 0.45)
+    color: #83def7;
+    background: #121f30;
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-coach-body>p {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-legend {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-legend-target {
-    border: 1px solid rgb(255 135 91 / 0.45);
-    background: #191b1d
+    border: 1px solid rgb(131 222 247 / 0.45);
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-no-spoiler {
-    color: #bdbfc4 !important
+    color: #b0c2d8 !important
 }
 html[data-theme='tech'] .sg .sg-settings {
-    border-top: 1px solid rgb(255 135 91 / 0.45)
+    border-top: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-setting-row {
-    border-bottom: 1px solid rgb(255 135 91 / 0.45)
+    border-bottom: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-setting-row label {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-setting-row label span {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-audio-row {
-    border-bottom: 1px solid rgb(255 135 91 / 0.45)
+    border-bottom: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-audio-row button span {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-audio-note {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-new {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-new:hover {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-save-note {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-footer-note {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-footer {
-    border-top: 1px solid rgb(255 135 91 / 0.45)
+    border-top: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-pause {
-    background: #191b1d;
-    border: 2px solid rgb(255 135 91 / 0.45)
+    background: #121f30;
+    border: 2px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-modal>p:not(.sg-eyebrow) {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-modal ul {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-select-label {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-select-label select {
-    border: 1px solid rgb(255 135 91 / 0.45);
-    background: #191b1d;
-    color: #bdbfc4
+    border: 1px solid rgb(131 222 247 / 0.45);
+    background: #121f30;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .sg .sg-modal-actions>button {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-puzzle-tile {
-    border: 1px solid rgb(255 135 91 / 0.45);
-    background: #191b1d
+    border: 1px solid rgb(131 222 247 / 0.45);
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-puzzle-tile:hover {
-    background: #191b1d;
-    border-color: rgb(255 135 91 / 0.45)
+    background: #121f30;
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .sg .sg-puzzle-solved {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-puzzle-chosen {
-    background: #25272a
+    background: #1a2a3f
 }
 html[data-theme='tech'] .sg .sg-library-empty {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .sg .sg-library-actions>button {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 /*  app/globals.css  */
 html[data-theme='tech'] .eyebrow {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .article-item {
-    border-top: 1px solid rgb(255 135 91 / 0.20)
+    border-top: 1px solid rgb(131 222 247 / 0.20)
 }
 html[data-theme='tech'] .article-item small {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .article-item h3 svg {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .article-item p {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .article-item:hover h3 {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .article-tags {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .empty-message {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .reading-footer {
-    border-top: 1px solid rgb(255 135 91 / 0.20);
-    color: #bdbfc4
+    border-top: 1px solid rgb(131 222 247 / 0.20);
+    color: #b0c2d8
 }
 html[data-theme='tech'] .reading-meta {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .reading-summary {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .reading-tags {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .reading-tags span {
-    border-bottom: 1px solid rgb(255 135 91 / 0.20)
+    border-bottom: 1px solid rgb(131 222 247 / 0.20)
 }
 html[data-theme='tech'] .draft-notice {
-    border-left: 2px solid rgb(255 135 91 / 0.20)
+    border-left: 2px solid rgb(131 222 247 / 0.20)
 }
 html[data-theme='tech'] .reading-toc {
-    border-top: 1px solid rgb(255 135 91 / 0.20);
-    border-bottom: 1px solid rgb(255 135 91 / 0.20);
-    color: #bdbfc4
+    border-top: 1px solid rgb(131 222 247 / 0.20);
+    border-bottom: 1px solid rgb(131 222 247 / 0.20);
+    color: #b0c2d8
 }
 html[data-theme='tech'] .reading-toc a:hover {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .prose-archive {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .prose-archive h1, html[data-theme='tech'] .prose-archive h2, html[data-theme='tech'] .prose-archive h3, html[data-theme='tech'] .prose-archive h4 {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .prose-archive a {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .prose-archive pre {
-    background: #191b1d;
-    border: 1px solid rgb(255 135 91 / 0.20)
+    background: #121f30;
+    border: 1px solid rgb(131 222 247 / 0.20)
 }
 html[data-theme='tech'] .prose-archive code {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .prose-archive :not(pre) > code {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .prose-archive td, html[data-theme='tech'] .prose-archive th {
-    border: 1px solid rgb(255 135 91 / 0.20)
+    border: 1px solid rgb(131 222 247 / 0.20)
 }
 html[data-theme='tech'] .prose-archive th {
-    background: #191b1d
+    background: #121f30
 }
 html[data-theme='tech'] .prose-archive blockquote {
-    border-left: 2px solid rgb(255 135 91 / 0.20);
-    background: #191b1d99;
-    color: #bdbfc4
+    border-left: 2px solid rgb(131 222 247 / 0.20);
+    background: #121f3099;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .article-source {
-    border-top: 1px solid rgb(255 135 91 / 0.20);
-    color: #bdbfc4
+    border-top: 1px solid rgb(131 222 247 / 0.20);
+    color: #b0c2d8
 }
 html[data-theme='tech'] .article-source a {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .archive-chapter > h2 small {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .article-body pre {
-    background: #191b1d;
-    color: #bdbfc4
+    background: #121f30;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .prose-archive .missing-source-image {
-    border-left: 2px solid rgb(255 135 91 / 0.45);
-    background: #191b1d99;
-    color: #bdbfc4
+    border-left: 2px solid rgb(131 222 247 / 0.45);
+    background: #121f3099;
+    color: #b0c2d8
 }
 html[data-theme='tech'] .vault-page {
-    background: #191b1d;
-    color: #f5f5f4
+    background: #121f30;
+    color: #eff6ff
 }
 html[data-theme='tech'] .vault-heading {
-    border-bottom: 1px solid rgb(255 135 91 / 0.19)
+    border-bottom: 1px solid rgb(131 222 247 / 0.19)
 }
 html[data-theme='tech'] .vault-heading button, html[data-theme='tech'] .vault-back {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .vault-keyhole {
-    border: 1px solid rgb(255 135 91 / 0.44);
-    color: #ff875b
+    border: 1px solid rgb(131 222 247 / 0.44);
+    color: #83def7
 }
 html[data-theme='tech'] .vault-door p {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .vault-door label {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .vault-door input {
-    background: #191b1d99;
-    border: 1px solid rgb(255 135 91 / 0.33);
-    color: #bdbfc4
+    background: #121f3099;
+    border: 1px solid rgb(131 222 247 / 0.33);
+    color: #b0c2d8
 }
 html[data-theme='tech'] .vault-door input:focus-visible {
-    border-color: rgb(255 135 91 / 0.45)
+    border-color: rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .vault-door form button, html[data-theme='tech'] .vault-enter {
-    border: 1px solid rgb(255 135 91 / 0.45)
+    border: 1px solid rgb(131 222 247 / 0.45)
 }
 html[data-theme='tech'] .vault-door small, html[data-theme='tech'] .vault-door > a {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .vault-error {
-    color: #ff875b
+    color: #83def7
 }
 html[data-theme='tech'] .vault-records > p {
-    color: #bdbfc4
+    color: #b0c2d8
 }
 html[data-theme='tech'] .vault-records > button {
-    border-top: 1px solid rgb(255 135 91 / 0.20)
+    border-top: 1px solid rgb(131 222 247 / 0.20)
 }
 html[data-theme='tech'] .vault-records > button:hover {
-    color: #ff875b
+    color: #83def7
 }
 html[data-theme='tech'] .vault-records time, html[data-theme='tech'] .vault-article > time {
-    color: #bdbfc4
+    color: #b0c2d8
 }

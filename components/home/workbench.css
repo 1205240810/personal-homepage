@@ -6,10 +6,23 @@
   --b-input: #101113;
   --b-action: #ff9868;
   --b-wire: #858a93;
+  --b-node: #303338;
+  --b-node-active: #543124;
   padding: clamp(42px, 5.6vw, 80px) var(--page-gutter) 36px;
   color: var(--ink);
   font: var(--text-base)/1.6 var(--font-sans);
   isolation: isolate;
+}
+html[data-theme='tech'] #workbench {
+  --b-screen: var(--surface);
+  --b-console-ink: var(--ink);
+  --b-console-muted: var(--ink-soft);
+  --b-console-rule: var(--line-strong);
+  --b-input: var(--paper);
+  --b-action: var(--accent);
+  --b-wire: var(--ink-faint);
+  --b-node: var(--surface-sunk);
+  --b-node-active: var(--accent-soft);
 }
 #workbench > * {
   max-width: var(--page-max);

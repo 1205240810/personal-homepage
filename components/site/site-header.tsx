@@ -42,7 +42,7 @@ export function SiteHeader({
   ];
   return (
     <header className="site-header">
-      <a className="site-brand" href="/" aria-label="徒手拆机甲首页">
+      <a className="site-brand" href="/" aria-label="TSCJJ 徒手拆机甲首页">
         <span className="site-brand-mark" aria-hidden="true" />
         <span>TSCJJ</span>
       </a>

@@ -53,38 +53,54 @@ html[data-theme='tech'] .theme-choice.theme-default {
 /* Keep "tech" as the stored ID so existing visitors retain their choice.
    The colour remapper for legacy games reads the same literal values. */
 html[data-theme='tech'] {
-  --tech-bg: #101112;
-  --tech-surface: #191b1d;
-  --tech-surface-2: #25272a;
-  --tech-ink: #f5f5f4;
-  --tech-muted: #bdbfc4;
-  --tech-accent: #ff875b;
-  --tech-accent-2: #ffad85;
-  --tech-warn: #ffc575;
-  --tech-rule: #303236;
-  --tech-rule-strong: #484b50;
+  --tech-bg: #0b1422;
+  --tech-surface: #121f30;
+  --tech-surface-2: #1a2a3f;
+  --tech-ink: #eff6ff;
+  --tech-muted: #b0c2d8;
+  --tech-faint: #96abc3;
+  --tech-accent: #83def7;
+  --tech-accent-2: #a4e1fa;
+  --tech-soft: #183950;
+  --tech-warn: #ffc27d;
+  --tech-rule: #24364c;
+  --tech-rule-strong: #3c536c;
   --paper: var(--tech-bg);
   --surface: var(--tech-surface);
   --surface-sunk: var(--tech-surface-2);
   --ink: var(--tech-ink);
   --ink-soft: var(--tech-muted);
-  --ink-faint: #a1a5ab;
+  --ink-faint: var(--tech-faint);
   --line: var(--tech-rule);
   --line-strong: var(--tech-rule-strong);
   --accent: var(--tech-accent);
-  --accent-soft: #38251e;
+  --accent-soft: var(--tech-soft);
+  --signal: #ff7c41;
   --rust: var(--accent);
   --shadow-1: 0 1px 3px #0002;
   --shadow-2: 0 6px 24px -8px #0006;
   --shadow-3: 0 20px 50px -14px #0008;
   --popover: var(--surface);
-  --primary: #b53c0e;
+  --primary: #126283;
   color-scheme: dark;
   background: var(--paper);
 }
 html[data-theme='tech'] ::selection {
-  background: #93421e;
-  color: white;
+  background: #1c5777;
+  color: var(--ink);
+}
+html[data-theme='tech'] .site-tools .theme-choice svg {
+  color: var(--accent);
+}
+/* Keep 花街七席's first tray warm so it stays distinct from the blue second tray. */
+html[data-theme='tech'] .hn-table {
+  --rust: var(--tech-warn);
+}
+html[data-theme='tech'] .kit button.hn-token.is-active,
+html[data-theme='tech'] .kit button.hn-token.is-active small,
+html[data-theme='tech'] .hn-slot:not(.is-pair-b) em,
+html[data-theme='tech'] .bc-bank-pile em {
+  color: var(--paper);
 }
 /* Sudoku states carry game meaning; a generic colour remap cannot flatten them. */
 html[data-theme='tech'] .sg {
@@ -107,16 +123,16 @@ html[data-theme='tech'] .sg .sg-primary:hover:not(:disabled) {
   color: var(--tech-bg);
 }
 html[data-theme='tech'] .sg .sg-peer {
-  background: #34363b;
+  background: var(--surface-sunk);
 }
 html[data-theme='tech'] .sg .sg-hint-unit {
-  background: #3a3531;
+  background: #39302b;
 }
 html[data-theme='tech'] .sg .sg-same {
-  background: #4c382e;
+  background: var(--accent-soft);
 }
 html[data-theme='tech'] .sg .sg-selected {
-  background: #704331 !important;
+  background: #205371 !important;
 }
 html[data-theme='tech'] .sg .sg-conflict {
   background: #391f27 !important;
@@ -133,22 +149,22 @@ html[data-theme='tech'] .sweeper-levels button {
   color: var(--tech-muted);
 }
 html[data-theme='tech'] .sweeper-levels button[data-pressed] {
-  background: rgb(218 219 222 / 0.16);
+  background: var(--accent-soft);
   border-color: var(--tech-accent);
   color: var(--tech-ink);
 }
 html[data-theme='tech'] .sweeper-cell {
-  background: #34363a;
+  background: #2b435d;
   box-shadow:
     inset 0 1px rgb(218 219 222 / 0.28),
     inset 0 -2px #06121c;
   color: var(--tech-ink);
 }
 html[data-theme='tech'] .sweeper-cell:hover:not([aria-disabled]):not(.is-open) {
-  background: #43454a;
+  background: #395c78;
 }
 html[data-theme='tech'] .sweeper-cell.is-open {
-  background: #141516;
+  background: var(--surface);
   box-shadow: inset 0 0 0 1px rgb(218 219 222 / 0.14);
 }
 html[data-theme='tech'] .sweeper-cell.is-start {
@@ -179,7 +195,7 @@ html[data-theme='tech'] .sweeper-cell.is-wrong {
 /* 背景音乐播放器 */
 html[data-theme='tech'] .music-popover {
   background: var(--surface) !important;
-  border-color: rgba(245, 245, 245, 0.28) !important;
+  border-color: var(--line-strong) !important;
   color: var(--ink);
 }
 html[data-theme='tech'] .music-popover p,
@@ -197,13 +213,13 @@ html[data-theme='tech'] .music-credit a:hover {
   color: var(--accent);
 }
 html[data-theme='tech'] .music-transport .music-play {
-  border-color: rgba(245, 245, 245, 0.45);
+  border-color: var(--ink-faint);
 }
 html[data-theme='tech'] .music-transport button:hover {
-  background: rgba(245, 245, 245, 0.1);
+  background: var(--accent-soft);
 }
 html[data-theme='tech'] .music-list,
 html[data-theme='tech'] .music-list button,
 html[data-theme='tech'] .music-credit {
-  border-color: rgba(245, 245, 245, 0.14);
+  border-color: var(--line-strong);
 }
