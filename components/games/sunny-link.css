@@ -1,0 +1,27 @@
+.sunny-link {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  color: var(--ink);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.sunny-link strong {
+  font-weight: 620;
+}
+.sunny-link span {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.sunny-link > svg:last-child {
+  color: var(--accent);
+  transition: transform var(--dur) var(--ease);
+}
+.sunny-link:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.sunny-link:is(:hover, :focus-visible) > svg:last-child {
+  transform: translate(2px, -2px);
+}

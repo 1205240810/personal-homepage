@@ -10,7 +10,7 @@ import { THEME_BOOT_SCRIPT } from '@/lib/theme';
 export const metadata: Metadata = {
   title: '徒手拆机甲 · 作品、文章与探索',
   description:
-    '徒手拆机甲的个人工作台。阅读文章，试用作品，也可以进入沉睡机甲档案馆慢慢探索。',
+    '徒手拆机甲的个人工作台。阅读文章，试用作品，在云上庭院寻找回声，唤醒守望机甲。',
   icons: { icon: '/favicon.svg' },
   robots: { index: false, follow: false },
 };

@@ -40,32 +40,23 @@ export type SceneDefinition = {
   width: number;
   height: number;
   groundY?: number;
-  foreground?: { outline: number[][]; depth: number }[];
   playerScale?: number;
-  lighting?: {
+  effects?: {
+    kind: 'eye' | 'fall' | 'steam' | 'orrery' | 'moon';
     x: number;
     y: number;
-    radius: number;
-    color: number;
-    strength: number;
+    width: number;
+    direction: number;
   }[];
+  stairs?: { outline: number[][]; rise: number; run: number; steps: number }[];
   returnTo?: { sceneId: string; spawnId: string };
   outdoor?: boolean;
   terrain?: TerrainDefinition;
-  frame?: number;
   layers?: SceneryLayer[];
   doors?: DoorDefinition[];
   spawnPoints: Record<string, Point>;
   walkable: number[][][];
   obstacles?: number[][][];
-  fixtures?: {
-    kind: 'arcade-cabinet';
-    nodeId: string;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }[];
   layoutVersion?: number;
   nodes: InteractionNode[];
   overview: Point;
@@ -97,14 +88,28 @@ export type WorldSnapshot = {
   discoveries: DiscoveryId[];
   games: Partial<Record<MiniGameId, number>>;
 };
+/** CSS pixels relative to the canvas. A world point projects to
+ * (left + x * scale, top + y * scale). */
+export type WorldProjection = {
+  playerX?: number;
+  playerY?: number;
+  playerHeight?: number;
+  left: number;
+  top: number;
+  scale: number;
+  moving: boolean;
+  targetId: string | null;
+};
 export type GameHandle = {
   destroy(): void;
   pause(paused: boolean): void;
   enter(sceneId: string, spawnId?: string): void;
+  replayAwakening(): void;
   interact(): void;
   setDirection(direction: Point): void;
   snapshot(): WorldSnapshot;
   skip(): void;
   completeGame(game: MiniGameId, moves: number): void;
-  walkTo(nodeId: string): void;
+  walkTo(nodeId: string, interactOnArrival?: boolean): void;
+  cancelWalk(): void;
 };

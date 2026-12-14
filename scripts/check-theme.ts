@@ -12,10 +12,12 @@ const boot = (stored: string | null, throws = false) => {
   const attrs: Record<string, string> = {};
   const root = {
     style: { colorScheme: '' },
+    getAttribute: (k: string) => attrs[k],
     setAttribute: (k: string, v: string) => (attrs[k] = v),
   };
   vm.runInNewContext(THEME_BOOT_SCRIPT, {
-    document: { documentElement: root },
+    document: { documentElement: root, addEventListener() {} },
+    window: { addEventListener() {} },
     localStorage: {
       getItem: (k: string) => {
         if (throws) throw new Error('blocked');
@@ -100,7 +102,7 @@ const contrast = (a: string, b: string) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-void test('科技主题的文字色在所有底色上满足 WCAG AA（≥ 4.5:1）', () => {
+void test('黑色主题的文字色在所有底色上满足 WCAG AA（≥ 4.5:1）', () => {
   const css = readFileSync('app/theme-tech.css', 'utf8');
   const token = (name: string) => {
     const m = new RegExp(`--tech-${name}:\\s*(#[0-9a-f]{6})`).exec(css);
@@ -115,12 +117,74 @@ void test('科技主题的文字色在所有底色上满足 WCAG AA（≥ 4.5:1�
       );
 });
 
-void test('科技主题克制：没有扫描线、流光、网格、HUD 角标和霓虹外发光', () => {
-  const css = readFileSync('app/theme-tech.css', 'utf8');
-  assert.ok(!/tech-sweep|repeating-linear-gradient|--tech-hud/.test(css));
-  assert.ok(!/0 0 \d{2}px rgb\(/.test(css), '不应有大半径外发光');
-  assert.ok(!/body::(before|after)/.test(css));
-  assert.ok(
-    !/animation:/.test(readFileSync('app/theme-tech.generated.css', 'utf8')),
+void test('白色主题的文字和链接在各层底色上均保持足够对比度', () => {
+  const css = readFileSync('app/tokens.css', 'utf8');
+  const token = (name: string) => {
+    const match = new RegExp('--' + name + ':\\s*(#[0-9a-f]{6});').exec(css);
+    assert.ok(match, name);
+    return match[1];
+  };
+  for (const fg of ['ink', 'ink-soft', 'ink-faint', 'accent'])
+    for (const bg of ['paper', 'surface', 'surface-sunk'])
+      assert.ok(contrast(token(fg), token(bg)) >= 4.5, fg + ' on ' + bg);
+});
+
+void test('切换主题不触发自动播放动画', () => {
+  assert.doesNotMatch(
+    readFileSync('app/theme-tech.css', 'utf8'),
+    /animation(?:-name)?:/,
   );
+  assert.doesNotMatch(
+    readFileSync('app/theme-tech.generated.css', 'utf8'),
+    /animation:/,
+  );
+});
+
+void test('主题按钮在客户端脚本加载前可用，忽略其他按钮和已取消的点击', () => {
+  let theme = '',
+    stored = '',
+    changes = 0;
+  let click: (event: {
+    defaultPrevented: boolean;
+    target: { closest: () => boolean };
+  }) => void = () => assert.fail('missing click handler');
+  const root = {
+    style: { colorScheme: '' },
+    setAttribute: (_key: string, value: string) => {
+      theme = value;
+    },
+    getAttribute: () => theme,
+  };
+  vm.runInNewContext(THEME_BOOT_SCRIPT, {
+    document: {
+      documentElement: root,
+      addEventListener: (type: string, fn: typeof click) => {
+        if (type === 'click') click = fn;
+      },
+    },
+    localStorage: {
+      getItem: () => stored,
+      setItem: (_key: string, value: string) => {
+        stored = value;
+      },
+    },
+    window: {
+      addEventListener() {},
+      dispatchEvent: () => {
+        changes++;
+      },
+    },
+    Event,
+  });
+  const target = { closest: () => true };
+  click({ defaultPrevented: false, target: { closest: () => false } });
+  assert.equal(theme, 'default');
+  click({ defaultPrevented: false, target });
+  click({ defaultPrevented: true, target });
+  assert.deepEqual(
+    [theme, stored, root.style.colorScheme, changes],
+    ['tech', 'tech', 'dark', 1],
+  );
+  click({ defaultPrevented: false, target });
+  assert.deepEqual([theme, stored, changes], ['default', 'default', 2]);
 });

@@ -17,28 +17,26 @@ export default async function Archive({
   const read = (key: string) =>
     typeof params[key] === 'string' ? params[key] : '';
   return (
-    <main className="reading-page editorial-page">
+    <>
       <SiteHeader current="archive" />
-      <header className="ed-title">
-        <p>ARCHIVE</p>
-        <h1>文章与笔记</h1>
-      </header>
-      {isPrivatePreview && (
-        <p className="draft-notice">私有预览包含待核对草稿。</p>
-      )}
-      <ArchiveIndex
-        posts={posts}
-        chapters={CHAPTERS}
-        initial={{
-          q: read('q'),
-          year: read('year'),
-          chapter: read('chapter'),
-          tag: read('tag'),
-        }}
-      />
-      <footer className="reading-footer">
-        <IcpFilingLink />
-      </footer>
-    </main>
+      <main className="reading-page editorial-page">
+        {isPrivatePreview && (
+          <p className="draft-notice">私有预览包含待核对草稿。</p>
+        )}
+        <ArchiveIndex
+          posts={posts}
+          chapters={CHAPTERS}
+          initial={{
+            q: read('q'),
+            year: read('year'),
+            chapter: read('chapter'),
+            tag: read('tag'),
+          }}
+        />
+        <footer className="reading-footer">
+          <IcpFilingLink />
+        </footer>
+      </main>
+    </>
   );
 }

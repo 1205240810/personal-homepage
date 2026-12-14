@@ -1,6 +1,7 @@
 /* oxlint-disable nextjs/no-html-link-for-pages -- Full-document navigation releases each game's audio, timers and Workers, and avoids Vinext production prefetch errors. */
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { ThemeSwitcher } from '@/components/theme/theme-switcher';
+import { HeaderMenu } from './header-menu';
 import './site-header.css';
 
 export type SiteSection =
@@ -36,16 +37,16 @@ export function SiteHeader({
     { id: 'workbench', href: '/workbench', text: '工作台' },
     { id: 'projects', href: '/projects', text: '作品' },
     { id: 'archive', href: '/archive', text: '文章' },
-    { id: 'about', href: '/about', text: '关于' },
     { id: 'games', href: games, text: '游戏室' },
+    { id: 'about', href: '/about', text: '关于' },
   ];
   return (
     <header className="site-header">
       <a className="site-brand" href="/" aria-label="徒手拆机甲首页">
         <span className="site-brand-mark" aria-hidden="true" />
-        <span>徒手拆机甲</span>
+        <span>TSCJJ</span>
       </a>
-      <nav className="site-nav" aria-label={label}>
+      <HeaderMenu label={label}>
         {back && (
           <a className="site-nav-back" href={back.href}>
             <ArrowLeft size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -65,7 +66,7 @@ export function SiteHeader({
           {fromExplore ? '返回机甲' : '进入机甲'}
           <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
         </a>
-      </nav>
+      </HeaderMenu>
       <div className="site-tools">
         {tools}
         <ThemeSwitcher className="site-theme" />

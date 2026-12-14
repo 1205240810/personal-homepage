@@ -1,5 +1,6 @@
-import { ThemeSwitcher } from '@/components/theme/theme-switcher';
+import { SiteHeader } from '@/components/site/site-header';
 import { PrivateVault } from '@/components/world/private-vault';
+import '@/components/world/editorial.css';
 export const dynamic = 'force-dynamic';
 export const metadata = {
   title: '私藏室 · 徒手拆机甲',
@@ -8,13 +9,13 @@ export const metadata = {
 };
 export default function VaultPage() {
   return (
-    <main className="vault-page">
-      <header className="reading-header">
-        <a href="/explore?scene=undergraduate">← 回到旧纸库</a>
-        <a href="/workbench">工作台</a>
-        <ThemeSwitcher />
-      </header>
-      <PrivateVault />
-    </main>
+    <>
+      <SiteHeader
+        back={{ href: '/explore?scene=undergraduate', label: '回到旧纸库' }}
+      />
+      <main className="vault-page editorial-page" aria-label="私藏室">
+        <PrivateVault />
+      </main>
+    </>
   );
 }

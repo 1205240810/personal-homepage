@@ -33,20 +33,22 @@ export function GameRoom({
   query?: string;
 }) {
   return (
-    <main className="games-shell game-room">
+    <>
       <SiteHeader
         current="games"
         fromExplore={fromExplore}
         label="游戏室导航"
       />
-      <ArcadeDirectory
-        fromExplore={fromExplore}
-        initialMode={mode}
-        initialGroup={group}
-        initialQuery={query}
-      />
-      <GamesFooter />
-    </main>
+      <main className="games-shell game-room">
+        <ArcadeDirectory
+          fromExplore={fromExplore}
+          initialMode={mode}
+          initialGroup={group}
+          initialQuery={query}
+        />
+        <GamesFooter />
+      </main>
+    </>
   );
 }
 
@@ -63,33 +65,35 @@ export function GamePageFrame({
 }) {
   const suffix = fromExplore ? '?from=explore' : '';
   return (
-    <main className="games-shell game-page">
+    <>
       <RecentGameMark gameId={game.id} online={online} />
       <SiteHeader current="games" fromExplore={fromExplore} label="游戏导航" />
-      <header className="game-page-head">
-        <div className="game-page-location">
-          <a className="games-breadcrumb" href={'/games' + suffix}>
-            <ArrowLeft size={15} aria-hidden="true" />
-            返回游戏室
-          </a>
-          <span>{online ? game.online?.format : game.category}</span>
-          {!online && game.id === 'go' && game.online && (
-            <a className="game-go-online" href={game.online.href + suffix}>
-              和朋友联机 <ArrowUpRight size={14} aria-hidden="true" />
+      <main className="games-shell game-page">
+        <header className="game-page-head">
+          <div className="game-page-location">
+            <a className="games-breadcrumb" href={'/games' + suffix}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              返回游戏室
             </a>
-          )}
-        </div>
-        <h1>{game.title}</h1>
-        <GameRules gameId={game.id} online={online} />
-      </header>
-      <GameStage>{children}</GameStage>
-      <aside className="game-page-note" aria-label="游戏简介">
-        <p>{game.description}</p>
-        <p>
-          <strong>操作</strong> {game.controls}
-        </p>
-      </aside>
-      <GamesFooter />
-    </main>
+            <span>{online ? game.online?.format : game.category}</span>
+            {!online && game.id === 'go' && game.online && (
+              <a className="game-go-online" href={game.online.href + suffix}>
+                和朋友联机 <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            )}
+          </div>
+          <h1>{game.title}</h1>
+          <GameRules gameId={game.id} online={online} />
+        </header>
+        <GameStage>{children}</GameStage>
+        <aside className="game-page-note" aria-label="游戏简介">
+          <p>{game.description}</p>
+          <p>
+            <strong>操作</strong> {game.controls}
+          </p>
+        </aside>
+        <GamesFooter />
+      </main>
+    </>
   );
 }

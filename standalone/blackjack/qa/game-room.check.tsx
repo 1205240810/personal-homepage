@@ -92,6 +92,53 @@ describe('game room shortcuts', () => {
     },
   );
 
+  it('links to the hosted game from the toolbar and filtered results without forwarding local parameters', () => {
+    history.replaceState(null, '', '/games?from=explore');
+    render(<GameRoom fromExplore />);
+    const url = 'https://tscjj.com/sunny/';
+    const shortcut = () => screen.queryByRole('link', { name: /晴空尸潮/ });
+    const search = screen.getByRole('searchbox');
+    expect(shortcut()?.getAttribute('href')).toBe(url);
+    expect(shortcut()?.textContent).toContain('1–4 人合作');
+    expect(screen.getByRole('status').textContent).toBe(
+      `${GAMES.length} 款游戏`,
+    );
+
+    for (const value of [
+      '晴空尸潮',
+      'ＳＵＮＮＹ Side Z',
+      'suuny',
+      '潮声来信',
+    ]) {
+      fireEvent.change(search, { target: { value } });
+      expect(new URL(location.href).searchParams.get('q')).toBe(value);
+      expect(shortcut()?.closest('article')).toBeTruthy();
+      expect(shortcut()?.getAttribute('href')).toBe(url);
+      expect(screen.getByRole('status').textContent).toBe('1 款游戏');
+      expect(
+        screen
+          .getByRole('button', { name: '随机玩一款' })
+          .hasAttribute('disabled'),
+      ).toBe(false);
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: '棋类' }));
+    expect(shortcut()).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: /联机对战/ }));
+    expect(shortcut()?.getAttribute('href')).toBe(url);
+    expect(screen.queryByText(/六位房间码/)).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: /今日挑战/ }));
+    expect(shortcut()).toBeNull();
+    expect(
+      screen
+        .getByRole('button', { name: '随机玩一款' })
+        .hasAttribute('disabled'),
+    ).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '清空搜索' }));
+    expect(shortcut()).toBeNull();
+    expect(location.search).toBe('?from=explore&mode=daily');
+  });
+
   it('lists the date-seeded games under 今日挑战 and keeps the explore return path', () => {
     render(<GameRoom fromExplore />);
     fireEvent.click(screen.getByRole('link', { name: /今日挑战/ }));

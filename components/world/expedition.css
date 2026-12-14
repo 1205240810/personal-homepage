@@ -1,0 +1,664 @@
+/* The picture reaches all four edges. Only the visible controls intercept
+   taps, so the middle of each row and the floor beneath it remain playable. */
+.world-shell.expedition {
+  --hud: var(--surface);
+  --hud-fg: var(--ink);
+  --hud-soft: var(--ink-soft);
+  --hud-line: var(--line-strong);
+  --signal: var(--accent);
+  --signal-ink: var(--paper);
+  --gem: #e84b1b;
+  --glass: color-mix(in srgb, var(--surface) 94%, transparent);
+  --cast:
+    0 2px 4px #13353312, 0 8px 22px #0b39321a, inset 0 0 0 1px var(--hud-line);
+  --edge: clamp(16px, 2.1vw, 34px);
+  --top: calc(var(--edge) + env(safe-area-inset-top));
+  --bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  height: 100dvh;
+  min-height: 0;
+  isolation: isolate;
+  background: #dfebe6;
+  color: var(--hud-fg);
+  font: 15px/1.45 var(--font-sans);
+}
+.expedition [hidden] {
+  display: none;
+}
+.exp-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+}
+.exp-backdrop {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  filter: blur(32px);
+  transform: scale(1.12);
+}
+.exp-frame {
+  position: relative;
+  height: 100%;
+  max-width: 185cqh;
+  margin: auto;
+  overflow: hidden;
+}
+@container (aspect-ratio <= 185/100) {
+  .exp-backdrop:has(+ .exp-frame .is-ready) {
+    visibility: hidden;
+  }
+}
+.expedition .game-mount {
+  inset: 0;
+  touch-action: none;
+  transition: opacity 0.18s;
+}
+.world-shell.expedition .game-mount canvas {
+  filter: none;
+  image-rendering: auto;
+}
+.expedition .game-mount:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: -2px;
+}
+.expedition :is(a, button),
+.exp-popup button {
+  touch-action: manipulation;
+}
+.expedition button:not(:disabled),
+.exp-popup button:not(:disabled) {
+  cursor: pointer;
+}
+.expedition button:disabled {
+  opacity: 0.58;
+}
+.expedition :is(a, button):focus-visible,
+.exp-popup button:focus-visible {
+  outline: 3px solid var(--signal, #ffda88);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px #091c21;
+}
+.exp-head,
+.exp-dock,
+.exp-location,
+.exp-head-actions,
+.exp-tools,
+.exp-travel,
+.exp-settings nav > *,
+.exp-preferences,
+.exp-scenic,
+.exp-feedback button,
+.exp-back-list,
+.exp-popup button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.exp-head,
+.exp-dock {
+  position: absolute;
+  left: var(--left);
+  right: var(--right);
+  justify-content: space-between;
+  pointer-events: none;
+}
+.exp-head {
+  top: var(--top);
+  z-index: 9;
+}
+.exp-dock {
+  bottom: var(--bottom);
+  z-index: 6;
+}
+.exp-head :is(button, a),
+.exp-dock button,
+.exp-settings {
+  pointer-events: auto;
+}
+.expedition .exp-round,
+.exp-return,
+.exp-travel button,
+.exp-feedback button,
+.exp-toast,
+.exp-loading,
+.exp-error {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--glass);
+  color: var(--hud-fg);
+  box-shadow: var(--cast);
+  backdrop-filter: blur(12px);
+  border: 0;
+  min-height: 46px;
+  border-radius: 24px;
+}
+.expedition .exp-round {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  flex: none;
+  border-radius: 50%;
+}
+.exp-location {
+  gap: 16px;
+}
+.exp-location h1 {
+  position: relative;
+  isolation: isolate;
+  color: var(--hud-fg);
+  font: 600 clamp(21px, 1.65vw, 26px)/1.3 var(--font-display);
+  letter-spacing: 0.15em;
+  text-shadow:
+    0 0 5px var(--hud),
+    0 0 9px var(--hud);
+}
+.exp-location h1::before {
+  content: '';
+  position: absolute;
+  inset: -18px -22px;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse closest-side,
+    color-mix(in srgb, var(--hud) 86%, transparent),
+    transparent
+  );
+}
+.exp-return {
+  padding: 0 16px;
+  font-weight: 600;
+}
+.exp-restore {
+  position: absolute;
+  right: var(--right);
+  top: var(--top);
+  z-index: 8;
+}
+.exp-tools small {
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--hud-fg);
+  text-shadow:
+    0 0 3px var(--hud),
+    0 0 6px var(--hud),
+    0 0 11px var(--hud);
+}
+.exp-travel button {
+  padding-inline: 19px;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}
+.exp-travel .exp-map,
+.exp-tools button[aria-pressed='true'],
+.exp-feedback .exp-interact {
+  color: var(--signal-ink);
+  background: var(--signal);
+  box-shadow: var(--cast);
+}
+.expedition kbd {
+  font: 12px/1.2 var(--font-mono);
+  padding: 3px 5px;
+  background: none;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.84;
+}
+.exp-settings {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  width: min(308px, calc(100vw - var(--left) - var(--right)));
+  max-height: calc(100dvh - var(--top) - var(--bottom) - 64px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  border: 1px solid var(--hud-line);
+  border-radius: 16px;
+  background: var(--hud);
+  box-shadow: 0 10px 44px #030a0b66;
+}
+.exp-settings nav {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+.exp-settings nav > *,
+.exp-scenic {
+  padding: 0 12px;
+  min-height: 46px;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 7px;
+}
+.exp-scenic {
+  width: 100%;
+  border-radius: 0;
+  border-block: 1px solid var(--hud-line);
+  margin: 9px 0 12px;
+}
+.exp-scenic kbd {
+  margin-left: auto;
+}
+.exp-preferences {
+  justify-content: space-between;
+  padding-inline: 2px;
+}
+.expedition .exp-settings .theme-switcher {
+  border-color: var(--hud-line);
+  color: var(--hud-fg);
+  background: transparent;
+}
+.expedition .exp-settings .theme-switcher svg {
+  color: var(--signal);
+}
+.expedition .exp-settings .music-controls {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  gap: 4px;
+}
+.expedition .exp-settings .music-controls button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.expedition .exp-settings .music-controls button svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+.expedition .exp-settings .music-controls button[aria-pressed='true'] {
+  color: var(--signal);
+}
+.exp-dismiss {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: #102f3138;
+}
+@media (hover: hover) {
+  .expedition .exp-round:hover,
+  .exp-travel button:hover,
+  .exp-feedback button:hover {
+    background: var(--hud);
+    color: var(--signal);
+  }
+  .exp-settings nav > *:hover,
+  .exp-scenic:hover,
+  .exp-popup button:hover {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .expedition .exp-settings .music-controls button:hover {
+    background: color-mix(in srgb, var(--signal) 10%, transparent) !important;
+  }
+}
+
+/* The diamond marks the actual object. Its label floats above or below
+   without obscuring a doorway. Both parts share a generous hit target. */
+.waypoints {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: clip;
+}
+.waypoint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--hud-fg);
+  pointer-events: auto;
+  will-change: transform;
+}
+.waypoint:not([style]) {
+  visibility: hidden;
+}
+.waypoint-pin,
+.waypoint-tag {
+  position: absolute;
+  left: 22px;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.waypoint-pin {
+  top: 22px;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid #fff9ec;
+  background: var(--gem);
+  box-shadow:
+    0 0 0 1px #50372677,
+    2px 3px 7px #48302755;
+}
+.waypoint-pin::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: #fffae9;
+}
+.waypoints[data-scene='hub'] .waypoint::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: 35px;
+  top: 21px;
+  width: var(--leader, 0);
+  height: 1px;
+  background: #fffbea;
+  box-shadow: 0 1px 1px #22464470;
+}
+.waypoints[data-scene='hub'] .waypoint[data-line='left']::before {
+  left: auto;
+  right: 35px;
+}
+.waypoints[data-scene='hub'] .waypoint-pin {
+  width: 12px;
+  height: 12px;
+  background: #fff4ae;
+  border: 1px solid #ffde86;
+  box-shadow:
+    0 0 0 2px #183d4a80,
+    0 0 14px #ffd275;
+}
+.waypoints[data-scene='hub'] .waypoint-pin::after {
+  display: none;
+}
+.waypoint-tag {
+  top: 22px;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 1px 11px 0;
+  letter-spacing: 0.09em;
+  font: 600 15px/1.2 var(--font-sans);
+  background: var(--glass);
+  border-radius: 3px;
+  box-shadow: var(--cast);
+}
+.waypoint-tag::after {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+.waypoint[data-edge='left'] .waypoint-tag,
+.waypoint[data-edge='right'] .waypoint-tag {
+  letter-spacing: 0.04em;
+  font-size: 14px;
+  min-height: 36px;
+  padding-inline: 11px;
+  border-radius: 18px;
+}
+.waypoint-tag svg,
+.waypoint:is([data-edge='left'], [data-edge='right']) .waypoint-pin {
+  display: none;
+}
+.waypoint[data-edge='left'] .waypoint-left,
+.waypoint[data-edge='right'] .waypoint-right {
+  display: block;
+}
+.waypoint:is([data-active='true'], :hover, :focus-visible) .waypoint-tag {
+  color: var(--signal-ink);
+  background: var(--signal);
+}
+.waypoint:is([data-active='true'], :hover, :focus-visible) .waypoint-pin {
+  background: var(--signal);
+  box-shadow:
+    0 0 0 1px #163f3e99,
+    0 0 0 6px #fff4;
+}
+.waypoint:focus-visible .waypoint-tag {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+.waypoint[data-over-player='true'] .waypoint-pin {
+  opacity: 0.28;
+}
+.exp-feedback,
+.exp-loading,
+.exp-error {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--bottom);
+  max-width: calc(100% - 2 * var(--edge));
+}
+.exp-feedback {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+  width: max-content;
+}
+.exp-feedback button,
+.exp-toast,
+.exp-loading,
+.exp-error {
+  pointer-events: auto;
+  padding: 10px 18px;
+  gap: 10px;
+}
+.exp-feedback .exp-interact {
+  text-align: left;
+  font-weight: 650;
+}
+.exp-interact small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+.exp-stop span {
+  padding-left: 12px;
+  border-left: 1px solid var(--hud-line);
+  color: var(--signal);
+}
+.exp-toast {
+  max-width: 30em;
+  pointer-events: none;
+}
+.exp-loading,
+.exp-error {
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  width: max-content;
+}
+.exp-error {
+  flex-wrap: wrap;
+  border-radius: 12px;
+}
+.exp-error button {
+  color: var(--signal);
+  text-decoration: underline;
+}
+.exp-stick {
+  position: absolute;
+  z-index: 5;
+  left: var(--left);
+  bottom: calc(var(--bottom) + 57px);
+}
+.world-shell.is-compact .joystick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border: 1px solid #fffb;
+  backdrop-filter: blur(6px);
+  background:
+    radial-gradient(circle, #fff4 0 38%, transparent 39%), var(--glass);
+  box-shadow: inset 0 0 0 6px #fff1;
+}
+.world-shell.is-compact .joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 2px 8px #0006;
+  transition: transform 0.1s ease-out;
+  pointer-events: none;
+}
+.world-shell.is-compact .joystick[data-active] .joystick-knob {
+  background: var(--signal);
+  transition: none;
+}
+
+.exp-popup[data-slot='popover-content'] {
+  width: min(292px, calc(100vw - 24px));
+  max-height: min(75dvh, var(--available-height, 75dvh));
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: 15px;
+  padding: 18px;
+  gap: 4px;
+  font: 15px/1.65 var(--font-sans);
+}
+
+.exp-popup button {
+  justify-content: flex-start;
+  min-height: 46px;
+  border-bottom: 1px solid var(--line);
+}
+.exp-popup [data-slot='popover-title'] {
+  font: 650 20px/1.4 var(--font-display);
+  margin: 0 0 5px;
+}
+.exp-popup p {
+  color: var(--ink-soft);
+  margin: 0 0 8px;
+}
+.exp-walk-pop p {
+  font-size: 13px;
+}
+.exp-guide dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 18px;
+  padding: 12px 0;
+  margin: 6px 0;
+  border-block: 1px solid var(--line);
+}
+.exp-guide dd {
+  text-align: right;
+}
+.exp-back-list {
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.exp-back-list + .eyebrow {
+  display: none;
+}
+@media (max-width: 1060px) {
+  .exp-tools small,
+  .exp-interact small {
+    display: none;
+  }
+}
+@media (max-width: 780px), (max-height: 500px) {
+  .world-shell.expedition {
+    --edge: 14px;
+  }
+  .exp-location {
+    gap: 11px;
+  }
+  .exp-location h1 {
+    font-size: 22px;
+  }
+  .exp-return {
+    padding-inline: 12px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .exp-head-actions,
+  .exp-tools,
+  .exp-travel {
+    gap: 7px;
+  }
+  .expedition kbd {
+    display: none;
+  }
+  .exp-travel button {
+    padding-inline: 15px;
+  }
+  .waypoint-tag {
+    font-size: 14px;
+  }
+  .exp-feedback button {
+    padding: 10px 14px;
+    gap: 7px;
+  }
+  .exp-feedback svg {
+    flex: none;
+  }
+  .exp-feedback {
+    bottom: calc(var(--bottom) + 58px);
+  }
+  .expedition.has-direction-pad .exp-feedback {
+    left: auto;
+    right: var(--right);
+    transform: none;
+    max-width: calc(100% - 2 * var(--edge) - 126px);
+  }
+}
+@media (max-width: 365px), (max-height: 500px) {
+  .world-shell.expedition {
+    --edge: 9px;
+  }
+  .exp-travel button {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .exp-stops-toggle > svg:last-child {
+    display: none;
+  }
+}
+@media (max-height: 500px) and (min-width: 640px) {
+  .exp-feedback {
+    bottom: var(--bottom);
+  }
+  .expedition.has-direction-pad .exp-feedback {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: calc(100% - 410px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .expedition .game-mount,
+  .world-shell.is-compact .joystick-knob {
+    transition: none;
+  }
+}

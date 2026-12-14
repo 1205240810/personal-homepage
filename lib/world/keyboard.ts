@@ -5,7 +5,7 @@
  */
 type KeyTarget = { closest?: (selector: string) => unknown } | null;
 const FORM_FIELD =
-  'input,select,textarea,[contenteditable=""],[contenteditable="true"],[role="slider"],[role="spinbutton"]';
+  'input,select,textarea,[contenteditable]:not([contenteditable="false"]),dialog,[role="dialog"],[role="alertdialog"],[role="slider"],[role="spinbutton"]';
 const INTERACTIVE = `${FORM_FIELD},a[href],button,summary,[role="button"],[role="link"],[role="menuitem"],[role="tab"],[role="option"],[role="checkbox"],[role="switch"]`;
 /** Keys that would scroll the page or press a control if left to the browser. */
 export const WORLD_SCROLL_KEYS = new Set([
@@ -33,9 +33,38 @@ export const shouldCaptureWorldKey = (event: {
   altKey?: boolean;
   ctrlKey?: boolean;
   metaKey?: boolean;
+  isComposing?: boolean;
+  defaultPrevented?: boolean;
 }) =>
+  !event.isComposing &&
+  !event.defaultPrevented &&
   !event.altKey &&
   !event.ctrlKey &&
   !event.metaKey &&
   WORLD_SCROLL_KEYS.has(event.code) &&
   ownsKeyboard(event.target);
+
+export function isInteractionKey(
+  event: Pick<
+    KeyboardEvent,
+    | 'code'
+    | 'repeat'
+    | 'target'
+    | 'ctrlKey'
+    | 'altKey'
+    | 'metaKey'
+    | 'defaultPrevented'
+    | 'isComposing'
+  >,
+) {
+  return (
+    ['KeyE', 'Enter', 'NumpadEnter', 'Space'].includes(event.code) &&
+    !event.repeat &&
+    !event.defaultPrevented &&
+    !event.isComposing &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    !event.metaKey &&
+    ownsKeyboard(event.target)
+  );
+}

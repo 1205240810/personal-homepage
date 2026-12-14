@@ -23,11 +23,11 @@
 :root {
   --background: var(--paper);
   --foreground: var(--ink);
-  --popover: #fffdf5;
+  --popover: var(--paper);
   --primary: var(--accent);
-  --muted: #e8eddf;
-  --muted-foreground: #64715e;
-  --border: #4f654326;
+  --muted: var(--surface-sunk);
+  --muted-foreground: var(--ink-soft);
+  --border: var(--line-strong);
   --radius: 8px;
 }
 * {
@@ -53,7 +53,7 @@ a {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #edae61;
+  outline: 2px solid var(--accent);
   outline-offset: 5px;
 }
 ::selection {
@@ -1692,8 +1692,8 @@ kbd {
   gap: 7px !important;
 }
 .music-options {
-  color: #64715e;
-  background: #fffdf580;
+  color: var(--ink-soft);
+  background: transparent;
   width: 27px !important;
   height: 35px !important;
 }
@@ -1703,14 +1703,14 @@ kbd {
   top: 53px;
   white-space: nowrap;
   font-size: 12px;
-  background: #fffdf5ed;
+  background: var(--paper);
   padding: 12px 16px;
-  border: 1px solid #4f654333;
+  border: 1px solid var(--line);
   z-index: 30;
 }
 .music-popover {
-  background: #fffdf5 !important;
-  border: 1px solid #4f654333 !important;
+  background: var(--paper) !important;
+  border: 1px solid var(--line) !important;
   padding: 24px !important;
   z-index: 80;
   min-width: 280px;
@@ -1722,7 +1722,7 @@ kbd {
 }
 .music-popover p {
   font-size: 12px;
-  color: #64715e;
+  color: var(--ink-soft);
   line-height: 1.8;
   margin-bottom: 15px;
 }
@@ -1734,7 +1734,7 @@ kbd {
 }
 .music-popover input {
   width: 100%;
-  accent-color: #4f7049;
+  accent-color: var(--accent);
 }
 .music-popover {
   max-height: min(680px, var(--available-height, calc(100dvh - 24px)));
@@ -1760,16 +1760,16 @@ kbd {
   transition: background 0.15s;
 }
 .music-transport button:hover {
-  background: #4f654314;
+  background: var(--line);
 }
 .music-transport .music-play {
   width: 42px;
   height: 42px;
-  border: 1px solid #4f654355;
+  border: 1px solid var(--line-strong);
 }
 .music-transport button:focus-visible,
 .music-list button:focus-visible {
-  outline: 2px solid #4f7049;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .music-progress {
@@ -1778,7 +1778,7 @@ kbd {
   align-items: center;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: #64715e;
+  color: var(--ink-soft);
 }
 .music-list {
   list-style: none;
@@ -1786,7 +1786,7 @@ kbd {
   padding: 0;
   max-height: 180px;
   overflow-y: auto;
-  border-top: 1px solid #4f654322;
+  border-top: 1px solid var(--line);
 }
 .music-list button {
   display: flex;
@@ -1796,12 +1796,12 @@ kbd {
   padding: 7px 4px;
   font-size: 12px;
   text-align: left;
-  color: #314a39;
-  border-bottom: 1px solid #4f654314;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 .music-list button:hover,
 .music-list button[aria-current] {
-  color: #4f7049;
+  color: var(--accent);
 }
 .music-list button[aria-current] .music-list-title::before {
   content: '▸ ';
@@ -1824,15 +1824,15 @@ kbd {
   }
 }
 .music-credit {
-  border-top: 1px solid #4f654333;
+  border-top: 1px solid var(--line);
   padding-top: 14px;
   display: grid;
   gap: 8px;
   font-size: 12px;
-  color: #314a39;
+  color: var(--ink);
 }
 .music-credit a:hover {
-  color: #4f7049;
+  color: var(--accent);
 }
 .sound-bars {
   display: flex;
@@ -1843,7 +1843,7 @@ kbd {
 .sound-bars i {
   width: 2px;
   height: 10px;
-  background: #4f7049;
+  background: var(--accent);
   animation: sound-wave 1.1s ease-in-out infinite;
 }
 .sound-bars i:nth-child(2) {
@@ -3280,7 +3280,7 @@ kbd {
   min-height: 360px;
 }
 .world-art {
-  background: #202e35 url('/art/mecha-isometric.webp') center/cover;
+  background: #202e35 url('/art/courtyard/hub.webp') center/cover;
   filter: none;
 }
 .world-vignette {
@@ -3386,113 +3386,6 @@ kbd {
   background: #f6f3e8e8;
   font-size: 13px;
 }
-.mecha-atlas {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  background: #f0f0e9f5;
-  backdrop-filter: blur(12px);
-  padding: 40px max(24px, 7vw);
-  overflow: auto;
-  color: #303b36;
-}
-.mecha-atlas-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  align-items: center;
-  max-width: 1100px;
-  margin: auto auto 20px;
-}
-.mecha-atlas-header h2 {
-  font-size: clamp(22px, 3vw, 32px);
-  font-weight: 500;
-  margin: 10px 0;
-}
-.mecha-atlas-header p {
-  color: #7c8177;
-  font-size: 14px;
-}
-.mecha-atlas-image {
-  position: relative;
-  max-width: 1100px;
-  height: auto;
-  aspect-ratio: 3 / 2;
-  max-height: none;
-  width: min(100%, 690px);
-  margin: auto;
-  overflow: hidden;
-  border: 1px solid #c4c7b9;
-  border-radius: 4px;
-}
-.mecha-atlas-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 47%;
-  filter: saturate(0.65);
-}
-.mecha-atlas-image button {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  bottom: auto;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: #f4ecdc;
-  color: #614c36;
-  border: 1px solid #fff8;
-  font-family: monospace;
-  font-size: 16px;
-  box-shadow: 0 3px 20px #0003;
-}
-.mecha-atlas-image button[data-current='true'] {
-  background: #e7ac67;
-}
-.mecha-atlas-links {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 30px;
-  max-width: 1100px;
-  margin: 24px auto;
-}
-.mecha-atlas-links section {
-  border-top: 1px solid #c2c5b9;
-  padding-top: 18px;
-}
-.mecha-atlas-links small {
-  font-size: 12px;
-  color: #939887;
-}
-.mecha-atlas-links h3 {
-  font-size: 20px;
-  font-weight: 500;
-  margin: 7px 0;
-}
-.mecha-atlas-links p {
-  min-height: 40px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #767e70;
-}
-.mecha-atlas-links button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  font-size: 14px;
-  margin-right: 20px;
-  color: #9c5635;
-}
-.mecha-atlas-note {
-  max-width: 1100px;
-  margin: auto;
-  color: #828778;
-  font-size: 13px;
-}
-.mecha-atlas button:focus-visible,
 .direct-home-link:focus-visible {
   outline: 2px solid #b86738;
   outline-offset: 4px;
@@ -3548,30 +3441,6 @@ kbd {
   .world-shell .mobile-controls {
     bottom: 89px;
     right: 16px;
-  }
-  .mecha-atlas {
-    padding: 24px 20px 40px;
-  }
-  .mecha-atlas-header {
-    align-items: flex-start;
-  }
-  .mecha-atlas-header .eyebrow {
-    font-size: 10px;
-  }
-  .mecha-atlas-header > button {
-    flex-shrink: 0;
-    padding: 5px;
-    font-size: 12px;
-  }
-  .mecha-atlas-links {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-  .mecha-atlas-links p {
-    min-height: 0;
-  }
-  .mecha-atlas-image {
-    height: 210px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

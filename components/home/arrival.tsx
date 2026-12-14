@@ -1,186 +1,143 @@
-/* oxlint-disable nextjs/no-img-element -- The cover has pre-encoded WebP variants and an explicit responsive source set. */
-/* oxlint-disable nextjs/no-html-link-for-pages -- Each interactive room owns its document and audio lifecycle. */
-'use client';
-import { useRef, useState, type CSSProperties } from 'react';
-import {
-  ArrowDownRight,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  SunMedium,
-  Dices,
-  Orbit,
-  Map,
-} from 'lucide-react';
+/* oxlint-disable nextjs/no-img-element -- Static, pre-encoded local artwork. */
+/* oxlint-disable nextjs/no-html-link-for-pages -- Demos and games have independent document lifecycles. */
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { SiteHeader } from '@/components/site/site-header';
 import { MusicControl } from '@/components/world/music-control';
 import { IcpFilingLink } from '@/components/icp-filing-link';
-import { ARRIVAL_ART } from '@/lib/arrival-art';
-import { ArrivalAtmosphere } from './arrival-atmosphere';
+import { Mechanism } from './mechanism';
+import { SunnyLink } from '@/components/games/sunny-link';
+import { GAMES } from '@/lib/games/catalog';
+import { WORKBENCH_PROJECTS } from '@/lib/workbench-projects';
 import './arrival.css';
 
-const experiences = [
+const selectedWork = [
   {
-    href: '/explore',
-    title: '沉睡机甲档案馆',
-    note: '沿栈道走进机甲，翻看舱室里的收藏',
-    icon: Map,
+    id: 'album',
+    title: '智能相册分析',
+    description: '按季节、昼夜和场景筛选照片',
+    href: '/workbench?project=intelligent-album-demo#lab',
   },
   {
-    href: '/games/junqi',
-    title: '军棋',
-    note: '布阵、推演暗子，和 AI 或朋友对弈',
-    icon: Dices,
+    id: 'lab',
+    title: 'OSPF 网络实验',
+    description: '配置四个节点，模拟连通性测试',
+    href: '/workbench?project=ospf-v2-demo#lab',
   },
   {
-    href: '/projects',
-    title: '交互作品',
-    note: '从相册分析到网络拓扑，动手试一试',
-    icon: Orbit,
+    id: 'arcade',
+    title: '游戏室',
+    description: `${GAMES.length} 款游戏，${GAMES.filter((g) => g.online).length} 款支持好友联机`,
+    href: '/games',
   },
 ];
-
-function Cover() {
-  const [index, setIndex] = useState(0);
-  const [lights, setLights] = useState(false);
-  const frame = useRef<HTMLDivElement>(null);
-  const art = ARRIVAL_ART[index];
-  const step = (by: number) =>
-    setIndex((i) => (i + by + ARRIVAL_ART.length) % ARRIVAL_ART.length);
-  return (
-    <figure className="cover" aria-label="机甲画集">
-      <div
-        ref={frame}
-        className={lights ? 'cover-frame lit' : 'cover-frame'}
-        style={
-          { '--crop': art.desktop, '--crop-small': art.mobile } as CSSProperties
-        }
-      >
-        <img
-          src={art.src}
-          alt={art.alt}
-          width={1536}
-          height={1024}
-          fetchPriority="high"
-          srcSet={
-            index === 0
-              ? '/art/forest-giant-small.webp 840w, /art/forest-giant.webp 1536w'
-              : undefined
-          }
-          sizes={
-            index === 0
-              ? '(max-width: 780px) 94vw, (max-width: 1350px) 54vw, 726px'
-              : undefined
-          }
-        />
-        <ArrivalAtmosphere surfaceRef={frame} lightsOn={lights} />
-        <div className="cover-light" aria-hidden="true" />
-      </div>
-      <figcaption>
-        <span className="cover-caption" aria-live="polite" aria-atomic="true">
-          <b>FIG. {String(index + 1).padStart(2, '0')}</b>
-          {art.title}
-        </span>
-        <button
-          type="button"
-          title="检修灯"
-          aria-label={lights ? '关闭检修灯' : '打开检修灯'}
-          aria-pressed={lights}
-          onClick={() => setLights((v) => !v)}
-        >
-          <SunMedium size={18} />
-        </button>
-        <button
-          type="button"
-          aria-label="上一幅机甲画"
-          onClick={() => step(-1)}
-        >
-          <ArrowLeft size={19} />
-        </button>
-        <button type="button" aria-label="下一幅机甲画" onClick={() => step(1)}>
-          <ArrowRight size={19} />
-        </button>
-      </figcaption>
-    </figure>
-  );
-}
 
 export default function Arrival({
   reading,
   count,
 }: {
-  reading: { slug: string; title: string; date: string }[];
+  reading: { slug: string; title: string; date: string; summary: string }[];
   count: number;
 }) {
   return (
-    <div className="edition">
+    <>
       <SiteHeader tools={<MusicControl reading={false} />} />
-      <main>
-        <section className="edition-hero" aria-labelledby="edition-title">
-          <div className="edition-intro">
-            <p className="edition-kicker" lang="en">
-              TSCJJ / PERSONAL JOURNAL
-            </p>
-            <h1 id="edition-title">
-              徒手拆机甲<span>。</span>
+      <main className="folio">
+        <section className="folio-lead" aria-labelledby="folio-title">
+          <div className="folio-copy">
+            <h1 id="folio-title">
+              徒手拆机甲<span aria-hidden="true">.</span>
             </h1>
-            <p className="edition-deck">写算法，做些好玩的东西。</p>
-            <p className="edition-note">
-              这里收着我的竞赛笔记、工程作品和自制游戏。也可以走进机甲，沿着舱室慢慢逛。
-            </p>
-            <div className="edition-actions">
+            <p>写算法，做工具，也造一些好玩的游戏。</p>
+            <div className="folio-actions">
               <a href="/workbench">
-                打开工作台 <ArrowRight size={19} />
+                打开工作台
+                <ArrowRight size={19} />
               </a>
-              <a href="/games">
-                游戏室 <ArrowUpRight size={18} />
+              <a href="/explore">
+                探索机甲世界
+                <ArrowUpRight size={18} />
               </a>
             </div>
+            <SunnyLink />
           </div>
-          <Cover />
+          <Mechanism />
         </section>
-        <div className="edition-index">
-          <section aria-labelledby="edition-read">
-            <header>
-              <h2 id="edition-read">选读</h2>
-              <a href="/archive">
-                全部 {count} 篇 <ArrowUpRight size={16} />
-              </a>
-            </header>
-            {reading.map((p) => (
+        <section className="folio-picks" aria-labelledby="picks-title">
+          <div className="folio-section">
+            <h2 id="picks-title">精选作品</h2>
+            <a href="/projects">
+              全部作品
+              <ArrowUpRight size={17} />
+            </a>
+          </div>
+          <div className="folio-samples">
+            {selectedWork.map(({ id, title, href, description }) => (
               <a
-                key={p.slug}
-                className="edition-story"
-                href={'/posts/' + p.slug}
+                key={id}
+                href={href}
+                aria-labelledby={`pick-${id}`}
+                aria-describedby={`caption-${id}`}
               >
-                <time dateTime={p.date}>{p.date.replaceAll('-', '.')}</time>
-                <span>{p.title}</span>
-                <ArrowUpRight size={17} />
+                <div className="folio-sample">
+                  <img
+                    src={`/art/folio/${id}-480.webp`}
+                    srcSet={`/art/folio/${id}-480.webp 480w, /art/folio/${id}-960.webp 960w`}
+                    sizes="(max-width: 720px) min(34vw, 190px), min(29vw, 414px)"
+                    alt=""
+                    width={480}
+                    height={320}
+                    loading="lazy"
+                  />
+                </div>
+                <div className="folio-sample-caption">
+                  <h3 id={`pick-${id}`}>
+                    {title}
+                    <ArrowUpRight size={19} aria-hidden="true" />
+                  </h3>
+                  <p id={`caption-${id}`}>{description}</p>
+                </div>
               </a>
             ))}
-          </section>
-          <section aria-labelledby="edition-play">
-            <header>
-              <h2 id="edition-play">去体验</h2>
-              <ArrowDownRight aria-hidden="true" size={22} />
-            </header>
-            {experiences.map(({ href, title, note, icon: Icon }) => (
-              <a className="edition-experience" href={href} key={href}>
-                <Icon size={24} strokeWidth={1.5} />
-                <span>
-                  {title}
-                  <small>{note}</small>
-                </span>
-                <ArrowUpRight size={17} />
+          </div>
+        </section>
+        <section className="folio-reading" aria-labelledby="reading-title">
+          <div className="folio-section">
+            <h2 id="reading-title">文章选读</h2>
+            <a href="/archive">
+              全部 {count} 篇<ArrowUpRight size={17} />
+            </a>
+          </div>
+          <div>
+            {reading.map((post) => (
+              <a
+                className="folio-post"
+                href={'/posts/' + post.slug}
+                key={post.slug}
+              >
+                <time dateTime={post.date}>
+                  {post.date.replaceAll('-', '.')}
+                </time>
+                <div>
+                  <h3>{post.title}</h3>
+                  <p>{post.summary}</p>
+                </div>
+                <ArrowUpRight size={20} />
               </a>
             ))}
-          </section>
-        </div>
+          </div>
+        </section>
+        <footer className="folio-footer">
+          <a href="/about">
+            关于徒手拆机甲
+            <ArrowUpRight size={15} />
+          </a>
+          <a href="/workbench#lab">
+            {WORKBENCH_PROJECTS.length} 项交互实验
+            <ArrowUpRight size={15} />
+          </a>
+          <IcpFilingLink />
+        </footer>
       </main>
-      <footer>
-        <a href="/about">关于徒手拆机甲</a>
-        <IcpFilingLink />
-      </footer>
-    </div>
+    </>
   );
 }
