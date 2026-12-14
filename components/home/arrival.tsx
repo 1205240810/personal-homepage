@@ -72,12 +72,7 @@ export default function Arrival({
           </div>
           <div className="folio-samples">
             {selectedWork.map(({ id, title, href, description }) => (
-              <a
-                key={id}
-                href={href}
-                aria-labelledby={`pick-${id}`}
-                aria-describedby={`caption-${id}`}
-              >
+              <a key={id} href={href} aria-labelledby={`pick-${id}`}>
                 <div className="folio-sample">
                   <img
                     src={`/art/folio/${id}-480.webp`}
@@ -89,12 +84,12 @@ export default function Arrival({
                     loading="lazy"
                   />
                 </div>
-                <div className="folio-sample-caption">
-                  <h3 id={`pick-${id}`}>
+                <div className="folio-sample-caption" id={`pick-${id}`}>
+                  <h3>
                     {title}
                     <ArrowUpRight size={19} aria-hidden="true" />
                   </h3>
-                  <p id={`caption-${id}`}>{description}</p>
+                  <p>{description}</p>
                 </div>
               </a>
             ))}

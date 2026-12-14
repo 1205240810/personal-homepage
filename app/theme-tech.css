@@ -92,6 +92,16 @@ html[data-theme='tech'] ::selection {
 html[data-theme='tech'] .site-tools .theme-choice svg {
   color: var(--accent);
 }
+/* Keep 花街七席's first tray warm so it stays distinct from the blue second tray. */
+html[data-theme='tech'] .hn-table {
+  --rust: var(--tech-warn);
+}
+html[data-theme='tech'] .kit button.hn-token.is-active,
+html[data-theme='tech'] .kit button.hn-token.is-active small,
+html[data-theme='tech'] .hn-slot:not(.is-pair-b) em,
+html[data-theme='tech'] .bc-bank-pile em {
+  color: var(--paper);
+}
 /* Sudoku states carry game meaning; a generic colour remap cannot flatten them. */
 html[data-theme='tech'] .sg {
   --sg-bg: var(--paper);
