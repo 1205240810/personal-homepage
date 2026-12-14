@@ -157,6 +157,15 @@ export function ArcadeDirectory({
   const modeBar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const restore = () => setFilters(readFilters());
+    // The server-rendered field can be edited before React attaches onChange.
+    // Adopt that edit once. Back/forward navigation still follows the URL.
+    const input = search.current;
+    if (input && input.value !== input.defaultValue) {
+      const url = new URL(location.href);
+      if (input.value) url.searchParams.set('q', input.value);
+      else url.searchParams.delete('q');
+      history.replaceState(history.state, '', url);
+    }
     restore();
     window.addEventListener('popstate', restore);
     window.addEventListener('hashchange', restore);

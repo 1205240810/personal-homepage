@@ -92,6 +92,41 @@ describe('game room shortcuts', () => {
     },
   );
 
+  it.each([
+    ['', '晴空尸潮'],
+    ['围棋', ''],
+  ])(
+    'keeps a search edited from "%s" to "%s" before hydration',
+    (query, edit) => {
+      const path = '/games?from=explore&mode=online';
+      history.replaceState(null, '', path + (query ? '&q=' + query : ''));
+      const room = <GameRoom fromExplore mode="online" query={query} />;
+      const container = document.body.appendChild(
+        document.createElement('div'),
+      );
+      container.innerHTML = renderToString(room);
+      const input = within(container).getByRole<HTMLInputElement>('searchbox');
+      input.value = edit;
+
+      render(room, { container, hydrate: true });
+
+      expect(input.value).toBe(edit);
+      expect(location.search).toBe(
+        '?from=explore&mode=online' +
+          (edit ? '&q=' + encodeURIComponent(edit) : ''),
+      );
+      const list = within(screen.getByRole('region', { name: '联机对战' }));
+      expect(list.getAllByRole('heading')).toHaveLength(
+        edit ? 1 : GAMES.filter((game) => game.online).length,
+      );
+      if (edit) {
+        expect(
+          list.getByRole('link', { name: edit }).getAttribute('href'),
+        ).toBe('https://tscjj.com/sunny/');
+      }
+    },
+  );
+
   it('links to the hosted game from the toolbar and filtered results without forwarding local parameters', () => {
     history.replaceState(null, '', '/games?from=explore');
     render(<GameRoom fromExplore />);
