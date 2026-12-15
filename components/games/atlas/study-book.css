@@ -1,0 +1,35 @@
+.study-book,
+.study-book label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.study-book {
+  justify-content: space-between;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 14px;
+}
+.study-book label {
+  font-weight: 650;
+  min-width: 0;
+}
+.study-book select {
+  font-size: 15px;
+  font-weight: 500;
+}
+.study-book small {
+  color: var(--ink-soft);
+  font: 500 13px/1.6 var(--font-mono, monospace);
+}
+@media (max-width: 440px) {
+  .study-book label {
+    font-size: 14px;
+  }
+  .study-book select {
+    padding-inline: 6px;
+  }
+  .study-book {
+    gap: 4px;
+  }
+}

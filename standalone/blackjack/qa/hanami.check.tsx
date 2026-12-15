@@ -82,6 +82,24 @@ afterEach(() => {
 });
 
 describe('花街七席本机', () => {
+  it('resolves the last gift locally and leaves the match untouched', () => {
+    vi.mocked(H.newGame).mockRestore();
+    render(<HanamiGame />);
+    fireEvent.click(textButton('分礼练习'));
+    fireEvent.click(screen.getByRole('button', { name: '收下玉簪' }));
+    expect(screen.getByRole('status').textContent).toContain('还没赢');
+    fireEvent.click(textButton('再试一次'));
+    fireEvent.click(screen.getByRole('button', { name: '收下酒壶' }));
+    expect(screen.getByRole('status').textContent).toContain('赢下这局');
+    expect(localStorage.getItem('tscjj:hanami:study:v1')).toEqual('[0]');
+    fireEvent.click(textButton('下一题'));
+    expect(screen.getByLabelText<HTMLSelectElement>('分礼练习题目').value).toBe(
+      '1',
+    );
+    expect(TestWorker.instances).toHaveLength(0);
+    fireEvent.click(textButton('返回介绍'));
+    expect(screen.getByText('今夜七位来客')).toBeTruthy();
+  });
   it('honors the visible start difficulty, then keeps it fixed while settings change', async () => {
     render(<HanamiGame fromExplore />);
     expect(
