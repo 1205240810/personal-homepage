@@ -632,6 +632,12 @@ export function ChessGame() {
       ?.querySelector<HTMLButtonElement>('[data-sq="' + focus + '"]')
       ?.focus({ preventScroll: true });
   }
+  function onPromotionKey(e: KeyboardEvent<HTMLButtonElement>) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      clearPromotion();
+    }
+  }
   useEffect(() => {
     if (promo)
       promotionRef.current
@@ -1012,21 +1018,13 @@ export function ChessGame() {
           </fieldset>
 
           {promo && (
-            <fieldset
-              className="chess-promo"
-              ref={promotionRef}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.preventDefault();
-                  clearPromotion();
-                }
-              }}
-            >
+            <fieldset className="chess-promo" ref={promotionRef}>
               <legend>升变为</legend>
               {(['q', 'r', 'b', 'n'] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
+                  onKeyDown={onPromotionKey}
                   onClick={() => {
                     tryMove(promo.from, promo.to, t);
                     clearPromotion();
@@ -1036,7 +1034,11 @@ export function ChessGame() {
                   {PIECE_NAMES[t]}
                 </button>
               ))}
-              <button type="button" onClick={clearPromotion}>
+              <button
+                type="button"
+                onClick={clearPromotion}
+                onKeyDown={onPromotionKey}
+              >
                 取消
               </button>
             </fieldset>
