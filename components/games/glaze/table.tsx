@@ -5,6 +5,7 @@ import {
   COLORS,
   FLOOR,
   lineAccepts,
+  wallCol,
   wallColor,
   type Board,
   type Color,
@@ -12,6 +13,8 @@ import {
   type Move,
   type Side,
 } from '@/lib/games/glaze';
+import { layOut, type Batch } from '@/lib/games/glaze-studies';
+import { useCue, useMoveCue } from '../atlas/sound';
 import './glaze.css';
 
 // 五色釉砖各有一种原创纹样：天青卷云、霁红梅花、鹅黄方胜、墨玉回纹、月白水波。
@@ -73,11 +76,11 @@ export function Tile({
   );
 }
 
-function BoardView({
+export function BoardView({
   b,
   name,
   me,
-  pick,
+  batch,
   onLine,
   placed,
   small,
@@ -85,11 +88,13 @@ function BoardView({
   b: Board;
   name: ReactNode;
   me?: boolean;
-  pick?: Color | null;
+  batch?: Batch | null;
   onLine?: (line: number) => void;
   placed?: number[][];
   small?: boolean;
 }) {
+  const pick = batch?.color;
+  const floorDrop = batch && layOut(b, batch, -1);
   const fresh = new Set((placed ?? []).map(([r, c]) => r * 5 + c));
   return (
     <section
@@ -102,24 +107,71 @@ function BoardView({
           {b.score} 分
         </span>
       </header>
+      <div className="gz-key">
+        <span>料架</span>
+        <span>照壁</span>
+      </div>
       <div className="gz-work">
         <div className="gz-lines">
           {b.lines.map((l, r) => {
-            const ok = pick != null && onLine && lineAccepts(b, r, pick);
+            const preview = batch && layOut(b, batch, r);
+            const ok = !!(preview && onLine);
+            const remaining = r + 1 - l.n;
+            const tips = preview
+              ? preview.broken
+                ? '碎 ' + preview.broken
+                : preview.missing
+                  ? '差 ' + preview.missing
+                  : '正好'
+              : remaining === 0
+                ? '已满'
+                : l.color !== null
+                  ? COLORS[l.color].name
+                  : batch
+                    ? '已有'
+                    : '';
+            const text = preview
+              ? '放 ' +
+                preview.put +
+                ' 块，' +
+                (preview.missing ? '还差 ' + preview.missing + ' 块' : '满层') +
+                '，碎 ' +
+                preview.broken +
+                ' 块，新增扣分 ' +
+                -preview.extra
+              : '';
             return (
               <button
                 key={r}
                 type="button"
                 className={`gz-line${ok ? ' can-drop' : ''}`}
                 disabled={!ok}
-                aria-label={`料架第 ${r + 1} 层（${l.n}/${r + 1}${l.color !== null ? ` ${COLORS[l.color].name}` : ''}）${ok ? '：放这里' : ''}`}
+                aria-label={`料架第 ${r + 1} 层（${l.n}/${r + 1}${l.color !== null ? ` ${COLORS[l.color].name}` : ''}）${ok ? '：放这里，' + text : ''}`}
+                title={text || tips || undefined}
                 onClick={() => ok && onLine!(r)}
               >
+                {!small && (
+                  <span
+                    className="gz-forecast"
+                    data-break={!!preview?.broken}
+                    aria-hidden="true"
+                  >
+                    {tips || r + 1}
+                  </span>
+                )}
                 {Array.from({ length: r + 1 }, (_, k) =>
                   k < l.n && l.color !== null ? (
                     <Tile key={k} c={l.color} />
                   ) : (
-                    <span key={k} className="gz-slot" />
+                    <span
+                      key={k}
+                      className={
+                        'gz-slot' +
+                        (preview && k - l.n < preview.put
+                          ? ' is-plan c' + pick
+                          : '')
+                      }
+                    />
                   ),
                 )}
               </button>
@@ -129,7 +181,17 @@ function BoardView({
         <div className="gz-wall" aria-label="照壁">
           {b.wall.map((row, r) =>
             row.map((on, c) => (
-              <span key={`${r}${c}`} className="gz-cell">
+              <span
+                key={`${r}${c}`}
+                className={
+                  'gz-cell' +
+                  (pick != null &&
+                  wallCol(r, pick) === c &&
+                  lineAccepts(b, r, pick)
+                    ? ' is-destination'
+                    : '')
+                }
+              >
                 <Tile
                   c={wallColor(r, c)}
                   ghost={!on}
@@ -141,12 +203,20 @@ function BoardView({
         </div>
       </div>
       <button
+        title={
+          floorDrop ? '直接弃掉，本手新增扣分 ' + -floorDrop.extra : undefined
+        }
         type="button"
         className={`gz-floor${pick != null && onLine ? ' can-drop' : ''}`}
         disabled={pick == null || !onLine}
         onClick={() => onLine?.(-1)}
         aria-label={`碎瓷区（${b.floor.length} 块）${pick != null && onLine ? '：直接扔这里' : ''}`}
       >
+        {!small && (
+          <span className="gz-shards">
+            {floorDrop ? '全弃 ' + (floorDrop.extra || '±0') : '碎瓷'}
+          </span>
+        )}
         {FLOOR.map((p, k) => (
           <span key={k} className="gz-floor-slot">
             {b.floor[k] !== undefined ? <Tile c={b.floor[k]} /> : null}
@@ -200,8 +270,29 @@ export function GlazeTable({
   }
   const submitted = useRef<number | null>(null);
   const sel = live ? current.pick : null;
+  const cue = useCue();
+  useMoveCue(
+    v.round + '/' + v.toPlay + '/' + v.phase,
+    v.phase === 'over'
+      ? 'place'
+      : v.lastRound && v.factories.every((f) => f.length === 4)
+        ? 'connect'
+        : v.last?.move.line === -1
+          ? 'erase'
+          : 'place',
+  );
+  const batch: Batch | null = sel
+    ? {
+        color: sel.color,
+        count: (sel.src === -1 ? v.center : v.factories[sel.src]).filter(
+          (c) => c === sel.color,
+        ).length,
+        first: sel.src === -1 && v.firstInCenter,
+      }
+    : null;
   const choose = (src: number, color: Color) => {
     if (!live || submitted.current === current.generation) return;
+    cue(sel?.src === src && sel.color === color ? 'erase' : 'lift', color);
     setDraft({
       ...current,
       pick:
@@ -216,21 +307,23 @@ export function GlazeTable({
       submitted.current = null;
   };
   const lastOpp = v.last?.side === opp ? v.last.move : null;
-  const tileBtn = (src: number, c: Color, k: number) => (
+  const tileBtn = (src: number, c: Color, k: number, n: number) => (
     <button
       key={k}
       type="button"
       className={`gz-pick${sel && sel.src === src && sel.color === c ? ' is-selected' : ''}`}
       disabled={!live}
-      aria-label={`${src === -1 ? '案台' : `第 ${src + 1} 窑`}的${COLORS[c].name}`}
+      aria-pressed={sel?.src === src && sel.color === c}
+      aria-label={`${src === -1 ? '案台' : `第 ${src + 1} 窑`}的${COLORS[c].name}，共 ${n} 块`}
       onClick={() => choose(src, c)}
     >
       <Tile c={c} />
+      {src === -1 && n > 1 && <b aria-hidden="true">×{n}</b>}
     </button>
   );
   return (
     <div className="gz-table">
-      <div className="gz-eaves" aria-hidden="true" />
+      <div className="gz-scape" aria-hidden="true" />
       <BoardView
         b={v.boards[opp]}
         name={names[opp]}
@@ -244,36 +337,57 @@ export function GlazeTable({
               key={i}
               className={`gz-kiln${lastOpp && lastOpp.src === i ? ' was-taken' : ''}`}
               aria-label={`第 ${i + 1} 窑`}
+              data-number={i + 1}
             >
-              {f.map((c, k) => tileBtn(i, c, k))}
+              {f.map((c, k) =>
+                tileBtn(i, c, k, f.filter((x) => x === c).length),
+              )}
             </div>
           ))}
         </div>
         <div className="gz-center" aria-label="案台">
+          <b>案台</b>
           {v.firstInCenter && <Tile c="first" />}
-          {v.center.map((c, k) => tileBtn(-1, c, k))}
+          {[...new Set(v.center)].map((c) =>
+            tileBtn(-1, c, c, v.center.filter((x) => x === c).length),
+          )}
           {!v.center.length && !v.firstInCenter && (
             <span className="kit-help">案台空了</span>
           )}
         </div>
         <p className="gz-meta">
-          第 {v.round} 轮 · 袋中 {v.bagCount} 块
+          第 {v.round} 轮 · 袋中 {v.bagCount} 块 · 令牌到手，下轮先行
         </p>
       </div>
-      {status && (
-        <p className="gz-status" aria-live="polite">
-          {status}
-        </p>
+      {batch && sel ? (
+        <div aria-live="polite" className="gz-status is-pick">
+          <Tile c={batch.color} />{' '}
+          <span>
+            {COLORS[batch.color].name} × {batch.count}　
+            {batch.first
+              ? '连令牌一起拿，令牌占一格碎瓷。'
+              : '选一层料架，余砖进碎瓷。'}
+          </span>
+          <button type="button" onClick={() => choose(sel.src, sel.color)}>
+            取消
+          </button>
+        </div>
+      ) : (
+        status && (
+          <p className="gz-status" aria-live="polite">
+            {status}
+          </p>
+        )
       )}
       <BoardView
         b={v.boards[me]}
         name={names[me]}
         me
-        pick={sel?.color ?? null}
+        batch={batch}
         onLine={live ? place : undefined}
         placed={v.lastRound?.placed[me]}
       />
-      {footer}
+      {footer && <div className="gz-foot">{footer}</div>}
     </div>
   );
 }

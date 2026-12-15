@@ -64,6 +64,37 @@ afterEach(() => {
 });
 
 describe('琉璃坊交互状态', () => {
+  it('takes all matching pieces, forecasts loss, cancels without playing, and accounts for the marker', () => {
+    const v = G.viewFor(fixture(), 0);
+    v.center = [1, 4, 1, 1];
+    v.firstInCenter = true;
+    const onMove = vi.fn();
+    render(<GlazeTable v={v} names={['你', '对手']} onMove={onMove} />);
+    const take = screen.getByRole('button', { name: /^案台的.*共 3 块/ });
+    fireEvent.click(take);
+    expect(place().getAttribute('aria-label')).toContain('碎 2 块，新增扣分 4');
+    fireEvent.click(screen.getByRole('button', { name: '取消' }));
+    expect(screen.queryByRole('button', { name: /：放这里/ })).toBeNull();
+    expect(onMove).not.toHaveBeenCalled();
+    fireEvent.click(take);
+    fireEvent.click(place());
+    expect(onMove).toHaveBeenCalledWith({ src: -1, color: 1, line: 0 });
+  });
+  it('keeps the kiln exercises out of the match record and restores the board when leaving practice', () => {
+    render(<GlazeGame />);
+    fireEvent.click(place());
+    expect(screen.getByText(/通过 · 本轮/)).toBeTruthy();
+    expect(screen.getByText(/1 \/ 12/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '开局' }));
+    pick();
+    fireEvent.click(place());
+    const worker = TestWorker.all.at(-1)!;
+    fireEvent.click(screen.getByRole('button', { name: '收窑练习' }));
+    expect(worker.terminated).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '回到对局' }));
+    expect(TestWorker.all.at(-1)!.message).toEqual(worker.message);
+    expect(localStorage.getItem('tscjj:glaze-records:v1')).toBeNull();
+  });
   it('clears selected tiles on a new position and on disconnect/reconnect to the same position', () => {
     const v = G.viewFor(fixture(), 0);
     const onMove = vi.fn();

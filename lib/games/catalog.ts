@@ -379,7 +379,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'glaze',
     title: '琉璃坊',
     description:
-      '两人釉砖拼贴：从窑口挑走同色釉砖、摆上料架，一层摆满就贴上照壁；连成片越多分越高，拿多了摔成碎瓷扣分。五档 AI，也能联机。',
+      '从窑口挑走同色釉砖，填满料架后贴上照壁。连片得分，碎瓷扣分。可以先试 12 道收窑练习，再挑战五档 AI 或和朋友联机。',
     href: '/games/glaze',
     category: '桌面策略',
     controls: '点窑口里的釉砖，再点自己的料架',
