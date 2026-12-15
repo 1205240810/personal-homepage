@@ -718,3 +718,193 @@ fieldset.bz-hand {
     translate: 0 -5px;
   }
 }
+
+.bz-bills {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 870px;
+  margin: auto;
+}
+.bz-bill-top h3 {
+  font: 700 clamp(20px, 2.3vw, 28px)/1.5 var(--font-serif, serif);
+  margin: 4px 0;
+}
+.bz-bills p {
+  margin: 0;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+  line-height: 1.7;
+  font-size: 14px;
+}
+.bz-memo {
+  border-left: 3px solid var(--desk-color);
+  padding-left: 10px;
+}
+.bz-repack,
+.bz-line-item {
+  display: grid;
+  gap: 12px;
+  background: var(--bz-wood);
+  border-radius: 12px;
+  padding: clamp(10px, 2vw, 18px);
+  border: 1px solid var(--bz-line);
+  color: var(--bz-ink);
+}
+.bz-wholesale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--bz-beam);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.bz-wholesale span {
+  white-space: nowrap;
+}
+.bz-wholesale b {
+  margin-right: 4px;
+}
+.bz-crates {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 65px minmax(0, 1fr);
+}
+.bz-crates h4 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.bz-crates h4 small {
+  font-weight: normal;
+  display: block;
+}
+.bz-lots,
+.bz-count,
+.bz-crates > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.kit .bz-lots button,
+.kit .bz-crates button {
+  display: grid;
+  position: relative;
+  gap: 3px;
+  min-width: 0;
+  justify-items: center;
+  padding: 4px;
+  font-size: 14px;
+  border: 1px solid var(--bz-line);
+  background: var(--bz-post);
+  color: var(--bz-ink);
+}
+.kit .bz-crates button {
+  flex: 1;
+  max-width: 86px;
+}
+.kit .bz-lots button {
+  flex: 1;
+  min-width: 96px;
+  max-width: 134px;
+}
+.kit .bz-lots button[aria-pressed='true'],
+.kit .bz-crates button[aria-pressed='true'] {
+  border-color: var(--desk-color);
+  box-shadow: 0 0 0 1px var(--desk-color);
+  opacity: 1;
+  background: var(--surface);
+  color: var(--desk-color);
+}
+.bz-crates button svg {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--desk-color);
+  color: var(--paper);
+  padding: 2px;
+  border-radius: 0 5px 0 5px;
+}
+.kit .bz-crates b,
+.kit .bz-lots b {
+  font-weight: 550;
+}
+.bz-approval {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.bz-bills output {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.bz-bills output strong {
+  color: var(--desk-color);
+}
+.bz-line-item .bz-count button {
+  padding-inline: 10px;
+  font-size: 14px;
+}
+.bz-line-item .bz-count button[aria-pressed='true'] {
+  opacity: 1;
+}
+@media (max-width: 670px) {
+  .bz-crates {
+    display: block;
+  }
+  .bz-crates h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    margin-bottom: 5px;
+  }
+  .bz-crates > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+    gap: 5px;
+  }
+  .kit .bz-crates button {
+    font-size: 12px;
+    padding: 2px;
+  }
+  .bz-crates > div:has(> button:nth-child(7)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .bz-bills {
+    gap: 10px;
+  }
+  .bz-wholesale {
+    gap: 3px 12px;
+    font-size: 12px;
+  }
+  .bz-bills p {
+    font-size: 13px;
+  }
+  .bz-repack {
+    gap: 8px;
+  }
+  .bz-lots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kit .bz-lots button {
+    font-size: 13px;
+    min-width: 0;
+  }
+}
+@media (max-width: 338px) {
+  .bz-crates > div,
+  .bz-crates > div:has(> button:nth-child(7)) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .kit .bz-crates button {
+    padding: 2px;
+    min-height: 58px;
+  }
+}

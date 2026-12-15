@@ -11,6 +11,8 @@ import {
   type BazaarState,
 } from '../lib/games/bazaar.ts';
 import { chooseBazaarMove, determinize } from '../lib/games/bazaar-ai.ts';
+import { BILLS, billStock, trade, receipt } from '../lib/games/bazaar-bills.ts';
+import { GOODS, HAND_LIMIT } from '../lib/games/bazaar.ts';
 import { bazaarOnline as m } from '../lib/multiplayer/bazaar-online.ts';
 
 let seed = 11;
@@ -177,3 +179,57 @@ assert.deepEqual(
   chooseBazaarMove(bonusView, 0, 4, seeded()),
   chooseBazaarMove(viewFor(permutedBonus, 0), 0, 4, seeded()),
 );
+
+// Enumerate both sides of every exchange, including non-AI trades and
+// repeated goods. The lower end of the reward interval is always attainable.
+const indices = (size: number, n: number) => {
+  const out: number[][] = [];
+  for (let mask = 0; mask < 1 << size; mask++) {
+    const ix = Array.from({ length: size }, (_, i) => i).filter(
+      (i) => mask & (1 << i),
+    );
+    if (ix.length === n) out.push(ix);
+  }
+  return out;
+};
+assert.equal(BILLS.length, 12);
+for (const bill of BILLS) {
+  const stock = billStock(bill);
+  GOODS.forEach((g, i) =>
+    assert.ok(
+      bill.sold[i] + [...stock, ...bill.market].filter((c) => c === i).length <=
+        g.count,
+    ),
+  );
+  let best = -1,
+    solutions = 0;
+  for (const take of indices(bill.market.length, bill.swap)) {
+    for (const give of indices(stock.length, bill.swap)) {
+      let state: BazaarState;
+      try {
+        state = trade(bill, take, give);
+      } catch {
+        continue;
+      }
+      assert.ok(state.hands[0].length <= HAND_LIMIT);
+      for (const move of legalMoves(state, true)) {
+        if (move.t !== 'sell') continue;
+        const after = apply(state, 0, move);
+        const amount = receipt(state, move.good, move.n);
+        const silver = [...after.won[0], ...after.bonusWon[0]].reduce(
+          (a, b) => a + b,
+          0,
+        );
+        assert.equal(silver, amount.total);
+        if (silver > best) {
+          best = silver;
+          solutions = 0;
+        }
+        if (silver === best) solutions++;
+      }
+    }
+  }
+  assert.equal(best, bill.target, bill.name);
+  assert.ok(solutions >= 1);
+  if (bill.name === '潮平归帆') assert.ok(solutions > 1);
+}

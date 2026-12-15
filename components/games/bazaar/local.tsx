@@ -19,6 +19,7 @@ import { GameResult } from '../result';
 import { useLocalRecords } from '../kit';
 import '../kit.css';
 import { useCue } from '../atlas/sound';
+import { MarketPractice } from './practice';
 import { Customs } from './art';
 import { BazaarTable } from './table';
 import { describeMove, roundSummary } from './text';
@@ -157,7 +158,9 @@ export function BazaarGame({ fromExplore = false }: { fromExplore?: boolean }) {
   }, [aiTurn, state, level, retry]);
 
   const cue = useCue();
+  const [studying, study] = useState(false);
   const start = () => {
+    study(false);
     cue('deal');
     setMatchId((n) => n + 1);
     setAiError(false);
@@ -230,6 +233,19 @@ export function BazaarGame({ fromExplore = false }: { fromExplore?: boolean }) {
         >
           {state ? '重新开局' : '开局'}
         </button>
+        {!state && (
+          <button
+            type="button"
+            className="study-open"
+            aria-pressed={studying}
+            onClick={() => {
+              cue('open');
+              study(!studying);
+            }}
+          >
+            {studying ? '返回介绍' : '行商账单'}
+          </button>
+        )}
         {aiError && (
           <button
             type="button"
@@ -278,16 +294,20 @@ export function BazaarGame({ fromExplore = false }: { fromExplore?: boolean }) {
             ) : null
           }
         />
+      ) : studying ? (
+        <MarketPractice />
       ) : (
         <Customs />
       )}
-      <p className="kit-help">
-        每回合四选一：拿一件货（手里最多 7
-        件）；牵走市集里全部骆驼；换货（拿走至少 2
-        件，用同样件数的手牌或骆驼换，不能换同一种）；卖出同一种货若干件（明珠、金锭、银锭至少
-        2 件）。三种银牌卖空或货栈补不满市集时本局结束。快捷键：T 拿一件、C
-        牵骆驼、E 换货、S 卖货。
-      </p>
+      {!studying && (
+        <p className="kit-help">
+          每回合四选一：拿一件货（手里最多 7
+          件）；牵走市集里全部骆驼；换货（拿走至少 2
+          件，用同样件数的手牌或骆驼换，不能换同一种）；卖出同一种货若干件（明珠、金锭、银锭至少
+          2 件）。三种银牌卖空或货栈补不满市集时本局结束。快捷键：T 拿一件、C
+          牵骆驼、E 换货、S 卖货。
+        </p>
+      )}
     </div>
   );
 }

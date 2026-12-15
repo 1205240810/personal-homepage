@@ -94,6 +94,37 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('刺桐市集交互', () => {
+  it('exercises trade limits before selling with guaranteed rewards', () => {
+    render(<BazaarGame />);
+    const press = (name: string | RegExp) =>
+      fireEvent.click(screen.getByRole('button', { name }));
+    press('行商账单');
+    press(/茶叶 × 4/);
+    press('3 件');
+    press('核对账单');
+    expect(screen.getByRole('status').textContent).toContain('未达标');
+    press('4 件');
+    press('核对账单');
+    expect(screen.getByRole('status').textContent).toContain('已达标');
+    expect(localStorage.getItem('tscjj:bazaar:study:v1')).toEqual('[0]');
+    fireEvent.change(screen.getByLabelText('行商账单题目'), {
+      target: { value: '6' },
+    });
+    press('换入香料，第 1 张');
+    press('换入香料，第 2 张');
+    press('换出骆驼，第 7 张');
+    press('换出骆驼，第 8 张');
+    expect(screen.getByRole('status').textContent).toContain('手里最多 7 件货');
+    press('换出茶叶，第 6 张');
+    press('确认换货');
+    press(/香料 × 5/);
+    press('核对账单');
+    expect(screen.getByRole('status').textContent).toContain('保底 23 两');
+    expect(WorkerStub.all).toHaveLength(0);
+    press('下一题');
+    press('返回介绍');
+    expect(screen.getByText('开市行情')).toBeTruthy();
+  });
   it('quotes only remaining tokens, warns about the final pile and never shows a hidden bonus amount', () => {
     const v = B.viewFor(fixture(), 0);
     v.hand = [0, 0, 0];
