@@ -10,9 +10,19 @@ export type Accent =
   | 'fall'
   | 'level'
   | 'mark';
+// Suspend only after disconnecting queued tails, as the clock stops on suspend.
+const ringing = new WeakMap<AudioContext, Set<AudioNode>>();
+function silence(ctx: AudioContext) {
+  const listeners = ringing.get(ctx);
+  listeners?.forEach((n) => n.disconnect());
+  listeners?.clear();
+  void ctx.suspend().catch(() => {});
+}
 export function chime(ctx: AudioContext, accent: Accent) {
   if (document.hidden || ctx.state !== 'running') return;
   const at = ctx.currentTime;
+  const outputs = ringing.get(ctx) ?? new Set<AudioNode>();
+  ringing.set(ctx, outputs);
   function strike(
     hz: number,
     duration: number,
@@ -32,8 +42,10 @@ export function chime(ctx: AudioContext, accent: Accent) {
     envelope.gain.exponentialRampToValueAtTime(0.0001, t + duration);
     tone.connect(envelope);
     envelope.connect(ctx.destination);
+    outputs.add(envelope);
     tone.onended = () => {
       tone.disconnect();
+      outputs.delete(envelope);
       envelope.disconnect();
     };
     tone.start(t);
@@ -59,8 +71,10 @@ export function chime(ctx: AudioContext, accent: Accent) {
       band.frequency.exponentialRampToValueAtTime(900, at + 0.08);
       source.connect(band);
       band.connect(ctx.destination);
+      outputs.add(band);
       source.onended = () => {
         source.disconnect();
+        outputs.delete(band);
         band.disconnect();
       };
       source.start();
@@ -100,9 +114,20 @@ export function chime(ctx: AudioContext, accent: Accent) {
   }
 }
 
-// A separate, optional sound switch for practice exercises. Table settings remain independent.
-export function usePracticeSound(enabled: boolean) {
+// Each game or drill keeps its own opt-in switch and never creates audio from a stored preference alone.
+export function useCardSound(enabled: boolean, paused: boolean) {
   const ctx = useRef<AudioContext | null>(null);
+  useEffect(() => {
+    const sync = () => {
+      const owner = ctx.current;
+      if (!owner) return;
+      if (!enabled || paused || document.hidden) silence(owner);
+      else if (owner.state !== 'running') void owner.resume().catch(() => {});
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [enabled, paused]);
   useEffect(
     () => () => {
       void ctx.current?.close().catch(() => {});
@@ -110,25 +135,30 @@ export function usePracticeSound(enabled: boolean) {
     },
     [],
   );
-  const prime = useCallback(() => {
+  const unlock = useCallback((preview = false) => {
+    if (document.hidden) return;
     try {
       ctx.current ??= new AudioContext();
       const owner = ctx.current;
       void owner
         .resume()
         .then(() => {
-          if (ctx.current === owner) chime(owner, 'mark');
+          if (preview && ctx.current === owner) chime(owner, 'mark');
         })
         .catch(() => {});
     } catch {
-      /* Visual feedback remains available without audio. */
+      /* The cards and buttons still work on browsers without Web Audio. */
     }
   }, []);
+  const prime = useCallback(() => unlock(true), [unlock]);
+  const activateAudio = useCallback(() => {
+    if (enabled) unlock();
+  }, [enabled, unlock]);
   const play = useCallback(
-    (accent: Accent) => {
+    (accent: Accent = 'deal') => {
       if (enabled && ctx.current) chime(ctx.current, accent);
     },
     [enabled],
   );
-  return { prime, play };
+  return { prime, play, activateAudio };
 }

@@ -8,7 +8,7 @@ import { strategicDealer } from './solver';
 import { PlayingCard } from './PlayingCard';
 import { CoachReview, type DecisionSnapshot } from './CoachReview';
 import { readSaved, save, EMPTY_STATS, emptySaved } from './storage';
-import { chime, type Accent } from './chimes';
+import { useCardSound } from './chimes';
 import { DrawLens } from './StarCourse';
 import './theme.css';
 export type RoundResult = {
@@ -61,12 +61,12 @@ export function BlackjackGame({
   const [dealerNote, setDealerNote] = useState('');
   const completedRound = useRef(0);
   const actionLock = useRef(false);
-  const callback = useRef(onRoundEnd);
-  callback.current = onRoundEnd;
   const dialogTrigger = useRef<HTMLElement | null>(null);
-  const audio = useRef<AudioContext | null>(null);
-  const soundRef = useRef(saved.settings.sound);
-  soundRef.current = saved.settings.sound;
+  const {
+    prime,
+    play: tone,
+    activateAudio,
+  } = useCardSound(saved.settings.sound, blocked);
   const rootRef = useRef<HTMLElement>(null);
   const active = !['ready', 'settled'].includes(game.phase),
     settled = game.phase === 'settled';
@@ -77,29 +77,11 @@ export function BlackjackGame({
   useEffect(() => {
     onBusyChange?.(active);
   }, [active, onBusyChange]);
-  const tone = useCallback((effect: Accent) => {
-    if (soundRef.current && audio.current) chime(audio.current, effect);
-  }, []);
-  const activateAudio = useCallback(() => {
-    if (!soundRef.current) return;
-    try {
-      audio.current ??= new AudioContext();
-      void audio.current.resume().catch(() => {});
-    } catch {}
-  }, []);
-  useEffect(
-    () => () => {
-      void audio.current?.close().catch(() => {});
-      audio.current = null;
-    },
-    [],
-  );
   useEffect(() => {
     if (persist) setStorageBlocked(!save(saved));
   }, [saved, persist]);
   useEffect(() => {
     const visibility = () => {
-      if (document.hidden) void audio.current?.suspend().catch(() => {});
       if (document.hidden && active) {
         setRulesOpen(false);
         dialogTrigger.current = document.activeElement as HTMLElement | null;
@@ -203,7 +185,7 @@ export function BlackjackGame({
           ? 'level'
           : 'fall',
     );
-    callback.current?.({
+    onRoundEnd?.({
       round: game.round,
       mode,
       outcome: game.outcome,
@@ -211,7 +193,7 @@ export function BlackjackGame({
       playerTotal: playerValue.total,
       opponentTotal: dealerValue.total,
     });
-  }, [settled, game, playerValue.total, dealerValue.total, tone]);
+  }, [settled, game, playerValue.total, dealerValue.total, tone, onRoundEnd]);
   useEffect(() => {
     if (!confirmReset && !paused && !rulesOpen) return;
     const previous = dialogTrigger.current;
@@ -403,12 +385,11 @@ export function BlackjackGame({
             aria-label={saved.settings.sound ? '关闭音效' : '开启音效'}
             aria-pressed={saved.settings.sound}
             onClick={() => {
-              soundRef.current = !saved.settings.sound;
+              if (!saved.settings.sound) prime();
               setSaved((p) => ({
                 ...p,
                 settings: { ...p.settings, sound: !p.settings.sound },
               }));
-              activateAudio();
             }}
           >
             ♪<span>{saved.settings.sound ? '音效开' : '音效关'}</span>

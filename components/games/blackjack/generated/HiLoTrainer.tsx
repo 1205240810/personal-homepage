@@ -20,7 +20,7 @@ import {
 import { PlayingCard } from './PlayingCard';
 import './theme.css';
 import './hilo.css';
-import { usePracticeSound } from './chimes';
+import { useCardSound } from './chimes';
 
 type Phase = 'setup' | 'dealing' | 'answer' | 'result';
 const tag = (v: number) => (v > 0 ? `+${v}` : `${v}`);
@@ -39,7 +39,7 @@ export function HiLoTrainer({
 }) {
   const [paused, setPaused] = useState(false);
   const [enabled, toggle] = useState(false);
-  const { prime, play } = usePracticeSound(enabled);
+  const { prime, play } = useCardSound(enabled, paused || hostPaused);
   const [review, inspect] = useState<number | null>(null);
   const root = useRef<HTMLElement>(null);
   const blocked = paused || hostPaused;

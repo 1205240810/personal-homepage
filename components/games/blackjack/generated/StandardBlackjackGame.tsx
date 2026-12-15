@@ -24,7 +24,7 @@ import type {
 } from './standardTypes';
 import { PlayingCard } from './PlayingCard';
 import { actionLabels as names } from './practice';
-import { chime, type Accent } from './chimes';
+import { useCardSound } from './chimes';
 import { DrawLens } from './StarCourse';
 import './theme.css';
 import './standard-theme.css';
@@ -427,7 +427,6 @@ export function StandardBlackjackGame({
   const rootRef = useRef<HTMLElement>(null);
   const actionLock = useRef(false);
   const completed = useRef(0);
-  const audio = useRef<AudioContext | null>(null);
   const active = !['ready', 'settled'].includes(game.phase);
   const settled = game.phase === 'settled';
   const legal = legalStandardActions(game);
@@ -439,28 +438,11 @@ export function StandardBlackjackGame({
     setResetConfirm(false);
     setSettingsError('');
   }, []);
-  const tone = useCallback(
-    (effect: Accent = 'deal') => {
-      if (saved.settings.sound && audio.current) chime(audio.current, effect);
-    },
-    [saved.settings.sound],
-  );
-  const activateAudio = useCallback(() => {
-    if (!saved.settings.sound) return;
-    try {
-      audio.current ??= new AudioContext();
-      void audio.current.resume().catch(() => {});
-    } catch {
-      /* Unsupported audio leaves play intact. */
-    }
-  }, [saved.settings.sound]);
-  useEffect(
-    () => () => {
-      void audio.current?.close().catch(() => {});
-      audio.current = null;
-    },
-    [],
-  );
+  const {
+    prime,
+    play: tone,
+    activateAudio,
+  } = useCardSound(saved.settings.sound, blocked);
   useEffect(() => {
     onBusyChange?.(active);
     return () => onBusyChange?.(false);
@@ -477,7 +459,6 @@ export function StandardBlackjackGame({
   useEffect(() => {
     const handler = () => {
       if (document.hidden) {
-        void audio.current?.suspend().catch(() => {});
         if (active) setPaused(true);
       }
     };
@@ -749,12 +730,7 @@ export function StandardBlackjackGame({
                   sound: !previous.settings.sound,
                 },
               }));
-              if (!saved.settings.sound) {
-                try {
-                  audio.current ??= new AudioContext();
-                  void audio.current.resume().catch(() => {});
-                } catch {}
-              }
+              if (!saved.settings.sound) prime();
             }}
           >
             音效{saved.settings.sound ? '开' : '关'}

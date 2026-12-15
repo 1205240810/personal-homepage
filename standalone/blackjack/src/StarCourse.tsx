@@ -12,7 +12,7 @@ import {
   studies,
   studyKey,
 } from './practice';
-import { usePracticeSound } from './chimes';
+import { useCardSound } from './chimes';
 
 export function DrawLens({ cards }: { cards: Card[] }) {
   const values = draws(cards);
@@ -49,7 +49,7 @@ export function StarCourse({
   const [choice, pick] = useState<string | null>(null);
   const [failed, fail] = useState(false);
   const [enabled, toggle] = useState(false);
-  const { prime, play } = usePracticeSound(enabled);
+  const { prime, play } = useCardSound(enabled, hostPaused);
   const result = useMemo(() => prepare(index), [index]);
   const group = Math.floor(index / 6);
   const correct = choice === result.correct;

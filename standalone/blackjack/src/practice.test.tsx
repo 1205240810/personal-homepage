@@ -207,6 +207,58 @@ describe('观测台练习', () => {
       act(() => vi.advanceTimersByTime(290));
       expect(screen.getAllByRole('img')).toHaveLength(1);
     });
+  for (const mode of ['标准规则', '休闲对局', '记牌练习', '星图练习'])
+    it(
+      'uses an isolated, gesture-only effects channel in ' + mode,
+      async () => {
+        const channels: Channel[] = [];
+        class Channel {
+          state = 'suspended';
+          resume = vi.fn(async () => {
+            this.state = 'running';
+          });
+          suspend = vi.fn(async () => {
+            this.state = 'suspended';
+          });
+          close = vi.fn(async () => {
+            this.state = 'closed';
+          });
+          constructor() {
+            channels.push(this);
+          }
+        }
+        vi.stubGlobal('AudioContext', Channel);
+        try {
+          const ui = render(<BlackjackLobby persist={false} />);
+          click(new RegExp(mode));
+          expect(channels).toHaveLength(0);
+          await act(async () => click(/音效关|开启音效/));
+          expect(channels).toHaveLength(1);
+          const channel = channels[0];
+          expect(channel.state).toBe('running');
+          ui.rerender(<BlackjackLobby persist={false} hostPaused />);
+          expect(channel.state).toBe('suspended');
+          ui.rerender(<BlackjackLobby persist={false} />);
+          expect(channel.state).toBe('running');
+          for (const hidden of [true, false]) {
+            Object.defineProperty(document, 'hidden', {
+              value: hidden,
+              configurable: true,
+            });
+            fireEvent(document, new Event('visibilitychange'));
+            expect(channel.state).toBe(hidden ? 'suspended' : 'running');
+          }
+          click(/音效开|关闭音效/);
+          expect(channel.state).toBe('suspended');
+          fireEvent(document, new Event('visibilitychange'));
+          expect(channel.state).toBe('suspended');
+          ui.unmount();
+          expect(channel.state).toBe('closed');
+        } finally {
+          vi.unstubAllGlobals();
+        }
+      },
+    );
   it('keeps unavailable audio and hidden tabs from touching the random shoe', () => {
     const random = vi.spyOn(Math, 'random');
     const ctx = { state: 'running' } as AudioContext;
