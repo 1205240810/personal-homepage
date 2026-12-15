@@ -21,7 +21,10 @@ export function RouteStrip({
       aria-label={
         label +
         ' ' +
-        ([...tape].map((k) => labels[k as Move]).join('、') || '尚未移动')
+        (tape
+          .split('')
+          .map((k) => labels[k as Move])
+          .join('、') || '尚未移动')
       }
     >
       <span>{label}</span>

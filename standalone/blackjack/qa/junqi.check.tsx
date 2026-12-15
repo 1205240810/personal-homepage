@@ -65,6 +65,29 @@ afterEach(() => {
 });
 
 describe('军棋客户端', () => {
+  it('walks the rail course and returns to the untouched deployment draft', () => {
+    render(<JunqiGame />);
+    const saved = localStorage.getItem('tscjj:junqi-layout:v1');
+    fireEvent.click(button(/走法练习/));
+    const hit = (i: number) =>
+      fireEvent.click(document.querySelector('[data-jq-cell="' + i + '"]')!);
+    hit(50);
+    hit(45);
+    expect(screen.getByText('步数用完了，试试别的路')).toBeTruthy();
+    fireEvent.click(button(/撤回/));
+    fireEvent.click(button(/提示一步/));
+    expect(document.querySelectorAll('.jq-cell.is-hint')).toHaveLength(2);
+    hit(50);
+    hit(5);
+    expect(button(/下一题/)).toBeTruthy();
+    expect(localStorage.getItem('tscjj:junqi:study:v1')).toEqual('[0]');
+    fireEvent.click(button(/下一题/));
+    expect(document.querySelectorAll('.jq-closed')).toHaveLength(2);
+    fireEvent.click(button(/返回布阵/));
+    expect(button(/开战/).disabled).toBe(false);
+    expect(localStorage.getItem('tscjj:junqi-layout:v1')).toBe(saved);
+    expect(TestWorker.instances).toHaveLength(0);
+  });
   it('swaps pieces by tapping during deployment and blocks an illegal layout', () => {
     render(<JunqiGame />);
     const start = button(/开战/);
@@ -84,6 +107,36 @@ describe('军棋客户端', () => {
     expect(button(/开战/).disabled).toBe(false);
   });
 
+  it('marks legal exchanges, mirrors an opening and undoes both valid and invalid edits', () => {
+    render(<JunqiGame />);
+    const flag = button(/我方B6 大本营 我方军旗/);
+    fireEvent.click(flag);
+    expect(button(/我方D6 大本营 .* 可互换/)).toBeTruthy();
+    expect(document.querySelectorAll('.jq-cell.is-fit')).toHaveLength(1);
+    fireEvent.click(button(/我方A1 铁路 .* 换后需调整/));
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.click(button(/撤回/));
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(button(/镜像/));
+    expect(button(/我方D6 大本营 我方军旗/)).toBeTruthy();
+    fireEvent.click(button(/撤回/));
+    expect(button(/我方B6 大本营 我方军旗/)).toBe(flag);
+    expect(button(/撤回/).disabled).toBe(true);
+  });
+
+  it('previews a route with the keyboard and cancels it without moving', () => {
+    render(<JunqiGame />);
+    fireEvent.click(button(/开战/));
+    const start = button(/我方D1 铁路 我方军长/);
+    fireEvent.click(start);
+    fireEvent.keyDown(start, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(button(/我方D2 行营 空 可走/));
+    expect(document.querySelector('.jq-path.is-preview')).toBeTruthy();
+    fireEvent.keyDown(start, { key: 'Escape' });
+    expect(document.querySelector('.jq-path.is-preview')).toBeNull();
+    expect(screen.getByText('第 0 步')).toBeTruthy();
+    expect(document.querySelectorAll('.jq-piece.is-back')).toHaveLength(25);
+  });
   it('applies presets and random layouts that are always legal', () => {
     render(<JunqiGame />);
     fireEvent.change(screen.getByLabelText('预设阵型'), {

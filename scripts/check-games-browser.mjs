@@ -7,10 +7,11 @@ import { mkdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { GAMES } from '../lib/games/catalog.ts';
+import { LESSONS } from '../lib/games/lessons.ts';
 
 async function exercise(
   browserPage,
-  { base, id, path, online, width, theme, output },
+  { base, id, path, online, width, theme, output, correct },
 ) {
   const mobile = width < 640;
   const contexts = [];
@@ -21,6 +22,7 @@ async function exercise(
   const result = { base, path, width, theme, errors };
   const seats = new Map();
   const states = new Map();
+  const sockets = new Map();
   async function open(phone, color, url) {
     const ctx = await browserPage
       .context()
@@ -46,13 +48,17 @@ async function exercise(
       if (e.type() === 'error') errors.push(e.text());
     });
     p.on('websocket', (ws) => {
-      if (ws.url().endsWith('/play/ws'))
-        ws.on('framereceived', ({ payload }) => {
-          const m = JSON.parse(payload);
-          if (m.t === 'joined') seats.set(p, m.seat);
-          if (m.t === 'state') states.set(p, m);
-          if (m.t === 'error') errors.push(m.message);
-        });
+      if (!ws.url().endsWith('/play/ws')) return;
+      sockets.set(p, ws);
+      ws.on('framereceived', ({ payload }) => {
+        // Old sockets can deliver an action during reload. Keep the state and
+        // joined seat from the same connection, just as the client does.
+        if (sockets.get(p) !== ws) return;
+        const m = JSON.parse(payload);
+        if (m.t === 'joined') seats.set(p, m.seat);
+        if (m.t === 'state') states.set(p, m);
+        if (m.t === 'error') errors.push(m.message);
+      });
     });
     const response = await p.goto(url, { timeout: 45000 });
     check(response?.ok(), 'HTTP ' + response?.status());
@@ -84,12 +90,27 @@ async function exercise(
       w: document.documentElement.clientWidth,
       full: document.documentElement.scrollWidth,
       viewport: innerWidth,
+      missing: [
+        ...document.querySelectorAll(
+          'svg use[href^="#"],svg [fill^="url(#"],svg [stroke^="url(#"]',
+        ),
+      ].flatMap((node) => {
+        const ids = [
+          node.getAttribute('href')?.match(/^#([\w:-]+)$/)?.[1],
+          ...['fill', 'stroke'].map(
+            (attr) =>
+              node.getAttribute(attr)?.match(/^url\(#([\w:-]+)\)$/)?.[1],
+          ),
+        ].filter(Boolean);
+        return ids.filter((id) => !document.getElementById(id));
+      }),
       broken: [...document.images].filter((i) => i.complete && !i.naturalWidth)
         .length,
     }));
     check(
       size.full <= size.w + 1 &&
         size.w === p.viewportSize().width &&
+        !size.missing.length &&
         !size.broken,
       'layout/image ' + JSON.stringify(size),
     );
@@ -108,15 +129,93 @@ async function exercise(
         .catch(() => {});
     }
     await at(p, '.game-rules-panel').waitFor();
+    check(
+      (await trigger.getAttribute('aria-controls')) ===
+        (await at(p, '.game-rules-panel').getAttribute('id')),
+      'rules button does not point to the displayed panel',
+    );
     await layout(p);
     if (p.viewportSize().width < 640) await hit(p, '.game-rules-close');
     else await p.keyboard.press('Escape');
     await at(p, '.game-rules-panel').waitFor({ state: 'hidden' });
     await layout(p);
   }
+  async function lesson(p) {
+    const trigger = at(p, '.atlas-learn');
+    await press(trigger);
+    const panel = at(p, '.atlas-lesson[open]');
+    await panel.waitFor();
+    check(
+      await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      'lesson overflows its dialog',
+    );
+    check(
+      (await panel.locator('.atlas-diagram').getAttribute('data-example')) ===
+        id,
+      'wrong diagram',
+    );
+    check(
+      (await panel.locator('.atlas-online-tip').count()) === Number(online),
+      'wrong game mode in lesson',
+    );
+    const diagram = panel.locator('.atlas-diagram svg');
+    const before = await diagram.innerHTML();
+    check(
+      before.includes('<g') ||
+        before.includes('<path') ||
+        before.includes('<rect'),
+      'lesson illustration missing',
+    );
+    const choices = panel.locator('.atlas-options button');
+    check((await choices.count()) === 3, 'missing lesson choices');
+    const wrong = choices.nth((correct + 1) % 3);
+    await press(wrong);
+    await panel
+      .locator('.atlas-verdict strong', { hasText: '再试一次' })
+      .waitFor();
+    check(
+      (await wrong.getAttribute('data-reply')) === 'no',
+      'wrong answer not marked',
+    );
+    await press(panel.getByRole('button', { name: '重做' }));
+    check(
+      (await panel.locator('[data-reply]').count()) === 0,
+      'retry did not clear answer',
+    );
+    const right = choices.nth(correct);
+    await press(right);
+    await panel
+      .locator('.atlas-verdict strong', { hasText: '答对了' })
+      .waitFor();
+    check(
+      (await right.getAttribute('data-reply')) === 'yes',
+      'correct answer not marked',
+    );
+    check(
+      (await diagram.innerHTML()) !== before,
+      'lesson did not illustrate the result',
+    );
+    await layout(p);
+    await press(panel.getByRole('button', { name: '回到游戏' }));
+    await panel.waitFor({ state: 'hidden' });
+    await wait(
+      () => trigger.evaluate((el) => document.activeElement === el),
+      'lesson did not restore focus',
+    );
+    result.lesson = true;
+  }
   async function table(p) {
     if (id === 'hanami') {
-      await hit(p, 'button.hn-token:enabled');
+      // AI may open with a gift or two trays. The responder must choose
+      // before their own four action buttons become available.
+      const action = 'button.hn-token:enabled';
+      const offer = '.hn-offer.is-mine button.hn-pick:enabled';
+      await at(p, action + ', ' + offer).waitFor();
+      if (await at(p, offer).isVisible()) {
+        await hit(p, offer);
+        result.respondedToOffer = true;
+      }
+      await hit(p, action);
       await hit(p, 'button.hn-slot:enabled');
       await hit(p, '.hn-confirm .kit-primary');
       await at(p, '.hn-mine-hidden').waitFor();
@@ -157,6 +256,33 @@ async function exercise(
       await hit(p, '.gz-line.can-drop');
       await at(p, '.gz-board.is-me .gz-line .gz-tile').waitFor();
     }
+  }
+  async function checkDrawing(p, id) {
+    const size = await at(p, '.' + id + '-board').evaluate((el) => {
+      const svg = el.querySelector('svg').getBoundingClientRect();
+      const board = el.getBoundingClientRect();
+      const cells = [...el.querySelectorAll('button')];
+      const unique = new Set(
+        cells.map((cell) => {
+          const r = cell.getBoundingClientRect();
+          return [Math.round(r.left), Math.round(r.top)].join(',');
+        }),
+      );
+      return {
+        width: svg.width,
+        height: svg.height,
+        board: board.width,
+        cells: cells.length,
+        unique: unique.size,
+      };
+    });
+    check(
+      size.width > size.board * 0.94 &&
+        size.height > size.board * 0.94 &&
+        size.cells > 0 &&
+        size.unique === size.cells,
+      'board drawing and controls ' + JSON.stringify(size),
+    );
   }
   async function solo(p) {
     const changed = async (selector) => {
@@ -240,12 +366,14 @@ async function exercise(
         break;
       }
       case 'flow': {
+        await checkDrawing(p, 'flow');
         await tap(p, /提示 \(H\)/);
         await wait(
           async () =>
             Number(await p.getByTestId('flow-connected').innerText()) > 0,
           'connect a path',
         );
+        await at(p, '.flow-svg polyline').waitFor();
         await tap(p, /^重来$/);
         await wait(
           async () =>
@@ -255,6 +383,7 @@ async function exercise(
         break;
       }
       case 'hashi': {
+        await checkDrawing(p, 'hashi');
         const pts = await p
           .locator('.hashi-island')
           .evaluateAll((ls) =>
@@ -348,6 +477,14 @@ async function exercise(
       case 'blackjack': {
         await tap(p, /开始对局/);
         const stand = button(p, /^停牌/);
+        const decline = button(p, /^不买保险/);
+        await wait(
+          async () =>
+            (await at(p, '.sbj-app').getAttribute('data-phase')) !== 'dealing',
+          'blackjack initial cards',
+        );
+        if (await at(p, '.sbj-app[data-phase="insurance"]').isVisible())
+          await press(decline);
         await wait(
           async () =>
             (await stand.isEnabled({ timeout: 300 }).catch(() => false)) ||
@@ -595,11 +732,12 @@ async function exercise(
     await Promise.all(players.map(layout));
     result.synchronized = true;
     const seat = seats.get(a);
+    sockets.delete(a);
     seats.delete(a);
     states.delete(a);
     await a.reload();
     await wait(
-      () => states.get(a)?.seats.every((s) => s.online),
+      () => seats.has(a) && states.get(a)?.seats.every((s) => s.online),
       'same-seat refresh',
     );
     check(seats.get(a) === seat, 'seat changed after reload');
@@ -609,6 +747,7 @@ async function exercise(
   try {
     const p = await open(mobile, theme, base + path);
     await rules(p);
+    await lesson(p);
     if (online) await pair(p);
     else await solo(p);
     await layout(p);
@@ -674,6 +813,7 @@ try {
     const options = {
       base,
       id: game.id,
+      correct: LESSONS[game.id].correct,
       path,
       online,
       width: +size,

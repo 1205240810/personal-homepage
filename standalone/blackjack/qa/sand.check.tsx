@@ -27,6 +27,7 @@ afterEach(() => {
 describe('落沙模拟', () => {
   it('清空和读取存档后，实际动画帧也使用新的场景', () => {
     const ctx = {
+      clearRect: vi.fn(),
       fillRect: vi.fn(),
       setTransform: vi.fn(),
       drawImage: vi.fn(),
@@ -74,7 +75,8 @@ describe('落沙模拟', () => {
     key('l');
     advance();
     expect(total()).toBe(savedCount);
-    expect(ctx.drawImage).toHaveBeenCalledTimes(60);
+    // Paused scenes redraw once for each edit, not on every idle frame.
+    expect(ctx.drawImage).toHaveBeenCalledTimes(4);
   });
 
   it('松开笔刷前的快速拖动也补全最后一段', () => {
@@ -141,4 +143,32 @@ describe('落沙模拟', () => {
     key(' ');
     expect(screen.getByRole('button', { name: /继续/ })).toBeTruthy();
   });
+});
+
+it('载入实验后暂停观察，单步，撤回笔触和切换场景，不改本机存档', () => {
+  render(<FallingSand />);
+  key('c');
+  key('3');
+  key('Enter');
+  key('s');
+  const orig = total();
+  const slot = localStorage.getItem(SAND_SAVE_KEY);
+  fireEvent.click(screen.getByRole('button', { name: /山谷沙漏/ }));
+  expect(total()).toBeGreaterThan(orig);
+  expect(screen.getByRole('button', { name: /继续/ })).toBeTruthy();
+  key('n');
+  expect(screen.getByTestId('sand-step').textContent).toBe('1');
+  const before = total();
+  key('2');
+  key('Enter');
+  expect(total()).not.toBe(before);
+  key('z');
+  expect(total()).toBe(before);
+  key('z');
+  expect(total()).toBe(orig);
+  key('c');
+  expect(total()).toBe(0);
+  key('z');
+  expect(total()).toBe(orig);
+  expect(localStorage.getItem(SAND_SAVE_KEY)).toBe(slot);
 });

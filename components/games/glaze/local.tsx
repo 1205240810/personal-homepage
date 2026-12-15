@@ -17,7 +17,9 @@ import {
 import { GameResult } from '../result';
 import { useLocalRecords } from '../kit';
 import '../kit.css';
-import { GlazeTable, Tile } from './table';
+import { useCue } from '../atlas/sound';
+import { KilnPractice } from './practice';
+import { GlazeTable } from './table';
 import { describeMove, finalText } from './text';
 // Vite provides the default URL export for this worker asset.
 // oxlint-disable-next-line import/default
@@ -109,7 +111,9 @@ export function GlazeGame({ fromExplore = false }: { fromExplore?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const state = game?.state ?? null;
   const level = game?.level ?? settings.level;
-  const aiTurn = !!state && state.phase === 'play' && state.toPlay === AI;
+  const [study, practice] = useState(false);
+  const aiTurn =
+    !study && !!state && state.phase === 'play' && state.toPlay === AI;
 
   const commit = (next: GlazeState) => {
     setError(null);
@@ -152,7 +156,10 @@ export function GlazeGame({ fromExplore = false }: { fromExplore?: boolean }) {
     };
   }, [aiTurn, state, level, retry]);
 
+  const cue = useCue();
   const start = () => {
+    cue('ready');
+    practice(false);
     setAiError(false);
     setError(null);
     setGame({ level: settings.level, state: newGame(Math.random, ME) });
@@ -224,6 +231,19 @@ export function GlazeGame({ fromExplore = false }: { fromExplore?: boolean }) {
         >
           {state ? '重新开局' : '开局'}
         </button>
+        {state && (
+          <button
+            type="button"
+            className="gz-practice"
+            aria-pressed={study}
+            onClick={() => {
+              cue('open');
+              practice(!study);
+            }}
+          >
+            {study ? '回到对局' : '收窑练习'}
+          </button>
+        )}
         {aiError && (
           <button
             type="button"
@@ -245,7 +265,7 @@ export function GlazeGame({ fromExplore = false }: { fromExplore?: boolean }) {
           </span>
         )}
       </div>
-      {v && state ? (
+      {!study && v && state ? (
         <GlazeTable
           v={v}
           positionKey={state}
@@ -272,19 +292,7 @@ export function GlazeGame({ fromExplore = false }: { fromExplore?: boolean }) {
           }
         />
       ) : (
-        <div className="gz-intro">
-          <span aria-hidden="true">
-            {([0, 1, 2, 3, 4] as const).map((c) => (
-              <Tile key={c} c={c} />
-            ))}
-          </span>
-          <p>
-            窑口一开，五色釉砖出炉：天青、霁红、鹅黄、墨玉、月白。从窑口挑走一种颜色，摆上料架；一层摆满，轮末就贴上照壁，与相邻的釉砖连成片越多，得分越高。拿多了的只能摔进碎瓷区扣分。
-          </p>
-          <button type="button" className="kit-primary" onClick={start}>
-            开局
-          </button>
-        </div>
+        <KilnPractice />
       )}
       <p className="kit-help">
         每回合从一个窑口拿走某种颜色的全部釉砖（其余推到案台），或从案台拿走某种颜色的全部（当轮第一个拿案台的人同时拿到「开窑令」，下轮先手，但算一块碎瓷）。放到料架某一层：同层只能放同色，照壁这一行已有该色就不能放；放不下的进碎瓷区扣分。有人贴满照壁一整行，这一轮结束后游戏结束。

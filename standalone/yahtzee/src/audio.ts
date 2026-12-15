@@ -1,6 +1,15 @@
 /** Original, self-contained Web Audio score. No fetched files, samples or shared contexts. */
 export type AudioTheme = 'sudoku' | 'yahtzee' | 'stud';
-export type AudioEvent = 'tap' | 'success' | 'error' | 'roll' | 'card' | 'win';
+export type AudioEvent =
+  | 'tap'
+  | 'success'
+  | 'error'
+  | 'roll'
+  | 'card'
+  | 'win'
+  | 'release'
+  | 'bonus'
+  | 'finish';
 export interface GameAudio {
   /** Call only from a click/key gesture. False means audio is unavailable/blocked. */
   start(): Promise<boolean>;
@@ -8,7 +17,7 @@ export interface GameAudio {
   setMusicVolume(volume: number): void;
   setSfxEnabled(enabled: boolean): void;
   setSfxVolume(volume: number): void;
-  play(event: AudioEvent): void;
+  play(event: AudioEvent, value?: number): void;
   pause(): void;
   resume(): Promise<boolean>;
   suspend(): void;
@@ -21,7 +30,7 @@ interface Score {
   melody: (number | null)[][];
 }
 const R = null;
-/** Sixteen composed 4/4 bars; MIDI notes are inspectable, with deliberate breathing room. */
+/** Composed 4/4 bars; MIDI notes are inspectable, with deliberate breathing room. */
 export const AUDIO_SCORES: Record<AudioTheme, Score> = {
   sudoku: {
     bpm: 76,
@@ -63,44 +72,80 @@ export const AUDIO_SCORES: Record<AudioTheme, Score> = {
       [67, R, R, R],
     ],
   },
+  // 八段风 · eight four-bar coastal scenes, backbeat comping and brushed accents.
   yahtzee: {
-    bpm: 88,
+    bpm: 104,
     chords: [
-      [62, 66, 69],
-      [59, 62, 66],
-      [55, 59, 62],
-      [57, 61, 64],
-      [62, 66, 69],
-      [59, 62, 66],
-      [55, 59, 62],
-      [57, 61, 64],
-      [55, 59, 62],
-      [62, 66, 69],
-      [59, 62, 66],
-      [57, 61, 64],
-      [55, 59, 62],
-      [57, 61, 64],
-      [62, 66, 69],
-      [62, 66, 69],
+      [54, 57, 61, 64],
+      [54, 57, 59, 62],
+      [52, 55, 59, 62],
+      [52, 55, 59, 61],
+      [54, 57, 62, 64],
+      [54, 57, 59, 62],
+      [52, 55, 59, 62],
+      [52, 55, 58, 61],
+      [54, 59, 62, 66],
+      [54, 58, 61, 64],
+      [54, 57, 59, 62],
+      [52, 55, 58, 62],
+      [52, 55, 59, 62],
+      [52, 55, 59, 61],
+      [54, 57, 61, 64],
+      [55, 57, 60, 64],
+      [55, 59, 62, 66],
+      [55, 59, 62, 64],
+      [54, 57, 61, 64],
+      [54, 57, 60, 63],
+      [52, 55, 59, 62],
+      [52, 55, 59, 61],
+      [54, 57, 62, 64],
+      [54, 57, 60, 62],
+      [55, 59, 62, 66],
+      [55, 58, 62, 64],
+      [54, 57, 62, 66],
+      [54, 57, 59, 62],
+      [52, 55, 59, 62],
+      [52, 55, 59, 61],
+      [54, 57, 61, 64],
+      [54, 57, 59, 62],
     ],
-    bass: [38, 35, 43, 45, 38, 35, 43, 45, 43, 38, 35, 45, 43, 45, 38, 38],
+    bass: [
+      38, 35, 40, 33, 38, 35, 40, 33, 35, 42, 35, 34, 40, 33, 38, 38, 43, 43,
+      42, 39, 40, 33, 38, 38, 43, 43, 42, 35, 40, 33, 38, 38,
+    ],
     melody: [
-      [66, 69, R, 66],
+      [R, 66, 69, 73],
+      [71, R, 66, 62],
+      [64, 67, R, 71],
+      [69, R, 64, R],
+      [66, 69, R, 74],
+      [71, R, 69, 66],
+      [67, 64, 62, R],
+      [61, 64, R, 58],
+      [59, R, 66, 71],
+      [70, 68, 66, R],
+      [62, 66, 69, 71],
+      [70, R, 67, 64],
+      [64, 67, 71, 74],
+      [73, R, 69, 67],
+      [66, R, 64, 62],
+      [60, 64, 67, 69],
+      [71, 74, R, 78],
+      [76, R, 74, 71],
+      [73, 69, R, 66],
+      [63, 66, 69, R],
+      [67, 71, 74, R],
+      [76, 73, R, 69],
+      [74, R, 69, 66],
+      [64, 66, 67, R],
+      [71, 67, 62, 66],
+      [67, R, 64, 62],
+      [66, 69, 74, R],
+      [71, 69, 66, R],
+      [64, R, 67, 71],
+      [69, 67, 64, 61],
       [62, R, 66, 69],
-      [67, 66, 62, R],
-      [64, R, 61, 64],
-      [66, R, 69, 73],
-      [71, 69, R, 66],
-      [67, 71, 69, R],
-      [64, 61, R, R],
-      [67, R, 71, 69],
-      [66, 62, R, 66],
-      [69, 66, 62, R],
-      [64, R, 69, R],
-      [67, 66, 62, R],
-      [64, 66, 69, R],
-      [66, 69, 62, R],
-      [66, R, R, R],
+      [62, R, R, R],
     ],
   },
   stud: {
@@ -195,8 +240,22 @@ export function createAudio(theme: AudioTheme): GameAudio {
       if (kind && voice.kind !== kind) continue;
       try {
         const now = context.currentTime;
-        voice.gain.gain.cancelScheduledValues(now);
-        voice.gain.gain.setTargetAtTime(0, now, 0.012);
+        if (!kind || (!enabledMusic && !enabledSfx)) {
+          // Suspended contexts freeze audio time. Detach old tails before resuming.
+          voice.gain.disconnect();
+          voice.osc.stop(now);
+          voices.delete(voice);
+          continue;
+        }
+        const envelope = voice.gain.gain;
+        if (typeof envelope.cancelAndHoldAtTime === 'function')
+          envelope.cancelAndHoldAtTime(now);
+        else {
+          const level = envelope.value;
+          envelope.cancelScheduledValues(now);
+          envelope.setValueAtTime(level, now);
+        }
+        envelope.setTargetAtTime(0, now, 0.012);
         voice.osc.stop(now + 0.065);
       } catch {
         /* It may have ended already. */
@@ -219,6 +278,8 @@ export function createAudio(theme: AudioTheme): GameAudio {
       gain = context.createGain();
       osc.type = waveform;
       osc.frequency.value = hz(note);
+      // Cancelling a future attack must not expose GainNode's default gain of one.
+      gain.gain.value = 0;
       gain.gain.setValueAtTime(0, at);
       gain.gain.linearRampToValueAtTime(
         amplitude,
@@ -256,21 +317,59 @@ export function createAudio(theme: AudioTheme): GameAudio {
       nextBeat = context.currentTime + 0.04;
     let scheduled = 0;
     while (nextBeat < context.currentTime + 0.18 && scheduled++ < 4) {
-      const bar = Math.floor(beat / 4) % 16,
+      const bar = Math.floor(beat / 4) % score.melody.length,
         position = beat % 4;
-      if (position === 0) {
-        for (const note of score.chords[bar])
-          tone(note, nextBeat, seconds * 3.85, 0.036, 'music');
-        tone(score.bass[bar], nextBeat, seconds * 2.7, 0.075, 'music');
+      const bass = score.bass[bar];
+      const keys = score.chords[bar];
+      // Syncopated, slightly swung comping under a plucked melody.
+      const delay = position % 2 === 0 ? 0 : seconds * 0.075;
+      const start = nextBeat + delay;
+      if (position === 0 || position === 2)
+        tone(
+          bass + (position === 2 && bar % 4 !== 3 ? 7 : 0),
+          start,
+          seconds * 1.67,
+          0.105,
+          'music',
+        );
+      if (position === 1 || position === 3) {
+        keys.forEach((n, i) =>
+          tone(
+            n,
+            start + 0.01 * i,
+            seconds * (position === 1 ? 1.22 : 0.79),
+            0.032,
+            'music',
+            'triangle',
+          ),
+        );
+        tone(86, start, 0.078, 0.014, 'music', 'triangle');
+        tone(88.32, start + 0.025, 0.065, 0.009, 'music');
       }
+      if (position === 0 && bar % 2 === 0)
+        tone(
+          keys[1],
+          start + seconds * 0.63,
+          seconds * 0.72,
+          0.027,
+          'music',
+          'triangle',
+        );
       const note = score.melody[bar][position];
       if (note !== null) {
-        tone(note, nextBeat, seconds * 1.45, 0.095, 'music');
-        // Quiet octave partial supplies a softened bell color without sharp attacks.
-        tone(note + 12, nextBeat, seconds * 0.75, 0.007, 'music');
+        tone(note, start, seconds * 1.22, 0.095, 'music');
+        tone(note + 12, start, seconds * 0.5, 0.017, 'music', 'triangle');
+        if (position === 3 && bar % 4 === 2)
+          tone(
+            note - 12,
+            start + seconds * 0.55,
+            seconds * 0.6,
+            0.036,
+            'music',
+          );
       }
       nextBeat += seconds;
-      beat = (beat + 1) % 64;
+      beat = (beat + 1) % (score.melody.length * 4);
     }
   }
   function sync() {
@@ -282,8 +381,15 @@ export function createAudio(theme: AudioTheme): GameAudio {
       tick();
     } else if (!active() || !enabledMusic) clearTimer();
   }
-  async function resume(): Promise<boolean> {
+  function suspendIfMuted() {
+    if (!enabledMusic && !enabledSfx && context) {
+      stopVoices();
+      void context.suspend().catch(() => {});
+    }
+  }
+  async function resume(gesture = false): Promise<boolean> {
     if (disposed || !authorized || !context) return false;
+    if (!gesture && !enabledMusic && !enabledSfx) return false;
     paused = false;
     if (!visible()) return false;
     try {
@@ -334,7 +440,7 @@ export function createAudio(theme: AudioTheme): GameAudio {
           sfxBus.connect(context.destination);
         }
         authorized = true;
-        return await resume();
+        return await resume(true);
       } catch {
         return false;
       }
@@ -344,6 +450,7 @@ export function createAudio(theme: AudioTheme): GameAudio {
       enabledMusic = !!value;
       if (!value) stopVoices('music');
       sync();
+      suspendIfMuted();
     },
     setMusicVolume(value) {
       musicVolume = clamp(value);
@@ -354,22 +461,35 @@ export function createAudio(theme: AudioTheme): GameAudio {
       enabledSfx = !!value;
       if (!value) stopVoices('sfx');
       sync();
+      suspendIfMuted();
     },
     setSfxVolume(value) {
       sfxVolume = clamp(value);
       if (!disposed) sync();
     },
-    play(event) {
+    play(event, value = 2) {
       if (!active() || !enabledSfx || !context) return;
       const at = context.currentTime + 0.008;
       const phrases: Record<AudioEvent, number[]> = {
-        tap: [60],
-        card: [55, 62],
+        tap: [60 + value * 2],
+        release: [57, 54],
+        bonus: [62, 66, 69, 71, 74],
+        finish: [69, 67, 64, 62],
+        card: [57, 64],
         roll: [55, 62, 59, 64],
-        success: [60, 64, 67],
+        success: [62, 66, 69],
         error: [55, 53],
-        win: [60, 64, 67, 72, 67],
+        win: [62, 66, 69, 73, 74],
       };
+      if (event === 'roll') {
+        // Small paired impacts. The rhythm never samples the game's RNG.
+        [0, 0.038, 0.091, 0.113, 0.18, 0.226, 0.302].forEach((t, i) => {
+          const note = [60, 69, 63, 67, 59, 62, 64][i];
+          tone(note, at + t, 0.085, 0.092 - i * 0.006, 'sfx', 'triangle');
+          tone(note + 17.72, at + t, 0.044, 0.034, 'sfx');
+        });
+        return;
+      }
       const notes = phrases[event];
       if (!notes) return;
       notes.forEach((note, i) =>

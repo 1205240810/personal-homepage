@@ -209,6 +209,8 @@ describe('锦绣织造交互状态', () => {
     );
     selectGems();
     take();
+    fireEvent.click(screen.getByRole('button', { name: /^退还石青/ }));
+    fireEvent.click(screen.getByRole('button', { name: '撤回一枚' }));
     fireEvent.click(screen.getByRole('button', { name: /^退还朱砂/ }));
     fireEvent.click(screen.getByRole('button', { name: /^退还朱砂/ }));
     fireEvent.click(screen.getByRole('button', { name: '确认' }));
@@ -229,6 +231,32 @@ describe('锦绣织造交互状态', () => {
     );
     selectGems();
     expect(screen.getByRole('button', { name: /^拿取/ })).toBeTruthy();
+  });
+  it('allows revising a wrong order, and remembers a free order independently of the game', () => {
+    render(<BrocadeGame />);
+    fireEvent.click(screen.getByRole('button', { name: '订单 5' }));
+    fireEvent.click(screen.getByRole('button', { name: /放入金线/ }));
+    fireEvent.click(screen.getByText('交货'));
+    expect(screen.getByText(/还需调整/)).toBeTruthy();
+    fireEvent.click(screen.getByText('撤回'));
+    fireEvent.click(screen.getByText('交货'));
+    expect(screen.getByText(/交货成功/)).toBeTruthy();
+    fireEvent.click(screen.getByText('开局'));
+    fireEvent.click(screen.getByText('试织订单'));
+    expect(screen.getByText('1 / 10')).toBeTruthy();
+    expect(localStorage.getItem('tscjj:brocade-records:v1')).toBeNull();
+  });
+  it('shows a missing colour and shared gold without revealing an opponent blind reservation', () => {
+    const v = B.viewFor(fixture(), 0);
+    v.market[1][0] = 55;
+    v.players[0].cards = [34, 32, 25];
+    v.players[0].tokens = [1, 0, 2, 1, 2, 1];
+    v.players[1].reserved = [-1];
+    render(<BrocadeTable v={v} names={['你', '对手']} onMove={() => {}} />);
+    fireEvent.click(document.querySelectorAll('.bc-market .bc-pick')[4]);
+    expect(screen.getByText(/金线能补 1 枚，还差 1 枚/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: '购入' }).disabled).toBe(true);
+    expect(screen.getByLabelText('暗订的作坊')).toBeTruthy();
   });
   it('names illustrated cards with their colour, points and complete cost', () => {
     const v = B.viewFor(fixture(), 0);

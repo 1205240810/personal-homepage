@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type KeyboardEvent,
 } from 'react';
 import {
   BookOpen,
@@ -56,7 +55,9 @@ import {
   whiteReply,
   type ProblemSetup,
 } from '@/lib/games/go-problems';
-import { useBoardViewport, useLocalRecords } from './kit';
+import { GoGrid } from './atlas/go-grid';
+import { useCue } from './atlas/sound';
+import { useLocalRecords } from './kit';
 import { usePersistedSetting } from './prefs';
 // Vite provides the default URL export for this worker asset.
 // oxlint-disable-next-line import/default
@@ -255,13 +256,11 @@ export function GoGame() {
   const [level, setLevel] = useState<GoLevel>(2);
   const [matchLevel, setMatchLevel] = useState<GoLevel>(2);
   const [human, setHuman] = useState<Player>(BLACK);
-  const [handicap, setHandicap] = useState(0);
+  const [savedHandicap, setHandicap] = useState(0);
+  const handicap = Math.min(savedHandicap, size === 9 ? 5 : 9);
   usePersistedSetting('go-size', size, setSize, isGoSize);
   usePersistedSetting('go-level', level, setLevel, isGoLevel);
   usePersistedSetting('go-handicap', handicap, setHandicap, isHandicap);
-  useEffect(() => {
-    if (size === 9 && handicap > 5) setHandicap(5);
-  }, [size, handicap]);
   const [history, setHistory] = useState<GoState[]>(() => [newGame(9)]);
   const [komi, setKomi] = useState(7.5);
   const [phase, setPhase] = useState<Phase>('play');
@@ -291,7 +290,8 @@ export function GoGame() {
   /** Black winrate after each AI move, keyed by move number (undo-safe). */
   const [trend, setTrend] = useState<{ n: number; w: number }[]>([]);
   const boardRef = useRef<HTMLFieldSetElement>(null);
-  useBoardViewport(boardRef);
+  const cue = useCue();
+  const [clue, setClue] = useState<number>();
   const aiRef = useRef(ai);
   useEffect(() => {
     aiRef.current = ai;
@@ -370,6 +370,8 @@ export function GoGame() {
 
   function newMatch(as: Player = human) {
     ai.reset();
+    cue('reset');
+    setClue(undefined);
     const shown = shownSettings();
     const sz = shown.sz;
     const hc = Math.min(shown.hc, sz === 9 ? 5 : 9);
@@ -402,6 +404,8 @@ export function GoGame() {
   }
   function openProblem(i: number) {
     ai.reset();
+    cue('open');
+    setClue(undefined);
     const p = GO_PROBLEMS[i];
     const s = setup(p);
     setMode({ kind: 'problem', index: i });
@@ -421,8 +425,10 @@ export function GoGame() {
 
   function humanPlay(p: number) {
     if (phase === 'scoring') {
-      if (!estimating && state.board[p] !== EMPTY)
+      if (!estimating && state.board[p] !== EMPTY) {
+        cue('flag');
         setDead(toggleDead(state, dead, p));
+      }
       return;
     }
     if (phase !== 'play') return;
@@ -430,10 +436,12 @@ export function GoGame() {
     if (state.toPlay !== human) return;
     const r = play(state, p);
     if (!r.ok) {
+      cue('block');
       setMessage(r.reason);
       setAnnounce(r.reason);
       return;
     }
+    cue(r.captured.length ? 'capture' : 'place', state.moves.length);
     setMessage(r.captured.length ? `提掉 ${r.captured.length} 子` : '');
     setHistory([...history, r.state]);
     setAnnounce(
@@ -443,16 +451,20 @@ export function GoGame() {
 
   function problemPlay(p: number, s: ProblemSetup) {
     if (problemState !== 'solving' || state.toPlay !== BLACK) return;
+    setClue(undefined);
     if (p >= 0 && !s.region.includes(p)) {
+      cue('block');
       setMessage('这道题只在标出的区域里下。');
       return;
     }
     if (p < 0 && !problem!.passOk) {
+      cue('block');
       setMessage('这道题需要落子，虚手的话白棋会抢先占到要点。');
       return;
     }
     const r = play(state, p);
     if (!r.ok) {
+      cue('block');
       setMessage(r.reason);
       return;
     }
@@ -477,6 +489,7 @@ export function GoGame() {
       const answer = w ? w.line[0][1] * n + w.line[0][0] : reply;
       const after = play(r.state, answer);
       setHistory([...history, r.state, ...(after.ok ? [after.state] : [])]);
+      cue('block');
       setProblemState('failed');
       setRefuted(
         w?.why ??
@@ -489,6 +502,7 @@ export function GoGame() {
     const captured = r.state.board[s.target] === EMPTY;
     if (captured || problem!.kind === 'live') {
       setHistory([...history, r.state]);
+      cue('win');
       setProblemState('solved');
       setShowExplain(true);
       setMessage(
@@ -504,6 +518,7 @@ export function GoGame() {
     }
     const after = play(r.state, reply);
     setHistory([...history, r.state, ...(after.ok ? [after.state] : [])]);
+    cue('place');
     setMessage(`好棋！白 ${coordName(n, reply)}，继续。`);
   }
   function lineMove(ply: number) {
@@ -524,6 +539,8 @@ export function GoGame() {
         ? preferred
         : options[0];
     if (m === undefined) return;
+    cue('hint');
+    setClue(m);
     if (m < 0) {
       setMessage('提示：这时候最好的应对是不动——点「虚手」。');
       return;
@@ -538,6 +555,8 @@ export function GoGame() {
   function undo() {
     if (history.length < 2 || phase === 'over') return;
     ai.reset();
+    cue('undo');
+    setClue(undefined);
     let k = history.length - 1;
     // Undo the opponent's reply as well, including in problem mode.
     const player = mode.kind === 'game' ? human : BLACK;
@@ -558,6 +577,7 @@ export function GoGame() {
     const r = play(state, -1);
     if (!r.ok) return;
     setHistory([...history, r.state]);
+    cue('pass');
     setAnnounce('你虚手');
     if (r.state.passes >= 2) startScoring();
   }
@@ -565,6 +585,7 @@ export function GoGame() {
     if (phase !== 'play' || mode.kind !== 'game') return;
     ai.reset();
     setPhase('over');
+    cue('lose');
     setResult(`你认输了，${NAME[other(human)]}方胜。`);
     saveRecords(recordGoGame(records, gameKey, false));
   }
@@ -573,6 +594,7 @@ export function GoGame() {
     ai.reset();
     const sc = score(state, komi, dead);
     const won = sc.winner === human;
+    cue(won ? 'win' : 'lose');
     setPhase('over');
     setResult(
       `黑 ${sc.black} 子 ： 白 ${sc.white - komi} 子 + 贴 ${komi} = ${sc.white}。${NAME[sc.winner]}胜 ${sc.margin} 子${won ? '，你赢了！' : '。'}`,
@@ -639,6 +661,7 @@ export function GoGame() {
         aiRef.current.reset();
         setPhase('over');
         const text = `AI 认输：估计胜率 ${Math.round(r.winrate * 100)}%，落后约 ${deficit} 目（已计贴目）。你赢了！`;
+        cue('win');
         setResult(text);
         now.saveRecords(recordGoGame(now.records, now.gameKey, true));
         setAnnounce(text);
@@ -646,6 +669,13 @@ export function GoGame() {
       }
       const res = play(l.state, r.move);
       if (!res.ok) return;
+      cue(
+        r.move < 0 ? 'pass' : res.captured.length ? 'capture' : 'place',
+        moveNo,
+      );
+      if (r.move < 0) setMessage('对手虚手。你也虚手就进入数子。');
+      else if (res.captured.length)
+        setMessage('对手提掉 ' + res.captured.length + ' 子。');
       const blackW = r.blackWinrate;
       setTrend((t) => [
         ...t.filter((x) => x.n < moveNo),
@@ -661,7 +691,7 @@ export function GoGame() {
       cancelled = true;
       request.cancel();
     };
-  }, [aiToMove, state]);
+  }, [aiToMove, state, cue]);
 
   // 形势判断 runs in its own worker, only while it is the human's turn so it
   // never competes with the AI's search.
@@ -687,35 +717,15 @@ export function GoGame() {
 
   const live =
     phase === 'scoring' || phase === 'over' ? score(state, komi, dead) : null;
-  const last = state.moves[state.moves.length - 1];
-  const stars = starPoints(n);
-  const regionSet = new Set(su?.region ?? []);
-
-  function onKey(e: KeyboardEvent<HTMLButtonElement>, p: number) {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const d: Record<string, number> = {
-      ArrowUp: -n,
-      ArrowDown: n,
-      ArrowLeft: -1,
-      ArrowRight: 1,
-    };
-    const step = d[e.key];
-    if (step === undefined) return;
-    e.preventDefault();
-    const x = p % n;
-    if (
-      (e.key === 'ArrowLeft' && x === 0) ||
-      (e.key === 'ArrowRight' && x === n - 1)
-    )
-      return;
-    const q = p + step;
-    if (q < 0 || q >= n * n) return;
-    setFocus(q);
-    boardRef.current
-      ?.querySelector<HTMLButtonElement>(`[data-pt="${q}"]`)
-      ?.focus();
-  }
-
+  const studies = GO_PROBLEMS.map((p, i) => ({ p, i })).filter(
+    ({ p }) => !records.problems.includes(p.id) && problem?.id !== p.id,
+  );
+  const next =
+    studies.find(({ i }) =>
+      mode.kind === 'problem'
+        ? i > mode.index
+        : GO_PROBLEMS[i].id === 'courtyard-double',
+    ) ?? studies[0];
   const stats = records.games[gameKey];
   const status =
     result ||
@@ -733,350 +743,315 @@ export function GoGame() {
 
   return (
     <div className="kit go">
-      <header className="kit-head">
-        <div>
-          <p className="kit-kicker">
-            GO ·{' '}
-            {problem
-              ? `死活题 · ${problem.name}`
-              : `${n} 路 · ${GO_LEVELS[matchLevel].name} · 执${NAME[human]}`}
-          </p>
-          <h2 className="kit-sr">围棋</h2>
-        </div>
-        <select
-          aria-label="模式"
-          value={mode.kind === 'problem' ? mode.index : ''}
-          onChange={(e) =>
-            e.target.value === ''
-              ? newMatch()
-              : openProblem(Number(e.target.value))
-          }
-        >
-          <option value="">对局模式</option>
-          {GO_PROBLEMS.map((p, i) => (
-            <option key={p.id} value={i}>
-              死活题：{p.name}
-              {records.problems.includes(p.id) ? ' ✓' : ''}
-            </option>
-          ))}
-        </select>
-      </header>
-      {!problem && (
-        <div className="kit-row go-setup">
+      <div className="go-panel">
+        <div className="go-print" aria-hidden="true" />
+        <header className="kit-head">
+          <div>
+            <p className="kit-kicker">
+              GO ·{' '}
+              {problem
+                ? `死活题 · ${problem.name}`
+                : `${n} 路 · ${GO_LEVELS[matchLevel].name} · 执${NAME[human]}`}
+            </p>
+            <h2 className="kit-sr">围棋</h2>
+          </div>
           <select
-            ref={sizeSel}
-            aria-label="棋盘"
-            value={size}
-            onChange={(e) => {
-              const value = Number(e.target.value) as GoSize;
-              setSize(value);
-              if (value === 9) setHandicap((h) => Math.min(h, 5));
-            }}
-          >
-            {GO_SIZES.map((s) => (
-              <option key={s} value={s}>
-                {s} 路
-              </option>
-            ))}
-          </select>
-          <select
-            ref={levelSel}
-            aria-label="难度（下局生效）"
-            value={level}
-            onChange={(e) => setLevel(Number(e.target.value) as GoLevel)}
-          >
-            {(Object.keys(GO_LEVELS) as unknown as GoLevel[]).map((l) => (
-              <option key={l} value={l}>
-                {GO_LEVELS[l].name}（{GO_LEVELS[l].note}）
-              </option>
-            ))}
-          </select>
-          <select
-            ref={handicapSel}
-            aria-label="让子"
-            title="让子时黑方先摆子，白方先行"
-            value={handicap}
-            onChange={(e) => setHandicap(Number(e.target.value))}
-          >
-            <option value={0}>不让子</option>
-            {[2, 3, 4, 5, 6, 7, 8, 9]
-              .filter((k) => size > 9 || k <= 5)
-              .map((k) => (
-                <option key={k} value={k}>
-                  让{k}子
-                </option>
-              ))}
-          </select>
-          <button
-            type="button"
-            className="kit-primary"
-            onClick={() => newMatch(BLACK)}
-          >
-            执黑开局
-          </button>
-          <button type="button" onClick={() => newMatch(WHITE)}>
-            执白开局
-          </button>
-        </div>
-      )}
-      <div className="kit-row">
-        <span className="kit-stats">
-          <output
-            className={
-              problemState === 'solved' || result.includes('你赢')
-                ? 'kit-ok'
-                : undefined
+            aria-label="模式"
+            value={mode.kind === 'problem' ? mode.index : ''}
+            onChange={(e) =>
+              e.target.value === ''
+                ? newMatch()
+                : openProblem(Number(e.target.value))
             }
           >
-            {status}
-          </output>
-          {!problem && (
-            <span>
-              提子 黑 {state.captures[BLACK]} · 白 {state.captures[WHITE]} · 贴{' '}
-              {komi}
-            </span>
-          )}
-          {!problem && stats && (
-            <span>
-              本档 {stats.won} 胜 / {stats.played} 局
-            </span>
-          )}
-        </span>
-        <button
-          type="button"
-          onClick={undo}
-          data-shortcut="z"
-          title="悔棋 (Z)"
-          disabled={history.length < 2 || aiToMove || phase === 'over'}
-        >
-          <Undo2 size={15} aria-hidden="true" /> 悔棋
-        </button>
-        {problem ? (
-          <>
-            <button
-              type="button"
-              onClick={hint}
-              disabled={problemState !== 'solving'}
-            >
-              <Lightbulb size={15} aria-hidden="true" /> 提示
-            </button>
-            <button
-              type="button"
-              onClick={humanPass}
-              disabled={problemState !== 'solving'}
-            >
-              <Hand size={15} aria-hidden="true" /> 虚手
-            </button>
-            <button
-              type="button"
-              aria-expanded={showExplain}
-              onClick={() => setShowExplain(!showExplain)}
-            >
-              <BookOpen size={15} aria-hidden="true" /> 解析
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                openProblem(mode.kind === 'problem' ? mode.index : 0)
-              }
-            >
-              <RotateCcw size={15} aria-hidden="true" /> 重来
-            </button>
-          </>
-        ) : phase === 'scoring' ? (
-          <button
-            type="button"
-            className="kit-primary"
-            onClick={confirmScore}
-            disabled={estimating}
-          >
-            确认结算
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={humanPass}
-              disabled={phase !== 'play' || aiToMove}
-            >
-              <Hand size={15} aria-hidden="true" /> 虚手
-            </button>
-            <button type="button" onClick={resign} disabled={phase !== 'play'}>
-              <Flag size={15} aria-hidden="true" /> 认输
-            </button>
-            <button
-              type="button"
-              aria-pressed={judgeOn}
-              onClick={() => {
-                if (!judgeOn) setJudgment(null);
-                setJudgeOn(!judgeOn);
+            <option value="">对局模式 · 选择死活题</option>
+            {GO_PROBLEMS.map((p, i) => (
+              <option key={p.id} value={i}>
+                死活题：{p.name}
+                {records.problems.includes(p.id) ? ' ✓' : ''}
+              </option>
+            ))}
+          </select>
+        </header>
+        {!problem && (
+          <div className="kit-row go-setup">
+            <select
+              ref={sizeSel}
+              aria-label="棋盘"
+              value={size}
+              onChange={(e) => {
+                const value = Number(e.target.value) as GoSize;
+                setSize(value);
+                if (value === 9) setHandicap((h) => Math.min(h, 5));
               }}
             >
-              <Gauge size={15} aria-hidden="true" /> 形势判断
+              {GO_SIZES.map((s) => (
+                <option key={s} value={s}>
+                  {s} 路
+                </option>
+              ))}
+            </select>
+            <select
+              ref={levelSel}
+              aria-label="难度（下局生效）"
+              value={level}
+              onChange={(e) => setLevel(Number(e.target.value) as GoLevel)}
+            >
+              {(Object.keys(GO_LEVELS) as unknown as GoLevel[]).map((l) => (
+                <option key={l} value={l}>
+                  {GO_LEVELS[l].name}（{GO_LEVELS[l].note}）
+                </option>
+              ))}
+            </select>
+            <select
+              ref={handicapSel}
+              aria-label="让子"
+              title="让子时黑方先摆子，白方先行"
+              value={handicap}
+              onChange={(e) => setHandicap(Number(e.target.value))}
+            >
+              <option value={0}>不让子</option>
+              {[2, 3, 4, 5, 6, 7, 8, 9]
+                .filter((k) => size > 9 || k <= 5)
+                .map((k) => (
+                  <option key={k} value={k}>
+                    让{k}子
+                  </option>
+                ))}
+            </select>
+            <button
+              type="button"
+              className="kit-primary"
+              onClick={() => newMatch(BLACK)}
+            >
+              执黑开局
             </button>
-            <label className="go-check">
-              <input
-                type="checkbox"
-                checked={autoResign}
-                onChange={(e) => saveAutoResign(e.target.checked)}
-              />
-              AI 自动认输
-            </label>
-          </>
+            <button type="button" onClick={() => newMatch(WHITE)}>
+              执白开局
+            </button>
+          </div>
         )}
-      </div>
-      {message && <p className="kit-brief">{message}</p>}
-      {refuted && (
-        <output className="go-refute">
-          <strong>为什么不行：</strong>
-          {refuted}
-        </output>
-      )}
-      {problem && showExplain && (
-        <div className="go-explain">
-          <p>
-            <strong>解析：</strong>
-            {problem.explain}
-          </p>
-          {problem.line.length > 0 && (
-            <p>
-              主线：
-              {problem.line
-                .map(
-                  ([x, y], i) =>
-                    `${i % 2 ? '白' : '黑'}${x < 0 ? '虚手' : coordName(n, y * n + x)}`,
-                )
-                .join('、')}
-              {correctKeys.length > 1 &&
-                `（同样正确的首手：${correctKeys
-                  .filter((k) => k !== lineMove(0))
-                  .map((k) => (k < 0 ? '虚手' : coordName(n, k)))
-                  .join('、')}）`}
-            </p>
+
+        <div className="go-study">
+          <span>
+            死活题{' '}
+            <b>
+              {records.problems.length} / {GO_PROBLEMS.length}
+            </b>
+          </span>
+          {next && (
+            <button type="button" onClick={() => openProblem(next.i)}>
+              {problem ? '下一道未解题' : '从提子练起'}{' '}
+              <span aria-hidden="true">→</span>
+            </button>
           )}
         </div>
-      )}
-      {ai.compatibility && (
-        <p className="kit-help">
-          后台计算暂不可用，已切换入门强度兼容计算；数子时请手工标记死子。
-        </p>
-      )}
-      {judgeOn && !problem && (
-        <div className="go-judge">
-          <output aria-live="polite">
-            {judged
-              ? judgeSummary
-              : phase !== 'play'
-                ? '形势判断只在对局进行中更新。'
-                : aiToMove
-                  ? '等 AI 落子后再判断…'
-                  : currentJudgment?.j === null
-                    ? '形势判断暂不可用，关闭后重新打开可重试。'
-                    : '形势判断计算中…'}
-          </output>
-          {shownTrend.length >= 2 && <Trend points={shownTrend} />}
-        </div>
-      )}
-      {live && (
-        <p className="kit-help">
-          当前数子：黑 {live.black} · 白 {live.white}（含贴目 {komi}）
-        </p>
-      )}
-      <fieldset
-        ref={boardRef}
-        className={`go-board${phase === 'scoring' ? ' is-scoring' : ''}${judgeOn ? ' is-judging' : ''}`}
-        style={{ ['--n' as string]: n }}
-        aria-label={`${n} 路棋盘。方向键移动，回车落子。`}
-      >
-        {Array.from({ length: n * n }, (_, p) => {
-          const x = p % n;
-          const y = Math.floor(p / n);
-          const c = state.board[p];
-          const owner = live?.territory[p] ?? 0;
-          const cls = [
-            'go-pt',
-            x === 0 && 'is-l',
-            x === n - 1 && 'is-r',
-            y === 0 && 'is-t',
-            y === n - 1 && 'is-b',
-            stars.has(p) && 'is-star',
-            regionSet.has(p) && c === EMPTY && 'is-region',
-          ]
-            .filter(Boolean)
-            .join(' ');
-          return (
+        <div className="kit-row go-actions">
+          <button
+            type="button"
+            onClick={undo}
+            data-shortcut="z"
+            title="悔棋 (Z)"
+            disabled={history.length < 2 || aiToMove || phase === 'over'}
+          >
+            <Undo2 size={15} aria-hidden="true" /> 悔棋
+          </button>
+          {problem ? (
+            <>
+              <button
+                type="button"
+                onClick={hint}
+                disabled={problemState !== 'solving'}
+              >
+                <Lightbulb size={15} aria-hidden="true" /> 提示
+              </button>
+              <button
+                type="button"
+                onClick={humanPass}
+                disabled={problemState !== 'solving'}
+              >
+                <Hand size={15} aria-hidden="true" /> 虚手
+              </button>
+              <button
+                type="button"
+                aria-expanded={showExplain}
+                onClick={() => setShowExplain(!showExplain)}
+              >
+                <BookOpen size={15} aria-hidden="true" /> 解析
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openProblem(mode.kind === 'problem' ? mode.index : 0)
+                }
+              >
+                <RotateCcw size={15} aria-hidden="true" /> 重来
+              </button>
+            </>
+          ) : phase === 'scoring' ? (
             <button
-              key={p}
               type="button"
-              data-pt={p}
-              className={cls}
-              tabIndex={focus === p ? 0 : -1}
-              aria-label={`${coordName(n, p)}${c === BLACK ? ' 黑子' : c === WHITE ? ' 白子' : ''}${dead.has(p) ? '（死）' : ''}${last === p ? '，上一手' : ''}`}
-              onClick={() => humanPlay(p)}
-              onKeyDown={(e) => onKey(e, p)}
-              onFocus={() => setFocus(p)}
+              className="kit-primary"
+              onClick={confirmScore}
+              disabled={estimating}
             >
-              {c !== EMPTY && (
-                <span
-                  className={`go-stone ${c === BLACK ? 'is-black' : 'is-white'}${dead.has(p) ? ' is-dead' : ''}${last === p ? ' is-last' : ''}`}
-                  aria-hidden="true"
-                />
-              )}
-              {live && c === EMPTY && owner !== 0 && (
-                <span
-                  className={`go-terr ${owner === BLACK ? 'is-black' : 'is-white'}`}
-                  aria-hidden="true"
-                />
-              )}
-              {live && dead.has(p) && (
-                <span
-                  className={`go-terr ${c === BLACK ? 'is-white' : 'is-black'}`}
-                  aria-hidden="true"
-                />
-              )}
-              {currentJudgment?.j &&
-                Math.abs(currentJudgment.j.ownership[p]) >= 0.2 &&
-                (c === EMPTY ||
-                  (c === BLACK) !== currentJudgment.j.ownership[p] > 0) && (
-                  <span
-                    className={`go-own ${currentJudgment.j.ownership[p] > 0 ? 'is-black' : 'is-white'}`}
-                    style={{
-                      ['--a' as string]: Math.abs(
-                        currentJudgment.j.ownership[p],
-                      ).toFixed(2),
-                    }}
-                    aria-hidden="true"
-                  />
-                )}
+              确认结算
             </button>
-          );
-        })}
-      </fieldset>
-      <p className="kit-help">
-        棋盘、难度和让子在重新开局后生效。点交叉点落子；键盘用方向键移动、回车落子，Z
-        悔棋。中国规则数子（子 +
-        围住的空），提子、禁止自杀、劫（不能立即提回）。
-        双方连续虚手后进入数子：AI 先估计死子，你可以点棋块修改再确认。AI
-        用蒙特卡洛树搜索（RAVE + 3×3 棋形模拟 +
-        搜索树复用）在后台线程思考，共十档；9 路最强，13/19 路明显变弱。
-        「形势判断」显示胜率、目差估计和归属图（方块越实越确定）；AI
-        在大势已去时会认输（入门档不认输，可关闭）。
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={humanPass}
+                disabled={phase !== 'play' || aiToMove}
+              >
+                <Hand size={15} aria-hidden="true" /> 虚手
+              </button>
+              <button
+                type="button"
+                onClick={resign}
+                disabled={phase !== 'play'}
+              >
+                <Flag size={15} aria-hidden="true" /> 认输
+              </button>
+              <button
+                type="button"
+                aria-pressed={judgeOn}
+                onClick={() => {
+                  if (!judgeOn) setJudgment(null);
+                  setJudgeOn(!judgeOn);
+                }}
+              >
+                <Gauge size={15} aria-hidden="true" /> 形势判断
+              </button>
+              <label className="go-check">
+                <input
+                  type="checkbox"
+                  checked={autoResign}
+                  onChange={(e) => saveAutoResign(e.target.checked)}
+                />
+                AI 自动认输
+              </label>
+            </>
+          )}
+        </div>
+
+        <div className="go-remarks">
+          {message && <p className="kit-brief">{message}</p>}
+          {refuted && (
+            <output className="go-refute">
+              <strong>为什么不行：</strong>
+              {refuted}
+            </output>
+          )}
+          {problem && showExplain && (
+            <div className="go-explain">
+              <p>
+                <strong>解析：</strong>
+                {problem.explain}
+              </p>
+              {problem.line.length > 0 && (
+                <p>
+                  主线：
+                  {problem.line
+                    .map(
+                      ([x, y], i) =>
+                        `${i % 2 ? '白' : '黑'}${x < 0 ? '虚手' : coordName(n, y * n + x)}`,
+                    )
+                    .join('、')}
+                  {correctKeys.length > 1 &&
+                    `（同样正确的首手：${correctKeys
+                      .filter((k) => k !== lineMove(0))
+                      .map((k) => (k < 0 ? '虚手' : coordName(n, k)))
+                      .join('、')}）`}
+                </p>
+              )}
+            </div>
+          )}
+          {ai.compatibility && (
+            <p className="kit-help">
+              后台计算暂不可用，已切换入门强度兼容计算；数子时请手工标记死子。
+            </p>
+          )}
+          {judgeOn && !problem && (
+            <div className="go-judge">
+              <output aria-live="polite">
+                {judged
+                  ? judgeSummary
+                  : phase !== 'play'
+                    ? '形势判断只在对局进行中更新。'
+                    : aiToMove
+                      ? '等 AI 落子后再判断…'
+                      : currentJudgment?.j === null
+                        ? '形势判断暂不可用，关闭后重新打开可重试。'
+                        : '形势判断计算中…'}
+              </output>
+              {shownTrend.length >= 2 && <Trend points={shownTrend} />}
+            </div>
+          )}
+        </div>
+      </div>
+      <section className="go-station" aria-label="棋局">
+        <div className="kit-row go-caption">
+          <span className="kit-stats" data-side={state.toPlay}>
+            <output
+              className={
+                problemState === 'solved' || result.includes('你赢')
+                  ? 'kit-ok'
+                  : undefined
+              }
+            >
+              {status}
+            </output>
+            {!problem && (
+              <span>
+                提子 黑 {state.captures[BLACK]} · 白 {state.captures[WHITE]} ·
+                贴 {komi}
+              </span>
+            )}
+            {!problem && stats && (
+              <span>
+                本档 {stats.won} 胜 / {stats.played} 局
+              </span>
+            )}
+          </span>
+        </div>
+        <GoGrid
+          n={n}
+          cells={state.board}
+          moves={state.moves}
+          revision={state}
+          boardRef={boardRef}
+          focus={focus}
+          onFocus={setFocus}
+          phase={phase}
+          dead={dead}
+          onPlay={humanPlay}
+          side={state.toPlay}
+          canPlace={phase === 'play' && !aiToMove && problemState === 'solving'}
+          territory={live?.territory}
+          judging={judgeOn && !problem}
+          ownership={currentJudgment?.j?.ownership}
+          region={su?.region}
+          target={su?.target}
+          clue={clue}
+        />
+        {live && (
+          <p className="kit-help">
+            当前数子：黑 {live.black} · 白 {live.white}（含贴目 {komi}）
+          </p>
+        )}
+      </section>
+      <p className="kit-help go-guide">
+        选好路数、难度和让子后，点执黑或执白开局。方向键移动，回车落子，Z
+        悔棋。开启落子确认后再点同一点落子，Esc 取消。
+        形势判断用方块标记地盘，颜色越实越有把握。双方连续虚手后，点棋块调整死子，再按中国规则数子。
+        十档 AI 中入门档不会自动认输，9 路棋盘上的棋力较强。
       </p>
       <p className="kit-sr" aria-live="polite">
         {announce}
       </p>
     </div>
   );
-}
-
-function starPoints(n: number) {
-  const e = n >= 13 ? 3 : 2;
-  const mid = (n - 1) >> 1;
-  const xs = n >= 13 ? [e, mid, n - 1 - e] : [e, n - 1 - e];
-  const s = new Set<number>();
-  for (const x of xs) for (const y of xs) s.add(y * n + x);
-  if (n === 9) s.add(mid * n + mid);
-  return s;
 }
 
 function summarize(j: GoJudgment) {

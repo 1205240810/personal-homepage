@@ -97,6 +97,9 @@
   gap: 14px;
   align-items: center;
 }
+/* A fieldset's anonymous inner box must not be the positioning reference
+   for board coordinates. Keep SVG and interactive tiles on a shared div. */
+.puzzle-bench > .puzzle-group,
 .puzzle-bench > .game-result {
   width: 100%;
 }

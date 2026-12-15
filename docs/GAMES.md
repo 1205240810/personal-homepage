@@ -9,44 +9,44 @@
 | 地址                    | 功能                                                                        |
 | ----------------------- | --------------------------------------------------------------------------- |
 | `/games`                | 28 款单机游戏，其中 11 款支持联机，9 款提供今日挑战                         |
-| `/games/holdem-lab`     | 2–9 人自定义练习室，逐步决策评分与教学复盘                                  |
+| `/games/holdem-lab` | 远洋牌室，2–9 席、24 道七选五练习、逐手评分与全桌回放 |
 | `/games/holdem-lab/online` | 两位真人与 1–3 位 AI 同桌，底牌仅自己可见                                   |
-| `/games/blackjack`      | 标准筹码 21 点、新手教程及原有休闲模式                                      |
+| `/games/blackjack` | 暗牌 21，标准规则、休闲对局、Hi-Lo 记牌及 24 道星图练习 |
 | `/games/blackjack/online` | 两人轮流坐庄，闲家先行动，每步限时 30 秒                                    |
-| `/games/sudoku`         | 120 道数独、题库选题和逐步推理教练                                          |
-| `/games/yahtzee`        | 十三分栏快艇骰子、AI 对局及完整中途存档                                     |
-| `/games/stud`           | 双人五张梭哈、封顶下注和赛后逐步决策建议                                    |
-| `/games/signal-pulse`   | 三十关与每日 4×4 至 6×6 灯阵、最短步数与星级                                |
-| `/games/circuit-repair` | 旋转线路接通全部端点灯，四种尺寸与今日线路                                  |
-| `/games/mech-sweeper`   | 机甲主题扫雷，三档难度、今日检修与保险丝                                    |
-| `/games/fault-finder`   | 按传感器读数推断故障模块，答案唯一、今日排查                                |
-| `/games/life`           | 康威生命游戏沙盒：画格、图案库、构造挑战与今日引线                          |
-| `/games/langton`        | 朗顿蚂蚁：多蚂蚁、自定义转向规则、高速路检测                                |
-| `/games/sand`           | 落沙模拟：沙、水、墙、火、植物、油、烟的相互作用                            |
-| `/games/laser`          | 光线反射：镜子与分光镜、手工 + 随机关卡、星级、今日光路                     |
-| `/games/flow`           | 连线解谜：同色连线铺满棋盘，5–9 尺寸、今日连线、最快用时                    |
-| `/games/hashi`          | 数桥（Hashiwokakero）：唯一解生成、三档尺寸、提示、今日数桥                 |
-| `/games/maze`           | 迷宫竞速：四种生成算法与生成动画、键盘/滑动、计时与今日迷宫                 |
-| `/games/rulewords`      | 改写规则：推字块组成「名词 是 属性」规则的原创解谜，12 关，撤销/重来        |
-| `/games/timeloop`       | 时间回溯：录像重演的过去的自己、压力板与正/反向门，10 关，撤销/重来         |
-| `/games/chess`          | 国际象棋：完整规则、十档 Web Worker AI、悔棋/翻转/棋谱、28 道带解析与错着反击的残局            |
-| `/games/go`             | 围棋：三种棋盘、劫与禁着、数子与死子标记、十档 MCTS Worker AI、让子、29 道带解析的死活题 |
+| `/games/sudoku` | 九间数独，240 道唯一解、八个主题、候选笔记和逐步推理 |
+| `/games/yahtzee` | 快艇骰子，十三分栏、八段航程、16 道留骰练习、中途存档 |
+| `/games/stud` | 绯夜五张梭哈，双人封顶下注、16 道读牌练习、末张推演与赛后建议 |
+| `/games/signal-pulse` | 信号接力，30 关、12 幅 6×6 星图、每日三种灯阵、试按预览与星级 |
+| `/games/circuit-repair` | 线路检修，旋转线路接通全部端点，四种尺寸、今日线路及主板复电 12 关 |
+| `/games/mech-sweeper` | 机甲扫雷，三档难度、保险丝、今日检修及月面勘探 12 关 |
+| `/games/fault-finder` | 故障排查，交叉读数、唯一解、今日排查及检修班次 12 关 |
+| `/games/life` | 生命游戏，20 种图案、12 道构造挑战和今日引线 |
+| `/games/langton` | 朗顿蚂蚁，六个轨迹标本、缩放跟随、自定义转向和高速路检测 |
+| `/games/sand` | 落沙模拟，六个可编辑场景、八种笔刷、单步与撤回 |
+| `/games/laser` | 光线反射，18 道手工关、随机题与今日光路，按参考解件数评星 |
+| `/games/flow` | 连线解谜，5–9 路、今日连线及城市灯带 12 关，允许多种解法 |
+| `/games/hashi` | 数桥，唯一解生成、三档尺寸、逐步提示、今日数桥及群岛航线 12 关 |
+| `/games/maze` | 迷宫竞速，生成演示、四种算法、今日迷宫及逐风赛道 12 关 |
+| `/games/rulewords` | 改写规则，推动字块改变规则，24 关，支持撤回与重来 |
+| `/games/timeloop` | 时间回溯，借过去的自己开门，20 关，支持撤销与重来 |
+| `/games/chess` | 国际象棋，十档 AI、拖放升变与棋谱回看，40 道战术题和 2 个基本残局 |
+| `/games/go` | 围棋，三种尺寸、十档 MCTS AI、让子和点目，38 道带解析的死活与吃子题 |
 | `/games/go/online`      | 双人围棋，支持让子、悔棋与双方确认点目                                      |
-| `/games/hanami`         | 花街七席：四种行动、跨轮好感、五档隐藏信息 Worker AI |
+| `/games/hanami` | 花街七席，宾客图鉴、五档 AI、跨轮彩绸与 12 道公开分礼练习 |
 | `/games/hanami/online`  | 花街七席联机：私密手牌、对方挑牌、双方确认下一轮和再局 |
-| `/games/gomoku`         | 五子棋：15 路、十档 Worker AI / 双人同屏、可选黑棋禁手、悔棋与提示 |
+| `/games/gomoku` | 五子棋，15 路、十档 AI、双人同屏、可选禁手及 24 道棋形练习 |
 | `/games/gomoku/online`  | 五子棋联机：房间码 / 邀请链接、协商悔棋、认输与再局换色 |
-| `/games/quoridor`       | 步步为营：9×9、每人 10 墙、跳子、BFS 防堵死，六档 Worker AI / 双人同屏 |
+| `/games/quoridor` | 步步为营，9×9 双人同屏、六档 AI、双方路线预览及 12 道走子与布墙练习 |
 | `/games/quoridor/online` | 步步为营联机：服务器校验走子与放墙、认输与再局交换先后 |
-| `/games/expedition`     | 丝路远行：五条商路、投契翻倍、满 8 张奖励，五档 PIMC Worker AI |
+| `/games/expedition` | 丝路远行，五条商路、投契计分、五档 AI 和 12 份双路商队委托 |
 | `/games/expedition/online` | 丝路远行联机：私密手牌、双方确认下一轮与再局 |
-| `/games/bazaar`         | 刺桐市集：拿 / 牵骆驼 / 换 / 卖，银牌递减与赏银，三局两胜，五档 Worker AI |
+| `/games/bazaar` | 刺桐市集，换货与出售、银牌与赏银、五档 AI 和 12 份行商账单 |
 | `/games/bazaar/online`  | 刺桐市集联机：私密手牌与赏银、双方确认下一局与再场 |
-| `/games/glaze`          | 琉璃坊：窑口挑砖、料架、照壁连分与终局奖励，五档束搜索 Worker AI |
+| `/games/glaze` | 琉璃坊，窑口选砖、连片计分、五档 AI 和 12 道收窑练习 |
 | `/games/glaze/online`   | 琉璃坊联机：服务器补砖与校验、再局交换先手 |
-| `/games/brocade`        | 锦绣织造：丝线、织品折扣、预订与贵客，15 点声望，五档确定化搜索 Worker AI |
+| `/games/brocade` | 锦绣织造，丝线、折扣、贵客、五档 AI 和 10 份试织订单 |
 | `/games/brocade/online` | 锦绣织造联机：服务器洗牌补牌、暗订保密、再局交换先手 |
-| `/games/junqi`          | 军棋：两人陆战棋，布阵校验、铁路 / 工兵拐弯、行营与大本营，暗棋 / 明棋，五档推理 + 确定化抽样 Worker AI（不偷看） |
+| `/games/junqi` | 军棋，镜像布阵、撤回、明棋与暗棋、五档 AI 及 12 条走法练习路线 |
 | `/games/junqi/online`   | 军棋联机：服务器保管真实阵型当裁判，只下发自己的棋子与交战胜负，再局交换红蓝 |
 | `/games?from=explore`   | 从试作间或地图进入，可返回机甲世界                                          |
 
@@ -56,14 +56,26 @@
 
 `?from=explore` 只记录来路，不包含用户资料或游戏成绩。选择游戏和返回目录时均保留该参数。「返回机甲」打开 `/explore`，不指定 `scene`。离开世界前停止输入并保存位置。通过街机进入会回到街机旁，直接从地图进入则回到之前的位置。布局版本变化或存储不可用时从安全出生点恢复。
 
-各游戏规则集中在 `lib/games/rules.ts`，由 `GameRules` 展示；`GamePageFrame` 和三个独立游戏宿主统一接入，联机路由传入 `online`。手机使用原生模态对话框，限制焦点并隔离游戏快捷键；规则数据与界面由 `scripts/check-rules.ts` 和 `qa/game-rules.check.tsx` 验证。
+各游戏规则集中在 `lib/games/rules.ts`，由 `GameRules` 展示。进入联机页会切换到对应说明。手机弹窗会限制焦点并隔离游戏快捷键。`scripts/check-rules.ts` 与 `standalone/blackjack/qa/game-rules.check.tsx` 检查规则和交互。
 
 游戏室有单机、联机对战和今日挑战三种目录。按分类筛选或搜索中文名、英文 ID 和常用别名，随机开局只在当前结果内选择。模式、分类和检索词分别写入 `mode`、`group` 和 `q` 参数，旧书签 `#solo` 和 `#online` 仍可使用。游戏链接保留 `?from=explore` 来路。
 
 - **联机对战** 只展示目录定义了 `online` 的游戏。在单机目录中点击「联机」也能直达。加入房间时可粘贴完整邀请链接，页面只从中提取房间码。浏览器无法写入剪贴板时，建房者可手动复制链接。
-- **今日挑战** 列出目录设置了 `daily` 字段的游戏，进入游戏后选择当日题目。
+- **今日挑战** 列出目录设置了 `daily` 字段的游戏，链接带 `mode=daily`，进入对应游戏时直接显示当日题目。在机甲世界打开时同时保留 `from=explore`。
 - **最近玩过** 在当前浏览器的 `tscjj:games:recent:v1` 中保存最近 4 个游戏的 ID、访问时间及是否为联机模式。旧记录默认单机。近期列表不存房间码或邀请链接，联机记录回到对应大厅。首次访问不显示这一块。
-- 新增游戏时，在 `components/games/arcade-directory.tsx` 的 `shelves` 中填写分类、短介绍和可选别名，在 `public/art/arcade/<id>.svg` 添加 400×220 的矢量封面。移动端会居中裁切，主要图形应放在画面中部。
+- **封面与搜索** 在 `components/games/arcade-directory.tsx` 的 `shelves` 填写分类、介绍和别名。目录使用 `public/art/arcade/atlas/<id>.webp`（750×500）和 `<id>-sm.webp`（384×256）。缩略图、搜索结果和最近记录共用同一作品。
+
+## 练习与配乐
+
+每款游戏的「上手练习」都有一题，选对后示意图会演示变化。问题与讲解放在 `lib/games/lessons.ts`，插图放在 `components/games/atlas/lesson-figures.tsx`。联机练习只在本地显示，不会代替玩家下棋或出牌，房间计时继续。
+
+六条固定挑战路线各有 12 个种子，见 `lib/games/tracks.ts`。题目与每日挑战、随机开局分开记录。连线解谜只要连对端点、互不相交且覆盖全盘就能过关。光线反射的件数来自参考解，允许更省的摆法。
+
+花街七席、军棋、丝路远行和刺桐市集从开局前的按钮进入专项练习。花街七席只在练习中公开双方藏牌。军棋沿用实盘移动规则计算最短路线。丝路远行接受两路交替出牌，刺桐市集按公开牌价与暗赏下限计分。四者的完成记录分别写入 `tscjj:<id>:study:v1`，不计入对局胜负。信号接力的星图使用 `signal-pulse:sky:v1`，保留原有闯关和每日进度。
+
+游戏室默认静音。常规页面的配乐和音效由 `components/games/atlas/sound.tsx` 管理，混音偏好保存在 `tscjj:arcade:mix:v1`。乐谱由 `lib/games/score.ts` 定义，用 Web Audio 合成，切后台暂停，离开时释放。单机德扑、数独、快艇骰子和梭哈沿用各自的音频面板。暗牌 21 单机的牌桌音效由独立组件管理，配乐在宿主页控制。
+
+`scripts/check-arcade.ts` 检查图像文件、练习、配乐和固定题目。[浏览器验收说明](GAMES-BROWSER.md) 列出了真实操作和联机重连步骤。
 
 ## 模块边界
 
@@ -96,17 +108,17 @@ flowchart LR
 | `components/games/holdem-worker.ts`         | 将权益和复盘计算放到 Worker 中                                                                                                                             |
 | `lib/games/holdem-music.ts`                 | 原创编曲、音量与音源生命周期                                                                                                                               |
 | `lib/games/holdem-voice.ts`                 | 可选中文行动播报与自身语音队列清理                                                                                                                         |
-| `public/assets/poker/portraits/`            | 九席原创透明人物素材                                                                                                                                       |
+| `public/assets/poker/portraits/`            | 旧版九席人物素材，现版使用 `public/art/arcade/atlas/crew.webp`                                                                                                                                       |
 | `standalone/blackjack/src/`                 | 暗牌 21 的单一维护源码、纯规则和教练                                                                                                                       |
 | `scripts/sync-blackjack.mjs`                | 构建前同步独立游戏到宿主运行组件                                                                                                                           |
 | `components/games/blackjack/`               | 客户端按需加载、宿主导航与生成源码                                                                                                                         |
 | `standalone/{sudoku,yahtzee,stud}/`         | 三款独立游戏的维护源码、测试与离线文件                                                                                                                     |
-| `scripts/sync-standalone-games.mjs`         | 同步十九个运行文件，检查生成目录是否过期                                                                                                                   |
+| `scripts/sync-standalone-games.mjs`         | 同步各独立游戏的运行文件，检查生成目录是否过期                                                                                                                   |
 | `components/games/standalone-game-room.tsx` | 三款游戏的按需加载、来路导航和备案入口                                                                                                                     |
 | `lib/pulse-puzzle.ts`                       | 灯阵关卡、按键翻转与最短解求解                                                                                                                             |
 | `lib/pulse-daily.ts`                        | 每日灯阵生成、最短解、星级与分尺寸进度                                                                                                                     |
 | `components/home/pulse-daily.tsx`           | 每日灯阵界面与本机进度恢复                                                                                                                                 |
-| `components/home/pulse-game.tsx`            | 两种入口共同复用的灯阵界面                                                                                                                                 |
+| `components/home/pulse-game.tsx`            | 章节闯关与星图切换。`pulse-sky.tsx` 和 `lib/pulse-sky.ts` 负责星图及存档                                                                                                                                 |
 | `lib/games/circuit-repair.ts`               | 线路检修的生成树出题、通电判定、提示与本机最佳记录                                                                                                         |
 | `components/games/circuit-repair.tsx`       | 线路检修界面：旋转、锁定、撤回、计时与键盘操作                                                                                                             |
 | `lib/games/mech-sweeper.ts`                 | 机甲扫雷的出题、首扫安全、展开与连开、保险丝和本机记录                                                                                                     |
@@ -184,11 +196,11 @@ AI 依据来自实际策略分支与数值诊断，例如范围权益、跟注�
 
 ### 音乐与本机记录
 
-背景音乐是代码原创的低强度 lounge 编曲，通过 Web Audio 播放，不请求远端音频或第三方付费服务。必须由用户点击开启，音量可调，暂停、页面隐藏与离开时暂停或释放音频；音效独立控制。
+单机牌桌的《落日航线》和联机牌桌的《湾岸席位》分别编曲，通过 Web Audio 播放，不请求远端音频或第三方付费服务。必须由用户点击开启，音乐和音效可以分别控制，暂停、页面隐藏与离开时暂停或释放音频。
 
 行动语音使用设备的 [Web Speech 合成接口](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis)，默认关闭。优先选择设备可用的中文声音；没有合适声音时显示状态提示，不下载声音包或要求录音权限。暂停、页面隐藏与离开时取消播报，避免语音队列在后台继续执行。实际音色与是否可用由浏览器和操作系统提供的声音决定。
 
-整屏舞台保留返回导航与备案入口，设置和复盘使用独立可收起面板。人物为统一风格的原创透明半身素材，筹码数量和本轮下注从实际状态生成；动效只解释发牌、下注和结算，遵守 `prefers-reduced-motion`。人物素材与提示词见 `docs/POKER-ART.md`。
+整屏舞台保留返回导航与备案入口，设置和复盘使用独立可收起面板。人物使用九宫格肖像，背景使用邮轮插画。筹码与下注从实际状态生成，动效遵守 `prefers-reduced-motion`。素材位置见 [扑克人物说明](POKER-ART.md)。
 
 练习记录继续使用本机键 `tscjj:holdem-practice:v2`，新记录附加该手的桌况配置，旧五人桌记录按原值保留；旧单挑 v1 不会被覆盖或删除。设置使用 `tscjj:holdem-settings:v2`。记录保存累计手数、盈利手数、虚拟筹码净变化及最近八手的底牌、公共牌、玩家复盘和可选全桌回放。正在进行中的对局不存档，刷新后重新开局。记录和机甲位置存档独立，不上传至文章内容源，也不随 GitHub 同步；不同浏览器、设备或清理站点数据后，记录不共享。存储被禁止时仅在本次页面内保留。灯阵以 `signal-pulse:progress:v1` 保存关卡 ID、棋盘历史、提示次数与最佳记录；刷新后继续，清除网站数据才会移除。
 
@@ -199,11 +211,11 @@ AI 依据来自实际策略分支与数值诊断，例如范围权益、跟注�
 3. 完成可玩的规则、重开或返回流程，再扩展 `GameId` 并添加 `GAMES` 项。填写准确的 `id`、`title`、`description`、`href`、`category`、`controls`、`estimatedDuration`，有每日题时再填 `daily`；不使用 `GamePageFrame` 的页面要自行挂载 `RecentGameMark`；需要专属预览时，在目录展示组件中补准确的示意，不能挪用另一款游戏的画面，也不要用假截图或未来功能填满目录。
 4. 规则有必要时补纯函数验证。至少检查异常输入、可结束性和重新开始；有分数或记录时说明保存范围，并处理存储不可用。
 5. 检查桌面与手机：控件可点击、无横向溢出、键盘焦点清楚，减少动态效果生效。核对从游戏室选游戏、独立地址刷新、返回游戏室、返回机甲和浏览器后退。
-6. 运行 `npm run check` 和目标构建：自托管 Node 使用 `npm run build:node`；Sites 使用 `npm run build`。源码推送与服务器发布是两件事，部署步骤继续遵循 [自有服务器部署](SELF-HOSTING.md)。
+6. 运行 `npm run check` 和 `npm run check:trio`。自托管 Node 使用 `npm run build:node`，Sites 使用 `npm run build`。源码推送与服务器发布是两件事，部署步骤继续遵循 [自有服务器部署](SELF-HOSTING.md)。
 
 试作间的街机角指向游戏室。添加新游戏时可以复用这个入口。只有扩展空间时才需要更改场景模型、节点与地图导出。
 
-数独、快艇骰子与五张梭哈通过同一街机目录进入，分享地址分别稳定为 `sudoku`、`yahtzee`、`stud`。各自保持原有画面与本机存档键；宿主 hydration 后才读取本机记录，共用主站 React。细节及本次审阅见 [三款游戏接入说明](GAMES-TRIO.md)。
+数独、快艇骰子与五张梭哈通过同一街机目录进入，分享地址分别稳定为 `sudoku`、`yahtzee`、`stud`。新版保留原有本机存档键，专项练习独立记录。宿主完成 hydration 后才读取本机记录，共用主站 React。细节及本次审阅见 [三款游戏接入说明](GAMES-TRIO.md)。
 
 ## 修改后重点验证
 
@@ -220,12 +232,12 @@ AI 依据来自实际策略分支与数值诊断，例如范围权益、跟注�
 - 连线解谜：哈密顿路径覆盖全盘、5–9 各 40 个种子参考解铺满且端点不相邻、画线回退与剪断、端点阻挡、缺格与重叠判定、今日连线全年可解、记录校验（`scripts/check-flow.ts`、`standalone/blackjack/qa/flow.check.tsx`）。
 - 数桥：交叉判定、求解器对已知唯一/多解/无解小题计数正确、三档各 25 个种子解唯一且参考解合规、今日数桥连续 60 天可解、循环与禁止交叉、记录校验（`scripts/check-hashi.ts`、`standalone/blackjack/qa/hashi.check.tsx`）。
 - 迷宫：四种算法×三档×10 个种子都是完美迷宫（连通无环）、分步生成、移动与快跑停在岔路、最短路合法、今日迷宫全年完美且算法轮换、记录校验（`scripts/check-maze.ts`、`standalone/blackjack/qa/maze.check.tsx`）。
-- 规则改写：12 关参考解逐关回放必在最后一步获胜、规则横竖解析与变身、推动链/挡/沉/烫、步进不改原状态、记录校验（`scripts/check-rulewords.ts`、`standalone/blackjack/qa/rulewords.check.tsx`）。
-- 时间回溯：10 关参考解逐关回放到达出口且不超限、每关单独一轮到不了出口、多轮关去掉第一个过去的自己即不可解、门与反向门、录像重演与卡住、记录校验（`scripts/check-timeloop.ts`、`standalone/blackjack/qa/timeloop.check.tsx`）。
+- 规则改写：24 关参考解逐关回放必在最后一步获胜、规则横竖解析与变身、推动链/挡/沉/烫、步进不改原状态、记录校验（`scripts/check-rulewords.ts`、`standalone/blackjack/qa/rulewords.check.tsx`）。
+- 时间回溯：20 关参考解逐关回放到达出口且不超限、每关单独一轮到不了出口、多轮关去掉第一个过去的自己即不可解、门与反向门、录像重演与卡住、记录校验（`scripts/check-timeloop.ts`、`standalone/blackjack/qa/timeloop.check.tsx`）。
 - 国际象棋：易位/过路兵/升变、五种终局判定、所有杀题主线以将死结束且关键着法与穷举一致、每个错着的反击经穷举（杀题）或固定深度引擎（得子题）复核、得子题正解确实得子、清空置换表后分析可复现、练习残局合法、AI 抓一步杀与躲吃后、低难度随机、引擎 perft 四个标准局面、记录校验。题库由 `scripts/gen-chess-puzzles.ts` 从 `scripts/chess-puzzle-spec.ts` 生成；`scripts/bench/chess-match.ts` 做新旧引擎与相邻难度自对弈（`scripts/check-chess.ts`、`standalone/blackjack/qa/chess.check.tsx`）。
 - 花街七席：牌数守恒、四种行动、跨轮好感与胜负、隐藏信息 AI、联机座位视图和真实 WebSocket 重连（`scripts/check-hanami.ts`、`scripts/check-hanami-online-regressions.ts`）；构建检查 AI Worker 地址与 standalone 文件一致。
 - 五子棋：连五、长连与可选黑棋禁手、合法 AI 着法、协商悔棋、换色和真实 WebSocket 重连（`scripts/check-gomoku.ts`）；构建额外检查五子棋 Worker 地址与 standalone 文件一致。
-- 围棋：提子与禁止自杀、劫、数子/贴目/死子切换、让子摆放、29 道题正解与有界穷举一致且主线回放成立、每个错着都有反击、AI 开局与合法着法、死子估计、记录校验（`scripts/check-go.ts`、`standalone/blackjack/qa/go.check.tsx`）。
+- 围棋：提子与禁止自杀、劫、数子/贴目/死子切换、让子摆放、38 道题正解与有界穷举一致且主线回放成立、每个错着都有反击、AI 开局与合法着法、死子估计、记录校验（`scripts/check-go.ts`、`standalone/blackjack/qa/go.check.tsx`）。
 - 往返：从街机离开时停步，带来路参数选择游戏，返回原位；浏览器后退恢复页面时不冻结输入。
 - 存储：只记录需要的本机结果，坏记录和不可用存储不会阻止开局；页面分享地址不携带个人记录。
 

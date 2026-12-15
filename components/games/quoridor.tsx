@@ -1,9 +1,22 @@
 'use client';
 
-import { Flag, Lightbulb, Undo2 } from 'lucide-react';
+import {
+  Flag,
+  Lightbulb,
+  Undo2,
+  Mountain,
+  ArrowRight,
+  RotateCcw,
+  ArrowUp,
+  ArrowDown,
+  Footprints,
+  Minus,
+  MoveVertical,
+} from 'lucide-react';
 import {
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -26,6 +39,14 @@ import {
   type QuoridorLevel,
 } from '@/lib/games/quoridor-ai';
 import { QuoridorBoard, type BoardMode } from './quoridor-board';
+import {
+  PASSES,
+  readPasses,
+  trailDiagram,
+  trailOptions,
+  pathLengths,
+} from '@/lib/games/quoridor-passes';
+import { useCue } from './atlas/sound';
 import { GameResult } from './result';
 import { useLocalRecords } from './kit';
 import './kit.css';
@@ -119,6 +140,11 @@ export function QuoridorPlayers({
         <span key={p} className={`qd-player p${p}`}>
           <i aria-hidden="true" />
           <strong>{names[p]}</strong>
+          {p === 0 ? (
+            <ArrowUp size={15} aria-hidden="true" />
+          ) : (
+            <ArrowDown size={15} aria-hidden="true" />
+          )}
           <span className="qd-stock" aria-label={`剩余 ${state.left[p]} 块墙`}>
             {Array.from({ length: WALLS }, (_, k) => (
               <b
@@ -145,36 +171,213 @@ export function ModeSwitch({
   disabled?: boolean;
   wallsLeft: number;
 }) {
+  const cue = useCue();
+  const switchTo = (m: BoardMode) => {
+    cue('select');
+    setMode(m);
+  };
   return (
     <fieldset className="qd-modes" aria-label="操作">
       <button
         type="button"
         aria-pressed={mode === 'move'}
         data-shortcut="m"
-        onClick={() => setMode('move')}
+        onClick={() => switchTo('move')}
         disabled={disabled}
       >
-        走棋
+        <Footprints size={16} aria-hidden="true" /> 走棋
       </button>
       <button
         type="button"
         aria-pressed={mode === 'h'}
         data-shortcut="h"
-        onClick={() => setMode('h')}
+        onClick={() => switchTo('h')}
         disabled={disabled || !wallsLeft}
       >
-        横墙
+        <Minus size={18} aria-hidden="true" /> 横墙
       </button>
       <button
         type="button"
         aria-pressed={mode === 'v'}
         data-shortcut="v"
-        onClick={() => setMode('v')}
+        onClick={() => switchTo('v')}
         disabled={disabled || !wallsLeft}
       >
-        竖墙
+        <MoveVertical size={16} aria-hidden="true" /> 竖墙
       </button>
     </fieldset>
+  );
+}
+
+const NO_PASSES: string[] = [];
+function usePasses() {
+  return useLocalRecords('tscjj:quoridor:passes:v1', readPasses, NO_PASSES);
+}
+function RidgeStudy({
+  index,
+  pick,
+}: {
+  index: number;
+  pick: (i: number | null) => void;
+}) {
+  const [done, save] = usePasses();
+  const p = PASSES[index];
+  const initial = useMemo(() => trailDiagram(p), [p]);
+  const goal = useMemo(() => trailOptions(initial, p), [initial, p]);
+  const [mode, setMode] = useState<BoardMode>(p.task === 'goal' ? 'move' : 'h');
+  const [attempt, setAttempt] = useState<Move | null>(null);
+  const [shown, tell] = useState(false);
+  const [stored, remember] = useState(true);
+  const cue = useCue();
+  const passed =
+    attempt !== null &&
+    goal.moves.some((m) => moveName(m) === moveName(attempt));
+  const trial = useMemo(
+    () => attempt && play(initial, attempt),
+    [attempt, initial],
+  );
+  const before = pathLengths(initial);
+  const after = trial && pathLengths(trial);
+  const objective =
+    p.task === 'goal'
+      ? '用朱棋一步抵达对岸。'
+      : '放一块墙，让黛棋至少多走 ' +
+        goal.extra +
+        ' 格，同时保持朱棋的到岸格数不变。';
+  function take(m: Move) {
+    setAttempt(m);
+    const won = goal.moves.some((g) => moveName(g) === moveName(m));
+    if (won) {
+      cue('win');
+      if (!done.includes(p.id)) remember(save([...done, p.id]) === 'saved');
+    } else cue('erase');
+  }
+  const hint = goal.moves[0];
+  const detail = passed
+    ? p.detail
+    : !attempt || !after
+      ? objective
+      : p.task === 'goal'
+        ? '还没到最上一排，试试一次越过黛棋。'
+        : moveName(attempt) +
+          ' 会让朱棋多走 ' +
+          (after[0] - before[0]) +
+          ' 格，黛棋多走 ' +
+          (after[1] - before[1]) +
+          ' 格。换个位置试试。';
+  return (
+    <div className="kit quoridor qd-solo">
+      <div className="qd-panel">
+        <div className="qd-print" aria-hidden="true" />
+        <div className="qd-index">
+          <select
+            aria-label="山路练习"
+            value={index}
+            onChange={(e) => pick(Number(e.target.value))}
+          >
+            {PASSES.map((item, i) => (
+              <option key={item.id} value={i}>
+                {i + 1} · {item.name}
+                {done.includes(item.id) ? ' ✓' : ''}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => pick(null)}>
+            回到对局
+          </button>
+        </div>
+        <div className="qd-map">
+          <span>
+            山路练习 · {done.length} / {PASSES.length}
+          </span>
+          <div>
+            {PASSES.map((s, i) => (
+              <button
+                type="button"
+                aria-label={'第 ' + (i + 1) + ' 关 ' + s.name}
+                aria-current={index === i ? 'step' : undefined}
+                data-done={done.includes(s.id)}
+                key={s.id}
+                onClick={() => pick(i)}
+              >
+                {i + 1}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="kit-brief" aria-live="polite">
+          {passed ? <b>通过。 </b> : null}
+          {attempt && !passed ? objective + ' ' : ''}
+          {detail}
+          {shown && !passed && ' 试试 ' + moveName(hint) + '。'}
+          {!stored && ' 浏览器未能保存进度。'}
+        </p>
+        <div className="kit-row qd-playback">
+          <button
+            type="button"
+            onClick={() => {
+              setAttempt(null);
+              tell(false);
+              cue('reset');
+            }}
+          >
+            <RotateCcw size={15} />
+            重来
+          </button>
+          {!passed && (
+            <button
+              type="button"
+              onClick={() => {
+                tell(!shown);
+                if (hint.t === 'w') setMode(hint.o);
+                cue('hint');
+              }}
+            >
+              <Lightbulb size={15} />
+              提示
+            </button>
+          )}
+          <button
+            type="button"
+            className={passed ? 'kit-primary' : ''}
+            onClick={() => pick((index + 1) % PASSES.length)}
+          >
+            {passed ? '下一关' : '跳过'}
+            <ArrowRight size={15} />
+          </button>
+        </div>
+      </div>
+      <div className="qd-stage">
+        {p.task === 'wall' && (
+          <fieldset className="qd-modes" aria-label="墙的方向">
+            {(['h', 'v'] as const).map((o) => (
+              <button
+                key={o}
+                type="button"
+                aria-pressed={mode === o}
+                disabled={passed}
+                data-shortcut={o}
+                onClick={() => {
+                  cue('select');
+                  tell(false);
+                  setMode(o);
+                }}
+              >
+                {o === 'h' ? '横墙' : '竖墙'}
+              </button>
+            ))}
+          </fieldset>
+        )}
+        <QuoridorBoard
+          state={passed && trial ? trial : initial}
+          mode={mode}
+          onMove={take}
+          hint={shown && !passed ? hint : null}
+          disabled={passed}
+          you={0}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -188,6 +391,9 @@ export function QuoridorGame({
     level: 3,
   } as Settings);
   const [records, saveRecords] = useLocalRecords(RECORDS, validateRecords, {});
+  const cue = useCue();
+  const [done] = usePasses();
+  const [pass, pick] = useState<number | null>(null);
   const [human, setHuman] = useState<Side>(0);
   const [opening] = useState(() => newGame(0));
   const [game, setGame] = useState<{
@@ -233,7 +439,7 @@ export function QuoridorGame({
   };
   const commitAi = useEffectEvent(commit);
   useEffect(() => {
-    if (!aiTurn) return;
+    if (!aiTurn || pass !== null) return;
     const t0 = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const cancel = requestAi(
@@ -256,9 +462,10 @@ export function QuoridorGame({
       cancel();
       clearTimeout(timer);
     };
-  }, [aiTurn, state, match.level, retry]);
+  }, [aiTurn, state, match.level, retry, pass]);
 
   const start = (side: Side) => {
+    cue('reset');
     recorded.current = false;
     setHintRequest(null);
     setHintError(false);
@@ -294,6 +501,7 @@ export function QuoridorGame({
   const askHint = () => {
     if (aiTurn || state.winner !== null || hinting) return;
     setHintError(false);
+    cue('hint');
     setHintRequest(state);
   };
   const takeBack = () =>
@@ -317,172 +525,203 @@ export function QuoridorGame({
       ? 'AI 思考中…'
       : state.winner === null
         ? match.mode === 'ai'
-          ? `轮到你 · ${mode === 'move' ? '点亮点走棋' : '点交叉点放墙（再点一次确认）'}`
+          ? `轮到你 · ${mode === 'move' ? '点亮点走棋' : '选交叉点放墙'}`
           : `轮到${QD_NAME[state.toPlay]}方`
         : '';
   const won = match.mode === 'ai' ? state.winner === human : true;
+  function visit(i: number | null) {
+    pick(i);
+    setHintRequest(null);
+    cue('open');
+  }
+  if (pass !== null) return <RidgeStudy key={pass} index={pass} pick={visit} />;
   return (
-    <div className="kit quoridor">
-      <header className="kit-head">
-        <div>
-          <p className="kit-kicker">
-            QUORIDOR · 9×9 · 每人 10 墙 ·{' '}
-            {match.mode === 'ai'
-              ? `${QUORIDOR_LEVELS[match.level].name}`
-              : '双人同屏'}
-          </p>
-          <h2 className="kit-sr">步步为营</h2>
-        </div>
-        <a
-          className="qd-online-link"
-          href={`/games/quoridor/online${fromExplore ? '?from=explore' : ''}`}
-        >
-          和朋友联机 →
-        </a>
-      </header>
-      <div className="kit-row">
-        <select
-          aria-label="模式（下局生效）"
-          value={settings.mode}
-          onChange={(e) =>
-            saveSettings({ ...settings, mode: e.target.value as Mode })
-          }
-        >
-          <option value="ai">人机对弈</option>
-          <option value="local">双人同屏</option>
-        </select>
-        {settings.mode === 'ai' && (
+    <div className="kit quoridor qd-solo">
+      <div className="qd-panel">
+        <div className="qd-print" aria-hidden="true" />
+        <header className="kit-head">
+          <div>
+            <p className="kit-kicker">
+              QUORIDOR · 9×9 · 每人 10 墙 ·{' '}
+              {match.mode === 'ai'
+                ? `${QUORIDOR_LEVELS[match.level].name}`
+                : '双人同屏'}
+            </p>
+            <h2 className="kit-sr">步步为营</h2>
+          </div>
+          <a
+            className="qd-online-link"
+            href={`/games/quoridor/online${fromExplore ? '?from=explore' : ''}`}
+          >
+            和朋友联机 →
+          </a>
+        </header>
+        <div className="kit-row qd-setup">
           <select
-            aria-label="难度（下局生效）"
-            value={settings.level}
+            aria-label="模式（下局生效）"
+            value={settings.mode}
             onChange={(e) =>
-              saveSettings({
-                ...settings,
-                level: Number(e.target.value) as QuoridorLevel,
-              })
+              saveSettings({ ...settings, mode: e.target.value as Mode })
             }
           >
-            {(Object.keys(QUORIDOR_LEVELS).map(Number) as QuoridorLevel[]).map(
-              (l) => (
+            <option value="ai">人机对弈</option>
+            <option value="local">双人同屏</option>
+          </select>
+          {settings.mode === 'ai' && (
+            <select
+              aria-label="难度（下局生效）"
+              value={settings.level}
+              onChange={(e) =>
+                saveSettings({
+                  ...settings,
+                  level: Number(e.target.value) as QuoridorLevel,
+                })
+              }
+            >
+              {(
+                Object.keys(QUORIDOR_LEVELS).map(Number) as QuoridorLevel[]
+              ).map((l) => (
                 <option key={l} value={l}>
                   {QUORIDOR_LEVELS[l].name}（{QUORIDOR_LEVELS[l].note}）
                 </option>
-              ),
-            )}
-          </select>
-        )}
-        <button
-          type="button"
-          className="kit-primary"
-          data-shortcut="r"
-          onClick={() => start(0)}
-        >
-          {settings.mode === 'ai' ? '先手开局' : '新开一局'}
-        </button>
-        {settings.mode === 'ai' && (
-          <button type="button" onClick={() => start(1)}>
-            后手开局
-          </button>
-        )}
-      </div>
-      <QuoridorPlayers state={state} names={names} />
-      <div className="kit-row">
-        <ModeSwitch
-          mode={mode}
-          setMode={setMode}
-          disabled={aiTurn || state.winner !== null}
-          wallsLeft={state.left[state.toPlay]}
-        />
-        <button
-          type="button"
-          data-shortcut="z"
-          onClick={takeBack}
-          disabled={!state.history.length || aiTurn}
-        >
-          <Undo2 size={15} aria-hidden="true" /> 悔棋
-        </button>
-        <button
-          type="button"
-          onClick={askHint}
-          disabled={aiTurn || hinting || state.winner !== null}
-        >
-          <Lightbulb size={15} aria-hidden="true" />{' '}
-          {hinting ? '计算中…' : '提示'}
-        </button>
-        {aiError && (
+              ))}
+            </select>
+          )}
           <button
             type="button"
-            onClick={() => (setAiError(false), setRetry((n) => n + 1))}
+            className="kit-primary"
+            data-shortcut="r"
+            onClick={() => start(0)}
           >
-            重试 AI
+            {settings.mode === 'ai' ? '先手开局' : '新开一局'}
           </button>
-        )}
+          {settings.mode === 'ai' && (
+            <button type="button" onClick={() => start(1)}>
+              后手开局
+            </button>
+          )}
+        </div>
+        <QuoridorPlayers state={state} names={names} />
         <button
           type="button"
+          className="qd-begin"
           onClick={() =>
-            commit(resign(state, match.mode === 'ai' ? human : state.toPlay))
+            visit(
+              Math.max(
+                0,
+                PASSES.findIndex((p) => !done.includes(p.id)),
+              ),
+            )
           }
-          disabled={state.winner !== null || !state.history.length || aiTurn}
         >
-          <Flag size={15} aria-hidden="true" /> 认输
+          <Mountain size={19} aria-hidden="true" /> 山路练习{' '}
+          <span>
+            {done.length} / {PASSES.length}
+          </span>
+          <ArrowRight size={16} aria-hidden="true" />
         </button>
-        <span className="kit-stats">
-          <output aria-live="polite">{status}</output>
-          <span>第 {state.history.length} 手</span>
-          {stats && (
-            <span>
-              本档 {stats.won} 胜 / {stats.played} 局
-            </span>
-          )}
-        </span>
       </div>
-      {state.winner !== null && (
-        <GameResult
-          tone={won ? 'win' : 'lose'}
-          title={
-            match.mode === 'ai'
-              ? state.winner === human
-                ? '你赢了'
-                : 'AI 赢了'
-              : `${QD_NAME[state.winner]}方获胜`
-          }
-          actions={[
-            {
-              label: '再来一局',
-              primary: true,
-              onClick: () =>
-                start(match.mode === 'ai' ? ((1 - human) as Side) : 0),
-            },
-          ]}
-        >
-          {state.reason === 'resign'
-            ? match.mode === 'ai'
-              ? state.winner === human
-                ? '对方认输'
-                : '你已认输'
-              : `${QD_NAME[(1 - state.winner) as Side]}方认输`
-            : '率先抵达对岸'}{' '}
-          · 共 {state.history.length} 手
-          {match.mode === 'ai' ? ' · 再来一局交换先后手' : ''}
-        </GameResult>
-      )}
-      <QuoridorBoard
-        state={state}
-        mode={mode}
-        disabled={aiTurn}
-        onMove={onMove}
-        hint={hint}
-        you={match.mode === 'ai' ? human : null}
-      />
-      {hintError && (
-        <p className="kit-brief">
-          <output>提示计算失败，请重试</output>
-        </p>
-      )}
-      {hint && (
-        <p className="kit-brief">提示：可以考虑 {moveName(hint)}（蓝色标记）</p>
-      )}
-      <p className="kit-help">
+      <div className="qd-stage">
+        <div className="kit-row qd-controls">
+          <ModeSwitch
+            mode={mode}
+            setMode={setMode}
+            disabled={aiTurn || state.winner !== null}
+            wallsLeft={state.left[state.toPlay]}
+          />
+          <button
+            type="button"
+            data-shortcut="z"
+            onClick={takeBack}
+            disabled={!state.history.length || aiTurn}
+          >
+            <Undo2 size={15} aria-hidden="true" /> 悔棋
+          </button>
+          <button
+            type="button"
+            onClick={askHint}
+            disabled={aiTurn || hinting || state.winner !== null}
+          >
+            <Lightbulb size={15} aria-hidden="true" />{' '}
+            {hinting ? '计算中…' : '提示'}
+          </button>
+          {aiError && (
+            <button
+              type="button"
+              onClick={() => (setAiError(false), setRetry((n) => n + 1))}
+            >
+              重试 AI
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              commit(resign(state, match.mode === 'ai' ? human : state.toPlay))
+            }
+            disabled={state.winner !== null || !state.history.length || aiTurn}
+          >
+            <Flag size={15} aria-hidden="true" /> 认输
+          </button>
+          <span className="kit-stats">
+            <output aria-live="polite">{status}</output>
+            <span>第 {state.history.length} 手</span>
+            {stats && (
+              <span>
+                本档 {stats.won} 胜 / {stats.played} 局
+              </span>
+            )}
+          </span>
+        </div>
+        {state.winner !== null && (
+          <GameResult
+            tone={won ? 'win' : 'lose'}
+            title={
+              match.mode === 'ai'
+                ? state.winner === human
+                  ? '你赢了'
+                  : 'AI 赢了'
+                : `${QD_NAME[state.winner]}方获胜`
+            }
+            actions={[
+              {
+                label: '再来一局',
+                primary: true,
+                onClick: () =>
+                  start(match.mode === 'ai' ? ((1 - human) as Side) : 0),
+              },
+            ]}
+          >
+            {state.reason === 'resign'
+              ? match.mode === 'ai'
+                ? state.winner === human
+                  ? '对方认输'
+                  : '你已认输'
+                : `${QD_NAME[(1 - state.winner) as Side]}方认输`
+              : '率先抵达对岸'}{' '}
+            · 共 {state.history.length} 手
+            {match.mode === 'ai' ? ' · 再来一局交换先后手' : ''}
+          </GameResult>
+        )}
+        <QuoridorBoard
+          state={state}
+          mode={mode}
+          disabled={aiTurn}
+          onMove={onMove}
+          hint={hint}
+          you={match.mode === 'ai' ? human : null}
+        />
+        {hintError && (
+          <p className="kit-brief">
+            <output>提示计算失败，请重试</output>
+          </p>
+        )}
+        {hint && (
+          <p className="kit-brief">
+            提示：可以考虑 {moveName(hint)}（蓝色标记）
+          </p>
+        )}
+      </div>
+      <p className="kit-help qd-help">
         朱方从下往上、黛方从上往下，先走到对岸任意一格的人赢。每回合要么走一步，要么放一块墙（每人
         10
         块）；墙不能把任何一方的路完全堵死。面对面时可以跳过对方，背后有墙就斜着绕。快捷键：M

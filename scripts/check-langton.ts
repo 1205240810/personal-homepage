@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  ANT_STUDIES,
+  simulateStudy,
+  antBounds,
   MAX_ANTS,
   PRESETS,
   addAnt,
@@ -119,4 +122,27 @@ void test('性能：256×256 上 100 万步不到 1 秒', () => {
   const t = performance.now();
   stepWorld(w, 1_000_000);
   assert.ok(performance.now() - t < 1000);
+});
+
+void test('轨迹标本使用相同的逐步演化，放大区域覆盖每个染色格与所有蚂蚁', () => {
+  for (const s of ANT_STUDIES) {
+    const w = simulateStudy(s);
+    assert.equal(w.ants.length, s.ants);
+    assert.equal(w.steps, s.steps);
+    assert.equal(w.rule.join(''), s.rule);
+    const b = antBounds(w);
+    const inside = (x: number, y: number) =>
+      Math.max(Math.abs(x + 0.5 - b.x), Math.abs(y + 0.5 - b.y)) < b.size / 2;
+    assert.ok(b.size > 18 && b.size < 130);
+    w.cells.forEach((state, i) => {
+      if (state) assert.ok(inside(i % w.width, Math.floor(i / w.width)));
+    });
+    for (const a of w.ants) assert.ok(inside(a.x, a.y));
+  }
+  const w = simulateStudy(ANT_STUDIES[0]);
+  assert.equal(detectHighway(w)?.period, 104);
+  const { x, y } = w.track;
+  stepWorld(w, 104);
+  assert.equal(Math.abs(w.track.x - x), 2);
+  assert.equal(Math.abs(w.track.y - y), 2);
 });

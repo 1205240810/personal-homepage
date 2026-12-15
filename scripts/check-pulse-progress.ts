@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import {
+  skyBoard,
+  freshSky,
+  playSky,
+  readSky,
+  SKY_LEVELS,
+  SKY_LIMIT,
+} from '../lib/pulse-sky.ts';
 import { PULSE_LEVELS, pressPulse, solvePulse } from '../lib/pulse-puzzle.ts';
 import {
   MAX_PULSE_HISTORY,
@@ -416,4 +424,47 @@ void test('每日存档合并各标签页最佳成绩，按步数再按提示数
     }),
     null,
   );
+});
+
+void test('十二幅 6×6 星图的穷举最短解、末四格和存档隔离', () => {
+  const seen = new Set<string>();
+  assert.equal(SKY_LEVELS.length, 12);
+  for (const [index, { board, par }] of SKY_LEVELS.entries()) {
+    const solution = solveDaily(board, 6)!;
+    assert.equal(solution.length, par);
+    assert.equal(board.length, 36);
+    assert.ok(index === 0 || par > SKY_LEVELS[index - 1].par);
+    assert.ok(!seen.has(board.join('')));
+    let shape = board.slice();
+    for (let t = 0; t < 4; t++) {
+      seen.add(shape.join(''));
+      seen.add(shape.map((_, i) => shape[i - (i % 6) + 5 - (i % 6)]).join(''));
+      shape = shape.map((_, i) => shape[(5 - (i % 6)) * 6 + Math.floor(i / 6)]);
+    }
+    let s = { ...freshSky(), index, active: true };
+    for (const cell of solution) {
+      s = playSky(s, cell);
+      assert.deepEqual(readSky(s), s);
+    }
+    assert.equal(s.best[index], par);
+    assert.ok(skyBoard(s).every((x) => !x));
+    assert.equal(playSky(s, 0), s);
+    assert.equal(readSky({ ...s, presses: [...solution, 0] }), null);
+  }
+  const start = freshSky();
+  assert.notDeepEqual(
+    skyBoard(playSky(start, 35)),
+    skyBoard(playSky(start, 3)),
+  );
+  for (const bad of [
+    { presses: [-1] },
+    { presses: [36] },
+    { presses: Array(SKY_LIMIT + 1).fill(0) },
+    { index: 12 },
+    { hint: 2 },
+    { best: { 1: 2 } },
+    { best: { 0: 5 } },
+    { best: { constructor: 6 } },
+  ])
+    assert.equal(readSky({ ...start, ...bad }), null);
 });

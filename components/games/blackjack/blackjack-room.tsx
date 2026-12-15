@@ -20,6 +20,9 @@ export function BlackjackRoom({
   const [Game, setGame] = useState<ComponentType<BlackjackGameProps> | null>(
     null,
   );
+  const [lesson, readLesson] = useState(false);
+  const [rules, readRules] = useState(false);
+  const [mixer, mixing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const returnPath = fromExplore ? '/games?from=explore' : '/games';
@@ -51,9 +54,9 @@ export function BlackjackRoom({
       <GameAudio id="blackjack" musicOnly>
         <div className="blackjack-room-shell">
           <div className="game-rules-bar">
-            <SoundControl />
-            <Lesson id="blackjack" />
-            <GameRules gameId="blackjack" />
+            <SoundControl onActive={mixing} />
+            <Lesson id="blackjack" onActive={readLesson} />
+            <GameRules gameId="blackjack" onModal={readRules} />
             <a
               className="blackjack-room-online"
               href={`/games/blackjack/online${fromExplore ? '?from=explore' : ''}`}
@@ -63,13 +66,14 @@ export function BlackjackRoom({
           </div>
           {Game ? (
             <Game
+              hostPaused={lesson || rules || mixer}
               persist
               onExit={() => window.location.assign(returnPath)}
               className="blackjack-integrated-table"
             />
           ) : (
             <main className="blackjack-room-loading" aria-live="polite">
-              <span>THE QUIET TABLE</span>
+              <span>NIGHT OBSERVATORY</span>
               <h1>暗牌 21</h1>
               <p>
                 {failed ? '牌桌暂时没有加载完成，请重试。' : '正在准备牌桌…'}

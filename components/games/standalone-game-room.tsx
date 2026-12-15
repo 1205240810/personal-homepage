@@ -16,6 +16,7 @@ type EmbeddedGameProps = {
   persist?: boolean;
   globalKeyboard?: boolean;
   className?: string;
+  hostPaused?: boolean;
 };
 const loaders: Record<
   ImportedGameId,
@@ -48,6 +49,8 @@ export function StandaloneGameRoom({
     Game: ComponentType<EmbeddedGameProps>;
   } | null>(null);
   const [failed, setFailed] = useState<ImportedGameId | null>(null);
+  const [lesson, reading] = useState(false);
+  const [rules, showRules] = useState(false);
   const game = getGame(gameId);
   const Game = loaded?.id === gameId ? loaded.Game : null;
   const returnPath = fromExplore ? '/games?from=explore' : '/games';
@@ -78,12 +81,16 @@ export function StandaloneGameRoom({
       />
       <div className={`standalone-room standalone-room-${gameId}`}>
         <div className="game-rules-bar">
-          <Lesson id={gameId} />
-          <GameRules gameId={gameId} />
+          <a href={returnPath} className="trio-back">
+            ← 游戏室
+          </a>
+          <Lesson id={gameId} onActive={reading} />
+          <GameRules gameId={gameId} onModal={showRules} />
         </div>
         {Game ? (
           <Game
             persist
+            hostPaused={lesson || rules}
             globalKeyboard={false}
             className="arcade-integrated-game"
             onExit={() => window.location.assign(returnPath)}

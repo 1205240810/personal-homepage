@@ -20,6 +20,8 @@ import {
   type GomokuAiResult,
   type GomokuLevel,
 } from '@/lib/games/gomoku-ai';
+import { GomokuStudy, StudyStart } from './atlas/gomoku-study';
+import { useCue } from './atlas/sound';
 import { GomokuBoard } from './gomoku-board';
 import { useLocalRecords } from './kit';
 import './kit.css';
@@ -121,6 +123,10 @@ function requestAi(
 }
 
 export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
+  const [study, setStudy] = useState<number | null>(null);
+  const [numbers, setNumbers] = useState(false);
+  const [blocked, setBlocked] = useState('');
+  const cue = useCue();
   const [settings, saveSettings] = useLocalRecords(
     SETTINGS,
     validateSettings,
@@ -149,6 +155,17 @@ export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
   const hinting = hintRequest?.state === state && hint === null && !hintError;
 
   const commit = (next: GomokuState) => {
+    if (next.moves.length < state.moves.length) cue('undo');
+    else if (next.winner !== null)
+      cue(
+        next.winner === 0
+          ? 'turn'
+          : match.mode === 'local' || next.winner === human
+            ? 'win'
+            : 'lose',
+      );
+    else cue('place', next.moves.length);
+    setBlocked('');
     setHint(null);
     setHintRequest(null);
     setHintError(false);
@@ -168,7 +185,7 @@ export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
   const commitAi = useEffectEvent(commit);
 
   useEffect(() => {
-    if (!aiTurn) return;
+    if (!aiTurn || study !== null) return;
     const t0 = Date.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const cancel = requestAi(
@@ -189,7 +206,7 @@ export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
       cancel();
       clearTimeout(timer);
     };
-  }, [aiTurn, state, match.level, retry]);
+  }, [aiTurn, state, match.level, retry, study]);
 
   useEffect(() => {
     if (hintRequest?.state !== state || aiTurn || state.winner !== null) return;
@@ -215,6 +232,8 @@ export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
   const save = (s: Settings) => saveSettings(s);
   const start = (color: Player) => {
     setHuman(color);
+    setBlocked('');
+    cue('reset');
     setHint(null);
     setHintRequest(null);
     setHintError(false);
@@ -232,6 +251,8 @@ export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
     commit(undoMoves(state, Math.min(n, state.moves.length)));
   };
   const askHint = () => {
+    cue('hint');
+    setBlocked('');
     setHint(null);
     setHintError(false);
     // A failed request can be retried without changing the position.
@@ -261,173 +282,237 @@ export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
             ? `轮到你（${NAME[human]}）`
             : `轮到${NAME[state.toPlay]}`;
 
+  function changeStudy(i: number | null) {
+    cue(i === null ? 'reset' : 'open');
+    setHintRequest(null);
+    setStudy(i);
+  }
+  if (study !== null)
+    return (
+      <GomokuStudy
+        key={study}
+        index={study}
+        open={changeStudy}
+        exit={() => changeStudy(null)}
+      />
+    );
   return (
-    <div className="kit gomoku">
-      <header className="kit-head">
-        <div>
-          <p className="kit-kicker">
-            GOMOKU · 15 路 · {match.renju ? '禁手规则' : '自由规则'} ·{' '}
-            {match.mode === 'ai'
-              ? `${GOMOKU_LEVELS[match.level].name} · 执${NAME[human]}`
-              : '双人同屏'}
-          </p>
-          <h2 className="kit-sr">五子棋</h2>
-        </div>
-        <a
-          className="gomoku-online-link"
-          href={`/games/gomoku/online${fromExplore ? '?from=explore' : ''}`}
-        >
-          和朋友联机 →
-        </a>
-      </header>
-      <div className="kit-row">
-        <select
-          aria-label="模式（下局生效）"
-          value={settings.mode}
-          onChange={(e) => save({ ...settings, mode: e.target.value as Mode })}
-        >
-          <option value="ai">人机对弈</option>
-          <option value="local">双人同屏</option>
-        </select>
-        {settings.mode === 'ai' && (
+    <div className="kit gomoku gomoku-solo">
+      <div className="gm-panel">
+        <div className="gm-print" aria-hidden="true" />
+        <header className="kit-head">
+          <div>
+            <p className="kit-kicker">
+              GOMOKU · 15 路 · {match.renju ? '禁手规则' : '自由规则'} ·{' '}
+              {match.mode === 'ai'
+                ? `${GOMOKU_LEVELS[match.level].name} · 执${NAME[human]}`
+                : '双人同屏'}
+            </p>
+            <h2 className="kit-sr">五子棋</h2>
+          </div>
+          <a
+            className="gomoku-online-link"
+            href={`/games/gomoku/online${fromExplore ? '?from=explore' : ''}`}
+          >
+            和朋友联机 →
+          </a>
+        </header>
+        <div className="kit-row gm-setup">
           <select
-            aria-label="难度（下局生效）"
-            value={settings.level}
+            aria-label="模式（下局生效）"
+            value={settings.mode}
             onChange={(e) =>
-              save({
-                ...settings,
-                level: Number(e.target.value) as GomokuLevel,
-              })
+              save({ ...settings, mode: e.target.value as Mode })
             }
           >
-            {(Object.keys(GOMOKU_LEVELS) as unknown as GomokuLevel[]).map(
-              (l) => (
-                <option key={l} value={l}>
-                  {GOMOKU_LEVELS[l].name}（{GOMOKU_LEVELS[l].note}）
-                </option>
-              ),
-            )}
+            <option value="ai">人机对弈</option>
+            <option value="local">双人同屏</option>
           </select>
-        )}
-        <label className="kit-check">
-          <input
-            type="checkbox"
-            checked={settings.renju}
-            onChange={(e) => save({ ...settings, renju: e.target.checked })}
-          />{' '}
-          黑棋禁手（下局生效）
-        </label>
-        <button
-          type="button"
-          className="kit-primary"
-          onClick={() => start(BLACK)}
-        >
-          {settings.mode === 'ai' ? '执黑开局' : '新开一局'}
-        </button>
-        {settings.mode === 'ai' && (
-          <button type="button" onClick={() => start(WHITE)}>
-            执白开局
-          </button>
-        )}
-      </div>
-      <div className="kit-row">
-        <span className="kit-stats">
-          <output
-            className={
-              state.winner !== null &&
-              state.winner === human &&
-              match.mode === 'ai'
-                ? 'kit-ok'
-                : undefined
-            }
-            aria-live="polite"
-          >
-            {status}
-          </output>
-          <span>
-            第 {state.moves.length} 手
-            {last !== undefined ? ` · ${coord(last)}` : ''}
-          </span>
-          {stats && (
-            <span>
-              本档 {stats.won} 胜 / {stats.played} 局
-            </span>
+          {settings.mode === 'ai' && (
+            <select
+              aria-label="难度（下局生效）"
+              value={settings.level}
+              onChange={(e) =>
+                save({
+                  ...settings,
+                  level: Number(e.target.value) as GomokuLevel,
+                })
+              }
+            >
+              {(Object.keys(GOMOKU_LEVELS) as unknown as GomokuLevel[]).map(
+                (l) => (
+                  <option key={l} value={l}>
+                    {GOMOKU_LEVELS[l].name}（{GOMOKU_LEVELS[l].note}）
+                  </option>
+                ),
+              )}
+            </select>
           )}
-        </span>
-        <button
-          type="button"
-          onClick={takeBack}
-          disabled={!state.moves.length || thinking || state.winner !== null}
-        >
-          <Undo2 size={15} aria-hidden="true" /> 悔棋
-        </button>
-        <button
-          type="button"
-          onClick={askHint}
-          disabled={state.winner !== null || aiTurn || hinting}
-        >
-          <Lightbulb size={15} aria-hidden="true" />{' '}
-          {hinting ? '提示计算中…' : '提示'}
-        </button>
-        {aiTurn && aiError && (
-          <button
-            type="button"
-            onClick={() => {
-              setAiError(false);
-              setRetry((n) => n + 1);
-            }}
-          >
-            重试 AI
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() =>
-            commit(resign(state, match.mode === 'ai' ? human : state.toPlay))
-          }
-          disabled={state.winner !== null || !state.moves.length}
-        >
-          <Flag size={15} aria-hidden="true" /> 认输
-        </button>
-        {state.winner !== null && (
+          <label className="kit-check">
+            <input
+              type="checkbox"
+              checked={settings.renju}
+              onChange={(e) => save({ ...settings, renju: e.target.checked })}
+            />{' '}
+            黑棋禁手（下局生效）
+          </label>
           <button
             type="button"
             className="kit-primary"
-            onClick={() =>
-              start(
-                match.mode === 'ai' ? (human === BLACK ? WHITE : BLACK) : BLACK,
-              )
-            }
+            onClick={() => start(BLACK)}
           >
-            <RotateCcw size={15} aria-hidden="true" /> 再来一局
+            {settings.mode === 'ai' ? '执黑开局' : '新开一局'}
           </button>
+          {settings.mode === 'ai' && (
+            <button type="button" onClick={() => start(WHITE)}>
+              执白开局
+            </button>
+          )}
+        </div>
+        <StudyStart open={changeStudy} />
+        <div className="gm-legend">
+          <span>
+            <i />
+            上一手
+          </span>
+          <span>
+            <i />
+            提示点
+          </span>
+          {match.renju && (
+            <span>
+              <i />
+              禁手
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="gm-stage">
+        <div className="kit-row gm-buttons">
+          <span className="kit-stats gm-play">
+            <b
+              className="gm-side"
+              data-stone={state.toPlay}
+              aria-hidden="true"
+            />
+            <output
+              className={
+                state.winner !== null &&
+                state.winner === human &&
+                match.mode === 'ai'
+                  ? 'kit-ok'
+                  : undefined
+              }
+              aria-live="polite"
+            >
+              {status}
+            </output>
+            <span>
+              第 {state.moves.length} 手
+              {last !== undefined ? ` · ${coord(last)}` : ''}
+            </span>
+            {stats && (
+              <span>
+                本档 {stats.won} 胜 / {stats.played} 局
+              </span>
+            )}
+          </span>
+          <button
+            type="button"
+            aria-pressed={numbers}
+            onClick={() => {
+              setNumbers(!numbers);
+              cue('tick');
+            }}
+          >
+            手数标记
+          </button>
+          <button
+            type="button"
+            onClick={takeBack}
+            disabled={!state.moves.length || thinking || state.winner !== null}
+          >
+            <Undo2 size={15} aria-hidden="true" /> 悔棋
+          </button>
+          <button
+            type="button"
+            onClick={askHint}
+            disabled={state.winner !== null || aiTurn || hinting}
+          >
+            <Lightbulb size={15} aria-hidden="true" />{' '}
+            {hinting ? '提示计算中…' : '提示'}
+          </button>
+          {aiTurn && aiError && (
+            <button
+              type="button"
+              onClick={() => {
+                setAiError(false);
+                setRetry((n) => n + 1);
+              }}
+            >
+              重试 AI
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              commit(resign(state, match.mode === 'ai' ? human : state.toPlay))
+            }
+            disabled={state.winner !== null || !state.moves.length}
+          >
+            <Flag size={15} aria-hidden="true" /> 认输
+          </button>
+          {state.winner !== null && (
+            <button
+              type="button"
+              className="kit-primary"
+              onClick={() =>
+                start(
+                  match.mode === 'ai'
+                    ? human === BLACK
+                      ? WHITE
+                      : BLACK
+                    : BLACK,
+                )
+              }
+            >
+              <RotateCcw size={15} aria-hidden="true" /> 再来一局
+            </button>
+          )}
+        </div>
+        <GomokuBoard
+          cells={state.cells}
+          marks={numbers ? state.moves : undefined}
+          onForbidden={(i) => {
+            setBlocked(coord(i) + ' 是黑棋禁手，不能在这里落子。');
+            cue('block');
+          }}
+          last={last}
+          line={state.line}
+          forbidden={forbidden}
+          hint={hint}
+          disabled={aiTurn || state.winner !== null}
+          onPlay={onPlay}
+        />
+        {blocked && <output className="kit-brief">{blocked}</output>}
+        {hint !== null && hint >= 0 && (
+          <p className="kit-brief">
+            提示：可以考虑 {coord(hint)}（棋盘上的蓝点）
+          </p>
+        )}
+        {hint === -1 && (
+          <output className="kit-brief">
+            当前没有合法落点，可以认输或重开。
+          </output>
+        )}
+        {hintError && (
+          <output className="kit-brief">
+            提示计算失败，可以重新请求提示。
+          </output>
         )}
       </div>
-      <GomokuBoard
-        cells={state.cells}
-        last={last}
-        line={state.line}
-        forbidden={forbidden}
-        hint={hint}
-        disabled={aiTurn || state.winner !== null}
-        onPlay={onPlay}
-      />
-      {hint !== null && hint >= 0 && (
-        <p className="kit-brief">
-          提示：可以考虑 {coord(hint)}（棋盘上的蓝点）
-        </p>
-      )}
-      {hint === -1 && (
-        <output className="kit-brief">
-          当前没有合法落点，可以认输或重开。
-        </output>
-      )}
-      {hintError && (
-        <output className="kit-brief">提示计算失败，可以重新请求提示。</output>
-      )}
-      <p className="kit-help">
-        黑先，横、竖、斜任意方向连成五子即胜。勾选「黑棋禁手」后按连珠规则：黑棋的三三、四四、长连为禁手（棋盘上以红叉标出），白棋没有禁手。AI
-        分十档，在浏览器后台计算，不会卡住页面。
+      <p className="kit-help gm-rule">
+        黑先，横、竖、斜任意方向连成五子即胜。开启禁手后，黑棋的三三、四四、长连会标出红叉。白棋没有禁手。手数标记能帮你辨认落子顺序，进入星图练习会暂时保留这局棋。
       </p>
     </div>
   );

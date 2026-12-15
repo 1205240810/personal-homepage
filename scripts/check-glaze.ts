@@ -10,6 +10,7 @@ import {
   type Board,
   type GlazeState,
 } from '../lib/games/glaze.ts';
+import { KILN, kilnBoard, layOut } from '../lib/games/glaze-studies.ts';
 import { chooseGlazeMove } from '../lib/games/glaze-ai.ts';
 import { glazeOnline as m } from '../lib/multiplayer/glaze-online.ts';
 
@@ -76,12 +77,58 @@ const w: GlazeState = structuredClone(s);
 w.boards[0].wall[2][wallCol(2, c)] = true;
 assert.throws(() => apply(w, 0, { src: 0, color: c, line: 2 }, rng));
 
+// Exercise every study through the real move engine. There must be more
+// than one legal rack and a single best answer, with no endgame bonuses.
+for (const study of KILN) {
+  const round = newGame(rng, 0);
+  round.factories = round.factories.map(() => []);
+  round.firstInCenter = false;
+  round.center = Array(study.count).fill(study.color);
+  round.boards[0] = kilnBoard(study);
+  const options = legalMoves(round);
+  assert.ok(options.length >= 3);
+  const points = options.map((m) => {
+    const result = apply(round, 0, m, rng);
+    assert.equal(result.phase, 'play');
+    const test = layOut(round.boards[0], study, m.line)!;
+    assert.deepEqual(test.board, result.boards[0]);
+    assert.equal(test.delta, result.lastRound!.gained[0]);
+    return test.delta;
+  });
+  assert.equal(Math.max(...points), study.target);
+  assert.equal(points.filter((p) => p === study.target).length, 1);
+}
+
+const worn = kilnBoard(KILN[0]);
+worn.floor = [0, 1, 2, 3, 4, 0];
+const edge = layOut(worn, { color: 2, count: 4, first: true }, 0)!;
+assert.equal(edge.broken, 3);
+assert.equal(edge.extra, -3);
+assert.equal(edge.penalty, -14);
+assert.equal(edge.delta, 0);
+assert.equal(layOut(worn, { color: 2, count: 2 }, 1), null);
+
 // Random full games conserve tiles and end with a full row.
 for (let k = 0; k < 6; k++) {
   s = newGame(rng, (k % 2) as 0 | 1);
   for (let i = 0; i < 2000 && s.phase !== 'over'; i++) {
     const moves = legalMoves(s);
-    s = apply(s, s.toPlay, moves[Math.floor(rng() * moves.length)], rng);
+    const next = moves[Math.floor(rng() * moves.length)];
+    const { src, color, line } = next;
+    const who = s.toPlay;
+    const batch = {
+      first: src === -1 && s.firstInCenter,
+      color,
+      count: (src === -1 ? s.center : s.factories[src]).filter(
+        (x) => x === color,
+      ).length,
+    };
+    const snapshot = layOut(s.boards[who], batch, line)!;
+    const prev = s.round;
+    s = apply(s, who, next, rng);
+    if (s.phase === 'over' || s.round !== prev) {
+      assert.equal(s.lastRound?.gained[who], snapshot.delta);
+    }
     assert.equal(total(s), 100);
   }
   assert.equal(s.phase, 'over');

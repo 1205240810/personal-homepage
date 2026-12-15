@@ -360,3 +360,47 @@ html[data-theme='tech'] .game-page[data-game] {
     min-height: 44px;
   }
 }
+.game-page[data-mode='solo'] .kit .kit-head > a[href*='/online'] {
+  display: none;
+}
+
+.game-page .kit:is(.hanami, .expedition, .bazaar, .glaze, .brocade) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.game-page[data-mode='solo']
+  .kit:is(.hanami, .expedition, .bazaar, .glaze, .brocade)
+  > .kit-head
+  + .kit-row
+  > select {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .game-page[data-mode='solo']
+    .kit:is(.hanami, .expedition, .bazaar, .glaze, .brocade)
+    > .kit-head
+    + .kit-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .game-page[data-mode='solo']
+    .kit:is(.hanami, .expedition, .bazaar, .glaze, .brocade)
+    > .kit-head
+    + .kit-row
+    button {
+    justify-content: center;
+  }
+  .game-page[data-mode='solo']
+    .kit:is(.hanami, .expedition, .bazaar, .glaze, .brocade)
+    > .kit-head
+    + .kit-row
+    :is(.kit-stats, .kit-brief) {
+    grid-column: 1/-1;
+  }
+  .game-page[data-mode='solo']
+    .kit.expedition
+    > .kit-head
+    + .kit-row
+    select:first-child {
+    grid-column: 1/-1;
+  }
+}

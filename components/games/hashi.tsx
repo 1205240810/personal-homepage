@@ -115,10 +115,6 @@ export function HashiBridges({
     setHistory(history.slice(0, -1));
     setAnnounce('已撤销上一步');
   }
-  function startStop(index: number) {
-    const { option, seed } = TRACKS.hashi.stops[index];
-    load({ kind: 'random', size: option, seed, stop: index });
-  }
   const n = puzzle.size;
   const sizeKey: HashiSize = pick.kind === 'random' ? pick.size : 'medium';
   const status = hashiStatus(
@@ -145,10 +141,6 @@ export function HashiBridges({
     return () => clearInterval(id);
   }, [startedAt, doneIn]);
 
-  useDailyLaunch(initialDaily, ready, () =>
-    load({ kind: 'daily', day: todayParts() }),
-  );
-
   function load(next: Pick) {
     focusResultBoard(boardRef.current?.querySelector<HTMLElement>('button'));
     const p = puzzleFor(next, ready);
@@ -165,6 +157,15 @@ export function HashiBridges({
     setDoneIn(null);
     setHints(0);
     setAnnounce(`新谜题：${p.size}×${p.size}，${p.islands.length} 座岛`);
+  }
+
+  useDailyLaunch(initialDaily, ready, () =>
+    load({ kind: 'daily', day: todayParts() }),
+  );
+
+  function startStop(index: number) {
+    const { option, seed } = TRACKS.hashi.stops[index];
+    load({ kind: 'random', size: option, seed, stop: index });
   }
   function commit(next: number[], edge: number) {
     setBridges(next);
@@ -448,7 +449,7 @@ export function HashiBridges({
           </GameResult>
         )}
 
-        <div className="hashi-inlet" role="status">
+        <output className="hashi-inlet">
           {notice ||
             (status.solved
               ? '所有岛屿都已连通。'
@@ -466,105 +467,106 @@ export function HashiBridges({
                   : status.done === puzzle.islands.length
                     ? '桥数都对了，还要把群岛连成一片。'
                     : '点一座岛查看航线，也可以从岛上滑动架桥。')}
-        </div>
-        <div
-          role="group"
-          ref={boardRef}
-          className="hashi-board"
-          aria-label={`数桥棋盘 ${n}×${n}`}
-          style={{ '--n': n } as React.CSSProperties}
-        >
-          <svg
-            className="hashi-svg"
-            viewBox={`0 0 ${n} ${n}`}
-            aria-hidden="true"
+        </output>
+        <fieldset className="puzzle-group" aria-label={`数桥棋盘 ${n}×${n}`}>
+          <div
+            ref={boardRef}
+            className="hashi-board"
+            style={{ '--n': n } as React.CSSProperties}
           >
-            <defs>
-              <pattern
-                id="hashi-waves"
-                patternUnits="userSpaceOnUse"
-                x="0"
-                y="0"
-                width="1"
-                height=".5"
-              >
-                <path
-                  d="M.24 .27q.125 .14 .25 0q.125 .14 .25 0"
-                  fill="none"
-                  stroke="#fff"
-                  strokeWidth=".024"
-                  opacity=".12"
-                />
-              </pattern>
-            </defs>
-            <rect width={n} height={n} fill="url(#hashi-waves)" />
-            {puzzle.edges.map((e, i) => {
-              const v = bridges[i] ?? 0;
-              if (!v && !links.has(i)) return null;
-              const a = puzzle.islands[e.a],
-                b = puzzle.islands[e.b];
-              const off = v === 2 ? 0.1 : 0;
-              const ox = e.horizontal ? 0 : off,
-                oy = e.horizontal ? off : 0;
-              const cls = !v
-                ? 'hashi-bridge is-preview'
-                : locked.has(i)
-                  ? 'hashi-bridge is-locked'
-                  : 'hashi-bridge';
-              return (
-                <g key={i + '-' + v} className={cls}>
-                  <line
-                    x1={a.x + 0.5 - ox}
-                    y1={a.y + 0.5 - oy}
-                    x2={b.x + 0.5 - ox}
-                    y2={b.y + 0.5 - oy}
+            <svg
+              className="hashi-svg"
+              viewBox={`0 0 ${n} ${n}`}
+              aria-hidden="true"
+            >
+              <defs>
+                <pattern
+                  id="hashi-waves"
+                  patternUnits="userSpaceOnUse"
+                  x="0"
+                  y="0"
+                  width="1"
+                  height=".5"
+                >
+                  <path
+                    d="M.24 .27q.125 .14 .25 0q.125 .14 .25 0"
+                    fill="none"
+                    stroke="#fff"
+                    strokeWidth=".024"
+                    opacity=".12"
                   />
-                  {v === 2 && (
+                </pattern>
+              </defs>
+              <rect width={n} height={n} fill="url(#hashi-waves)" />
+              {puzzle.edges.map((e, i) => {
+                const v = bridges[i] ?? 0;
+                if (!v && !links.has(i)) return null;
+                const a = puzzle.islands[e.a],
+                  b = puzzle.islands[e.b];
+                const off = v === 2 ? 0.1 : 0;
+                const ox = e.horizontal ? 0 : off,
+                  oy = e.horizontal ? off : 0;
+                const cls = !v
+                  ? 'hashi-bridge is-preview'
+                  : locked.has(i)
+                    ? 'hashi-bridge is-locked'
+                    : 'hashi-bridge';
+                return (
+                  <g key={i + '-' + v} className={cls}>
                     <line
-                      x1={a.x + 0.5 + ox}
-                      y1={a.y + 0.5 + oy}
-                      x2={b.x + 0.5 + ox}
-                      y2={b.y + 0.5 + oy}
+                      x1={a.x + 0.5 - ox}
+                      y1={a.y + 0.5 - oy}
+                      x2={b.x + 0.5 - ox}
+                      y2={b.y + 0.5 - oy}
                     />
-                  )}
-                </g>
+                    {v === 2 && (
+                      <line
+                        x1={a.x + 0.5 + ox}
+                        y1={a.y + 0.5 + oy}
+                        x2={b.x + 0.5 + ox}
+                        y2={b.y + 0.5 + oy}
+                      />
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+            {puzzle.islands.map((isl, k) => {
+              const c = counts[k];
+              const state =
+                c > isl.n ? 'is-over' : c === isl.n ? 'is-done' : '';
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  data-island={k}
+                  className={`hashi-island ${state}${selected === k ? ' is-selected' : targets.has(k) ? ' is-target' : ''}`}
+                  style={{ left: pct(isl.x), top: pct(isl.y) }}
+                  tabIndex={k === focus ? 0 : -1}
+                  aria-pressed={selected === k}
+                  aria-label={`第 ${isl.y + 1} 行第 ${isl.x + 1} 列的岛，需要 ${isl.n} 座桥，已有 ${c} 座${c > isl.n ? '，超了' : ''}`}
+                  onFocus={() => setFocus(k)}
+                  onPointerDown={(e) => onDown(e, k)}
+                  onPointerUp={(e) => onUp(e, k)}
+                  onPointerCancel={() => {
+                    press.current = null;
+                    swiped.current = false;
+                  }}
+                  onClick={() => {
+                    if (swiped.current) {
+                      swiped.current = false;
+                      return;
+                    }
+                    tapIsland(k);
+                  }}
+                  onKeyDown={(e) => onKey(e, k)}
+                >
+                  {isl.n}
+                </button>
               );
             })}
-          </svg>
-          {puzzle.islands.map((isl, k) => {
-            const c = counts[k];
-            const state = c > isl.n ? 'is-over' : c === isl.n ? 'is-done' : '';
-            return (
-              <button
-                key={k}
-                type="button"
-                data-island={k}
-                className={`hashi-island ${state}${selected === k ? ' is-selected' : targets.has(k) ? ' is-target' : ''}`}
-                style={{ left: pct(isl.x), top: pct(isl.y) }}
-                tabIndex={k === focus ? 0 : -1}
-                aria-pressed={selected === k}
-                aria-label={`第 ${isl.y + 1} 行第 ${isl.x + 1} 列的岛，需要 ${isl.n} 座桥，已有 ${c} 座${c > isl.n ? '，超了' : ''}`}
-                onFocus={() => setFocus(k)}
-                onPointerDown={(e) => onDown(e, k)}
-                onPointerUp={(e) => onUp(e, k)}
-                onPointerCancel={() => {
-                  press.current = null;
-                  swiped.current = false;
-                }}
-                onClick={() => {
-                  if (swiped.current) {
-                    swiped.current = false;
-                    return;
-                  }
-                  tapIsland(k);
-                }}
-                onKeyDown={(e) => onKey(e, k)}
-              >
-                {isl.n}
-              </button>
-            );
-          })}
-        </div>
+          </div>
+        </fieldset>
         <div className="hashi-legend">
           <span>桥数不足</span>
           <span>正好</span>

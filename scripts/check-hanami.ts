@@ -576,3 +576,49 @@ void describe('hanami over the relay', () => {
     b.close();
   });
 });
+
+void describe('花街分礼练习', () => {
+  void it('replays legal final offers with unique wins in every chapter', async () => {
+    const { INVITATIONS, invitation, divide, giftCount } =
+      await import('../lib/games/hanami-invitations.ts');
+    assert.equal(INVITATIONS.length, 12);
+    const endings = new Set();
+    const films = new Set();
+    for (const stage of INVITATIONS) {
+      const s = invitation(stage);
+      assert.equal(s.round, stage.round);
+      assert.equal(decider(s), 0);
+      assert.equal(s.offer!.kind, stage.last);
+      assert.deepEqual(
+        s.used.map((u) => u.length),
+        [4, 4],
+      );
+      const cards = giftCount(s);
+      const opts = divide(s);
+      assert.equal(opts.filter((o) => o.winner === 0).length, 1);
+      const win = opts.find((o) => o.winner === 0)!;
+      endings.add(win.reason);
+      films.add(JSON.stringify([s.favour, cards, s.offer]));
+      assert.ok(
+        s.offer!.cards.some(
+          (i) =>
+            cards[0][i] === cards[1][i] ||
+            opts.some((o) => o.favour[i] !== opts[0].favour[i]),
+        ),
+      );
+      opts.forEach((o) =>
+        VALUES.forEach((n, i) => {
+          assert.equal(
+            o.counts[0][i],
+            cards[0][i] + o.tray.filter((g) => g === i).length,
+          );
+          assert.ok(o.counts[0][i] + o.counts[1][i] <= n);
+          if (o.counts[0][i] === o.counts[1][i])
+            assert.equal(o.favour[i], s.favour[i]);
+        }),
+      );
+    }
+    assert.equal(films.size, 12);
+    assert.deepEqual(endings, new Set(['points', 'patrons', 'final']));
+  });
+});

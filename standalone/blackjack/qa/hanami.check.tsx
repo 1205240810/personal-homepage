@@ -82,6 +82,24 @@ afterEach(() => {
 });
 
 describe('花街七席本机', () => {
+  it('resolves the last gift locally and leaves the match untouched', () => {
+    vi.mocked(H.newGame).mockRestore();
+    render(<HanamiGame />);
+    fireEvent.click(textButton('分礼练习'));
+    fireEvent.click(screen.getByRole('button', { name: '收下玉簪' }));
+    expect(screen.getByRole('status').textContent).toContain('还没赢');
+    fireEvent.click(textButton('再试一次'));
+    fireEvent.click(screen.getByRole('button', { name: '收下酒壶' }));
+    expect(screen.getByRole('status').textContent).toContain('赢下这局');
+    expect(localStorage.getItem('tscjj:hanami:study:v1')).toEqual('[0]');
+    fireEvent.click(textButton('下一题'));
+    expect(screen.getByLabelText<HTMLSelectElement>('分礼练习题目').value).toBe(
+      '1',
+    );
+    expect(TestWorker.instances).toHaveLength(0);
+    fireEvent.click(textButton('返回介绍'));
+    expect(screen.getByText('今夜七位来客')).toBeTruthy();
+  });
   it('honors the visible start difficulty, then keeps it fixed while settings change', async () => {
     render(<HanamiGame fromExplore />);
     expect(
@@ -290,6 +308,32 @@ describe('花街七席选牌与提交', () => {
     expect(document.querySelector('.hn-marker')).toBe(ribbon);
     expect(ribbon!.classList.contains('to-me')).toBe(true);
     expect(delivered!.isConnected).toBe(false);
+  });
+
+  it('inspects tied seats and a personal secret without counting it twice after reveal', () => {
+    const v = H.viewFor(fixture(), 0);
+    v.favour[0] = 1;
+    v.mySecret = 0;
+    const ui = render(
+      <HanamiTable v={v} names={['你', 'AI']} onMove={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByLabelText('查看琴师 素音的礼物'));
+    const note = () => document.querySelector('.hn-inspect')!.textContent;
+    expect(note()).toContain('你还藏着一份');
+    expect(note()).toContain('彩绸留在对方那边');
+    v.played[0][0] = 1;
+    v.favour[0] = 0;
+    v.phase = 'round-end';
+    v.summary = {
+      round: v.round,
+      counts: v.played,
+      favour: v.favour,
+      secrets: [0, null],
+    };
+    ui.rerender(<HanamiTable v={v} names={['你', 'AI']} onMove={vi.fn()} />);
+    expect(note()).not.toContain('还藏着');
+    expect(note()).toContain('你 1 份');
+    expect(note()).toContain('彩绸留在你这边');
   });
 
   it('names every hand card by its visible gift, preferred guest and value', () => {

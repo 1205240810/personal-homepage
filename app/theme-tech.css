@@ -102,47 +102,6 @@ html[data-theme='tech'] .hn-slot:not(.is-pair-b) em,
 html[data-theme='tech'] .bc-bank-pile em {
   color: var(--paper);
 }
-/* Sudoku states carry game meaning; a generic colour remap cannot flatten them. */
-html[data-theme='tech'] .sg {
-  --sg-bg: var(--paper);
-  --sg-paper: var(--surface);
-  --sg-muted: var(--ink-soft);
-  --sg-line: var(--line-strong);
-}
-html[data-theme='tech']
-  .sg
-  :is(.sg-subtitle, .sg-progress, .sg-puzzle-position) {
-  font-size: 12px;
-}
-html[data-theme='tech'] .sg .sg-primary {
-  background: var(--tech-accent);
-  color: var(--tech-bg);
-}
-html[data-theme='tech'] .sg .sg-primary:hover:not(:disabled) {
-  background: var(--tech-accent-2);
-  color: var(--tech-bg);
-}
-html[data-theme='tech'] .sg .sg-peer {
-  background: var(--surface-sunk);
-}
-html[data-theme='tech'] .sg .sg-hint-unit {
-  background: #39302b;
-}
-html[data-theme='tech'] .sg .sg-same {
-  background: var(--accent-soft);
-}
-html[data-theme='tech'] .sg .sg-selected {
-  background: #205371 !important;
-}
-html[data-theme='tech'] .sg .sg-conflict {
-  background: #391f27 !important;
-  color: #ffb0a3 !important;
-}
-html[data-theme='tech'] .sg .sg-error-tag {
-  background: #391f27;
-  color: #ffb0a3;
-}
-
 /* 背景音乐播放器 */
 html[data-theme='tech'] .music-popover {
   background: var(--surface) !important;

@@ -20,10 +20,14 @@ export function GameRules({
   gameId,
   online = false,
   className,
+  onModal,
+  notifyInline = false,
 }: {
   gameId: GameId;
   online?: boolean;
   className?: string;
+  onModal?: (active: boolean) => void;
+  notifyInline?: boolean;
 }) {
   const entry = GAME_RULES[gameId];
   const data = (online && entry.online) || entry;
@@ -102,6 +106,11 @@ export function GameRules({
     };
   }, [open, mobile]);
 
+  useEffect(() => {
+    if ((!mobile && !notifyInline) || !open || !onModal) return;
+    onModal(true);
+    return () => onModal(false);
+  }, [mobile, open, onModal, notifyInline]);
   const Panel = mobile ? 'dialog' : 'div';
 
   return (
@@ -112,7 +121,7 @@ export function GameRules({
         className="game-rules-trigger"
         aria-label="规则与玩法"
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
         title="规则与玩法（?）"
       >

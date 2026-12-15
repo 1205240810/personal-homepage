@@ -17,7 +17,9 @@ import {
 import { GameResult } from '../result';
 import { useLocalRecords } from '../kit';
 import '../kit.css';
-import { BrocadeTable, Chip } from './table';
+import { BrocadeTable } from './table';
+import { SilkPractice } from './practice';
+import { useCue } from '../atlas/sound';
 import { describeMove, finalText } from './text';
 // Vite provides the default URL export for this worker asset.
 // oxlint-disable-next-line import/default
@@ -113,7 +115,10 @@ export function BrocadeGame({
   const [error, setError] = useState<string | null>(null);
   const state = game?.state ?? null;
   const level = game?.level ?? settings.level;
-  const aiTurn = !!state && state.phase === 'play' && state.toPlay === AI;
+  const [study, practice] = useState(false);
+  const cue = useCue();
+  const aiTurn =
+    !study && !!state && state.phase === 'play' && state.toPlay === AI;
 
   const commit = (next: BrocadeState) => {
     setError(null);
@@ -157,6 +162,8 @@ export function BrocadeGame({
   }, [aiTurn, state, level, retry]);
 
   const start = () => {
+    cue('ready');
+    practice(false);
     setAiError(false);
     setError(null);
     setGame({ level: settings.level, state: newGame(Math.random, ME) });
@@ -227,6 +234,19 @@ export function BrocadeGame({
         >
           {state ? '重新开局' : '开局'}
         </button>
+        {state && (
+          <button
+            type="button"
+            className="bc-study"
+            aria-pressed={study}
+            onClick={() => {
+              cue('open');
+              practice(!study);
+            }}
+          >
+            {study ? '回到对局' : '试织订单'}
+          </button>
+        )}
         {aiError && (
           <button
             type="button"
@@ -241,7 +261,7 @@ export function BrocadeGame({
           </span>
         )}
       </div>
-      {v && state ? (
+      {!study && v && state ? (
         <BrocadeTable
           v={v}
           positionKey={state}
@@ -268,27 +288,13 @@ export function BrocadeGame({
           }
         />
       ) : (
-        <div className="bc-intro">
-          <span aria-hidden="true">
-            {([0, 1, 2, 3, 4, 5] as const).map((g) => (
-              <Chip key={g} g={g} />
-            ))}
-          </span>
-          <p>
-            五色丝线——朱砂、石青、藤黄、黛墨、素丝，外加万能的金线。收丝线、购入织品，每件织品都是以后购物的永久折扣；攒够某几色织品，贵客自会登门。先到
-            15 点声望的一方，在这一圈结束后定胜负。
-          </p>
-          <button type="button" className="kit-primary" onClick={start}>
-            开局
-          </button>
-        </div>
+        <SilkPractice />
       )}
       <p className="kit-help">
-        每回合四选一：取三种不同颜色的丝线各一枚；取同色两枚（该色需剩至少 4
-        枚）；预订一件织品（明牌或牌堆顶暗订，最多 3
-        件，同时得一枚金线）；或支付丝线购入一件织品（已有的同色织品抵扣）。手中丝线上限
-        10 枚，超出须退还。满足贵客要求的织品数时贵客自动登门（+3）。有人到 15
-        点后打完这一圈，声望高者胜，同分比织品少者胜。仅当没有任何可执行行动时可过牌，双方连续被迫过牌则和局。
+        每回合可取三色各一枚、取同色两枚（库存至少 4 枚）、预订或购入。预订上限
+        3 件，若有金线可得一枚。丝线最多留 10
+        枚。织品提供永久折扣，集齐贵客要求的颜色自动加 3 分。有人达到 15
+        分后打完本轮，声望高者胜，同分时织品较少者胜。无行动可选时才可过牌，双方连续过牌为和局。
       </p>
     </div>
   );

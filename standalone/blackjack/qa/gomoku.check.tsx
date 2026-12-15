@@ -60,6 +60,29 @@ afterEach(() => {
 });
 
 describe('五子棋客户端', () => {
+  it('练习暂停实战搜索，解出后标记所有下一手赢点，回到原局继续应着', async () => {
+    render(<GomokuGame />);
+    fireEvent.click(point(112));
+    const pending = latest();
+    fireEvent.click(screen.getByText('星图练习'));
+    expect(pending.terminated).toBe(true);
+    fireEvent.click(point(112));
+    expect(document.querySelectorAll('.is-win')).toHaveLength(5);
+    fireEvent.change(screen.getByLabelText('星图练习'), {
+      target: { value: '23' },
+    });
+    fireEvent.click(point(0));
+    expect(screen.getByText(/可连五的位置/)).toBeTruthy();
+    fireEvent.click(button('提示'));
+    fireEvent.click(document.querySelector('.is-hint')!);
+    expect(document.querySelectorAll('.is-answer')).toHaveLength(4);
+    expect(screen.getByText('已完成 2 / 24')).toBeTruthy();
+    fireEvent.click(button('回到对局'));
+    expect(latest()).not.toBe(pending);
+    await reply(latest(), 113);
+    expect(document.querySelectorAll('.go-stone')).toHaveLength(2);
+    expect(point(112).getAttribute('aria-label')).toBe('H8 黑');
+  });
   it.each(['ai', 'local'])(
     'allows white %s searches to use a point forbidden only to black',
     async (mode) => {

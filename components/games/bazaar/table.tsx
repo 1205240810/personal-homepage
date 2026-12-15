@@ -12,13 +12,13 @@ import {
   type Move,
   type Side,
 } from '@/lib/games/bazaar';
-import { WareArt } from './art';
+import { useCue, useMoveCue } from '../atlas/sound';
+import { PriceStrip, saleText, WareArt } from './art';
 import './bazaar.css';
 
-// CSS, inline SVG and text form a single illustrated card.
+// CSS, art and text form a single illustrated card.
 /* oxlint-disable jsx-a11y/prefer-tag-over-role */
 export function Ware({ c, small }: { c: Card; small?: boolean }) {
-  const camel = c === CAMEL;
   return (
     <span
       className={`bz-card g${c}${small ? ' is-small' : ''}`}
@@ -26,7 +26,6 @@ export function Ware({ c, small }: { c: Card; small?: boolean }) {
       aria-label={cardLabel(c)}
     >
       <WareArt c={c} />
-      <b aria-hidden="true">{camel ? '驼' : GOODS[c].glyph}</b>
       <i aria-hidden="true">{cardLabel(c)}</i>
     </span>
   );
@@ -36,6 +35,7 @@ export function Ware({ c, small }: { c: Card; small?: boolean }) {
 
 const sum = (a: readonly number[]) => a.reduce((x, y) => x + y, 0);
 const pts = (v: BazaarView, p: Side) => {
+  if (v.roundResult) return v.roundResult.points[p];
   const b = v.bonusWon[p];
   return sum(v.won[p]) + (Array.isArray(b) ? sum(b) : 0);
 };
@@ -97,7 +97,20 @@ export function BazaarTable({
     v.you !== null &&
     v.phase === 'play' &&
     v.toPlay === me;
-  const reset = () => setDraft(empty(generation));
+  const [inspect, setInspect] = useState<Good | null>(null);
+  const cue = useCue();
+  useMoveCue(
+    v.round + '/' + v.toPlay + '/' + v.phase,
+    v.last?.move.t === 'sell'
+      ? 'chip'
+      : v.last?.move.t === 'swap'
+        ? 'flip'
+        : 'deal',
+  );
+  const reset = () => {
+    cue('undo');
+    setDraft(empty(generation));
+  };
   const act = (m: Move) => {
     if (!live || submitted.current === generation) return;
     submitted.current = generation;
@@ -109,6 +122,7 @@ export function BazaarTable({
   };
   const toggle = (field: 'take' | 'give', i: number) => {
     if (!live) return;
+    cue(current[field].includes(i) ? 'erase' : 'lift', i);
     setDraft((previous) => {
       const arr = previous[field];
       return {
@@ -138,36 +152,66 @@ export function BazaarTable({
     giveCards.length === take.length &&
     !giveCards.some((c) => takenGoods.includes(c)) &&
     v.hand.length - give.length + take.length <= HAND_LIMIT;
+  const editing = live && (take.length > 0 || giveCards.length > 0);
+  const advice = () => {
+    const received = takenGoods.length;
+    const offered = giveCards.length;
+    const size = v.hand.length - give.length + received;
+    if (sellType !== null)
+      return canSell
+        ? GOODS[sellType].name + ' · ' + saleText(v, sellType, give.length)
+        : GOODS[sellType].name + '至少两件起售。也可再选市集里的两件货来交换。';
+    if (canTakeOne)
+      return (
+        '拿走' +
+        cardLabel(takenGoods[0]) +
+        '，手里将有 ' +
+        size +
+        ' 件货。' +
+        (v.deckCount === 0 ? '货栈已空，拿走后本局结束。' : '')
+      );
+    if (received === 1 && !offered)
+      return '手里已满 7 件。先卖出一些，或同时换入换出至少 2 件。';
+    if (!received)
+      return (
+        '已选 ' +
+        offered +
+        ' 件换出物。再选市集里的不同货物，双方各出至少 2 件。'
+      );
+    if (giveCards.some((c) => takenGoods.includes(c)))
+      return '同一种货不能同时换入和换出。';
+    if (received < 2) return '换货要拿两件以上。再选一件市集里的货。';
+    if (offered !== received)
+      return (
+        '换入 ' +
+        received +
+        '，换出 ' +
+        offered +
+        '。' +
+        (offered > received
+          ? '还要拿 ' + (offered - received) + ' 件货。'
+          : '还要交回 ' + (received - offered) + ' 件货或骆驼。')
+      );
+    if (size > HAND_LIMIT)
+      return (
+        '换完将有 ' + size + ' 件货，超出上限。少用骆驼，改用手中的货交换。'
+      );
+    return (
+      '换入 ' +
+      received +
+      ' 件，交回 ' +
+      give.length +
+      ' 件货和 ' +
+      camelsOut +
+      ' 头骆驼。手里将有 ' +
+      size +
+      ' 件。'
+    );
+  };
   const lastSwap =
     v.last?.move.t === 'swap' && v.last.side === opp ? v.last.move : null;
   return (
     <div className="bz-table">
-      <svg
-        className="bz-harbour"
-        viewBox="0 0 800 220"
-        preserveAspectRatio="xMidYMin slice"
-        aria-hidden="true"
-      >
-        <circle cx="660" cy="56" r="26" className="bz-sun" />
-        <path d="M0 150h800v70H0z" className="bz-sea" />
-        <path
-          d="M0 158c40-6 80 6 120 0s80-6 120 0 80 6 120 0 80-6 120 0 80 6 120 0 80-6 120 0 60 4 80 0"
-          className="bz-wave"
-        />
-        <g className="bz-far">
-          <path d="M40 150v-20l30-10 40 6 50-14 60 12 40-6v32z" />
-          <path d="M92 150V92h4l-6-6h22l-6 6h4v58zM96 86V70h12v16zM94 70l8-10 8 10z" />
-          <path d="M150 150V100h4l-6-6h20l-6 6h4v50zM154 94V80h10v14zM152 80l7-9 7 9z" />
-        </g>
-        <g className="bz-junk">
-          <path d="M470 148h120l-14 14H486z" />
-          <path d="M520 146V70M556 146V86" strokeWidth="2" />
-          <path
-            d="M486 140c4-22 4-44 0-66h36c4 22 4 44 0 66zM528 140c3-16 3-34 0-50h30c3 16 3 34 0 50z"
-            className="bz-sail"
-          />
-        </g>
-      </svg>
       <div className="bz-who">
         <strong>{names[opp]}</strong>
         <span
@@ -193,30 +237,48 @@ export function BazaarTable({
       </div>
       <div className="bz-tokens" aria-label="货物银牌">
         {GOODS.map((g, i) => (
-          <span
+          <button
+            type="button"
+            aria-pressed={inspect === i}
+            aria-label={g.name + ' · 查看剩余银牌'}
+            onClick={() => {
+              setInspect(inspect === i ? null : (i as Good));
+              cue('tick', i);
+            }}
             key={g.name}
             className={`bz-pile g${i}`}
             title={`${g.name}：${v.tokens[i].join('、') || '已售罄'}`}
           >
             <b key={v.tokens[i].length}>{v.tokens[i][0] ?? '—'}</b>
             <i>
-              {g.name} · 余 {v.tokens[i].length}
+              {g.name} <span>余 {v.tokens[i].length}</span>
             </i>
-          </span>
+          </button>
         ))}
         <span className="bz-pile is-bonus">
-          <b>赏</b>
+          <b title="五件及以上用同一档赏银">赏</b>
           <i>
-            三 {v.bonusLeft[3]} · 四 {v.bonusLeft[4]} · 五 {v.bonusLeft[5]}
+            <span>三件余 {v.bonusLeft[3]}</span>
+            <span>四件余 {v.bonusLeft[4]}</span>
+            <span>五件余 {v.bonusLeft[5]}</span>
           </i>
         </span>
       </div>
+      {inspect !== null && (
+        <div className="bz-price-book">
+          <PriceStrip good={inspect} list={v.tokens[inspect]} />
+          <button type="button" onClick={() => setInspect(null)}>
+            收起
+          </button>
+        </div>
+      )}
       <div className="bz-market-wrap">
         <span className="bz-awning" aria-hidden="true" />
         <span className="bz-deck" aria-label={`货栈剩 ${v.deckCount} 张`}>
           <i aria-hidden="true" />
-          {v.deckCount}
+          货栈 {v.deckCount}
         </span>
+        <strong className="bz-banner">刺桐港</strong>
         <fieldset className="bz-market" aria-label="市集">
           {v.market.map((c, i) => {
             const fresh = lastSwap
@@ -239,13 +301,22 @@ export function BazaarTable({
           })}
         </fieldset>
       </div>
-      {status && (
-        <p className="bz-status" aria-live="polite">
-          {status}
-        </p>
+      {editing ? (
+        <div className="bz-status is-quote" aria-live="polite">
+          <span>{advice()}</span>
+          <button type="button" onClick={reset}>
+            清空选择
+          </button>
+        </div>
+      ) : (
+        status && (
+          <p className="bz-status" aria-live="polite">
+            {status}
+          </p>
+        )
       )}
       {live && (
-        <div className="kit-row bz-actions">
+        <div className="kit-row bz-actions bz-trade">
           <button
             type="button"
             className={canTakeOne ? 'kit-primary' : undefined}
@@ -264,6 +335,7 @@ export function BazaarTable({
             onClick={() => act({ t: 'camels' })}
           >
             牵走骆驼 ×{marketCamels}
+            {marketCamels > v.deckCount ? '（收市）' : ''}
           </button>
           <button
             type="button"
@@ -288,11 +360,6 @@ export function BazaarTable({
               ? `卖出 ${give.length} 件${GOODS[sellType].name}`
               : '卖货'}
           </button>
-          {(take.length > 0 || giveCards.length > 0) && (
-            <button type="button" onClick={reset}>
-              清空选择
-            </button>
-          )}
         </div>
       )}
       <div className="bz-mine">
@@ -300,13 +367,14 @@ export function BazaarTable({
           type="button"
           className={`bz-herd${camelsOut ? ' is-selected' : ''}`}
           disabled={!live || !v.camels[me]}
-          onClick={() =>
+          onClick={() => {
+            cue('chip');
             setDraft({
               ...current,
               camelsOut:
                 camelsOut >= Math.min(v.camels[me], 5) ? 0 : camelsOut + 1,
-            })
-          }
+            });
+          }}
           aria-label={`驼队 ${v.camels[me]} 头${camelsOut ? `，换出 ${camelsOut} 头` : ''}（点击增加换出的骆驼）`}
         >
           <Ware c={CAMEL} small />

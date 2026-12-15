@@ -4,22 +4,14 @@ import { Flag, Hand, Undo2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import '@/components/games/kit.css';
 import '@/components/games/go.css';
-import { BLACK, WHITE, coordName } from '@/lib/games/go';
+import { GoGrid } from '@/components/games/atlas/go-grid';
+import { useMoveCue } from '@/components/games/atlas/sound';
+import { BLACK, WHITE } from '@/lib/games/go';
 import type { GoOnlineView } from '@/lib/multiplayer/go-online';
 import { Lobby } from './lobby';
 import { useRoom } from './use-room';
 
 const NAME = { [BLACK]: '黑', [WHITE]: '白' } as const;
-
-function starPoints(n: number) {
-  const e = n >= 13 ? 3 : 2;
-  const mid = (n - 1) >> 1;
-  const xs = n >= 13 ? [e, mid, n - 1 - e] : [e, n - 1 - e];
-  const s = new Set<number>();
-  for (const x of xs) for (const y of xs) s.add(y * n + x);
-  if (n === 9) s.add(mid * n + mid);
-  return s;
-}
 
 export function GoOnline({ fromExplore = false }: { fromExplore?: boolean }) {
   const [snap, client] = useRoom<GoOnlineView>('go');
@@ -131,9 +123,18 @@ function Table({
   act: (a: Record<string, unknown>) => void;
 }) {
   const n = v.size;
-  const stars = starPoints(n);
   const dead = new Set(v.dead);
-  const last = v.moves.length ? v.moves[v.moves.length - 1] : -1;
+  useMoveCue(v.moves.length, v.moves.at(-1) === -1 ? 'pass' : 'place');
+  useMoveCue(
+    v.phase,
+    v.phase === 'over'
+      ? v.result?.winner === v.you
+        ? 'win'
+        : 'lose'
+      : v.phase === 'scoring'
+        ? 'flag'
+        : 'reset',
+  );
   const myTurn = v.started && v.phase === 'play' && v.toPlay === v.you;
   const opp = seat === null ? null : 1 - seat;
   const status = !v.started
@@ -242,49 +243,23 @@ function Table({
           </button>
         </output>
       )}
-      <fieldset
-        className={`go-board${v.phase === 'scoring' ? ' is-scoring' : ''}`}
-        style={{ ['--n' as string]: n }}
-        aria-label={`${n} 路联机棋盘`}
+      <GoGrid
+        n={n}
+        cells={v.board}
+        moves={v.moves}
+        revision={v.positionRevision}
+        side={v.toPlay}
+        phase={v.phase}
+        dead={dead}
+        canPlace={myTurn}
+        online
         disabled={!(myTurn || v.phase === 'scoring')}
-      >
-        {Array.from({ length: n * n }, (_, p) => {
-          const x = p % n;
-          const y = Math.floor(p / n);
-          const c = v.board[p];
-          const cls = [
-            'go-pt',
-            x === 0 && 'is-l',
-            x === n - 1 && 'is-r',
-            y === 0 && 'is-t',
-            y === n - 1 && 'is-b',
-            stars.has(p) && 'is-star',
-          ]
-            .filter(Boolean)
-            .join(' ');
-          return (
-            <button
-              key={p}
-              type="button"
-              data-pt={p}
-              className={cls}
-              aria-label={`${coordName(n, p)}${c === BLACK ? ' 黑子' : c === WHITE ? ' 白子' : ''}${dead.has(p) ? '（死）' : ''}`}
-              onClick={() =>
-                v.phase === 'scoring'
-                  ? c && act({ type: 'toggle-dead', p })
-                  : act({ type: 'move', p })
-              }
-            >
-              {c !== 0 && (
-                <span
-                  className={`go-stone ${c === BLACK ? 'is-black' : 'is-white'}${dead.has(p) ? ' is-dead' : ''}${last === p ? ' is-last' : ''}`}
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          );
-        })}
-      </fieldset>
+        onPlay={(p) => {
+          if (v.phase === 'scoring') {
+            if (v.board[p]) act({ type: 'toggle-dead', p });
+          } else if (myTurn) act({ type: 'move', p });
+        }}
+      />
       <div className="kit-row" role="toolbar" aria-label="对局操作">
         <button
           type="button"

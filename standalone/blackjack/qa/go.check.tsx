@@ -32,6 +32,31 @@ afterEach(() => {
 });
 
 describe('围棋', () => {
+  it('点已有棋子显示气口，试放可以取消，换题不会错误提交', () => {
+    render(<GoGame />);
+    openProblem('courtyard-double');
+    fireEvent.click(pt(39));
+    expect(screen.getByText(/1 口气，被叫吃/)).toBeTruthy();
+    expect(pt(40).classList.contains('is-liberty')).toBe(true);
+    fireEvent.click(screen.getByLabelText('落子确认'));
+    fireEvent.click(pt(40));
+    expect(pt(40).classList.contains('is-proposed')).toBe(true);
+    expect(pt(40).querySelector('.go-stone')).toBeNull();
+    fireEvent.click(screen.getByText('取消'));
+    expect(pt(40).classList.contains('is-proposed')).toBe(false);
+    fireEvent.click(pt(40));
+    openProblem('courtyard-guard');
+    expect(document.querySelector('.go-draft')).toBeNull();
+    fireEvent.click(pt(4));
+    fireEvent.click(pt(4));
+    expect(screen.getByText('已解出')).toBeTruthy();
+    openProblem('courtyard-double');
+    fireEvent.click(pt(40));
+    fireEvent.click(screen.getByText(/在 E5 落子/));
+    expect(pt(39).querySelector('.go-stone')).toBeNull();
+    expect(pt(41).querySelector('.go-stone')).toBeNull();
+    expect(screen.getByText('已解出')).toBeTruthy();
+  });
   it('死活题：直三点眼，白应后黑提子，记录已解', () => {
     render(<GoGame />);
     openProblem('straight-three-kill');

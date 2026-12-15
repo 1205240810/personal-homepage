@@ -46,6 +46,43 @@ function mockWorkers() {
 }
 
 describe('国际象棋', () => {
+  it('逐手回看锁定棋盘，返回后保持实战棋谱', async () => {
+    const workers = mockWorkers();
+    render(<ChessGame />);
+    move('e2', 'e4');
+    await act(async () => workers[0].reply('e5'));
+    fireEvent.click(screen.getByLabelText('回看第 1 手 e4'));
+    expect(sq('e7').getAttribute('aria-label')).toContain('黑兵');
+    expect(sq('e4').getAttribute('aria-disabled')).toBe('true');
+    move('b1', 'c3');
+    fireEvent.click(screen.getByText('回到对局'));
+    expect(sq('e5').getAttribute('aria-label')).toContain('黑兵');
+    expect(sq('b1').getAttribute('aria-label')).toContain('白马');
+    expect(screen.getByLabelText('棋谱').textContent).toBe('1. e4 e5');
+    expect(workers).toHaveLength(1);
+  });
+  it('特殊着法题支持过路兵、易位、唯一的升马和两种可行的升变', () => {
+    render(<ChessGame />);
+    openPuzzle('passing-door');
+    move('e5', 'd6');
+    expect(sq('d5').getAttribute('aria-label')).toBe('d5');
+    openPuzzle('safe-harbour');
+    move('e1', 'g1');
+    expect(sq('f1').getAttribute('aria-label')).toContain('白车');
+    openPuzzle('small-crown');
+    move('f7', 'f8');
+    fireEvent.click(screen.getByRole('button', { name: '马', exact: true }));
+    expect(screen.getByLabelText('棋谱').textContent).toContain('f8=N#');
+    for (const name of ['后', '车']) {
+      openPuzzle('twin-crowns');
+      move('f7', 'f8');
+      fireEvent.click(screen.getByRole('button', { name, exact: true }));
+      expect(screen.getByText(/同样正确的首着/)).toBeTruthy();
+    }
+    expect(
+      JSON.parse(localStorage.getItem(CHESS_RECORDS_KEY)!).puzzles,
+    ).toHaveLength(4);
+  });
   it('残局：列加尔杀两步杀，对方按主线应着，解出后记录', () => {
     render(<ChessGame />);
     openPuzzle('legal');

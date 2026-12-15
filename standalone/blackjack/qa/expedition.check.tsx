@@ -98,6 +98,60 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('丝路远行交互', () => {
+  it('plans two roads, undoes a missed stop and keeps AI matches separate', () => {
+    render(<ExpeditionGame />);
+    const press = (name: string) =>
+      fireEvent.click(screen.getByRole('button', { name }));
+    press('商队委托');
+    press('长安10');
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: '长安8，已错过' })
+        .disabled,
+    ).toBe(true);
+    press('撤回');
+    press('长安8');
+    press('长安10');
+    expect(screen.getByRole('status').textContent).toContain('委托达成');
+    expect(localStorage.getItem('tscjj:expedition:study:v1')).toEqual('[0]');
+    press('下一题');
+    expect(screen.getByLabelText<HTMLSelectElement>('商队委托题目').value).toBe(
+      '1',
+    );
+    expect(WorkerStub.all).toHaveLength(0);
+    start();
+    expect(hand()).toHaveLength(8);
+    expect(screen.queryByLabelText('商队委托题目')).toBeNull();
+  });
+  it('prices the eighth route card after two contracts and removes the bonus when rewinding', () => {
+    render(<ExpeditionGame />);
+    const calc = document.querySelector('.ex-journal')!;
+    const first = calc.querySelector('button')!;
+    fireEvent.click(first);
+    fireEvent.click(first);
+    for (let i = 2; i <= 7; i++)
+      fireEvent.click(screen.getByText(String(i), { selector: 'button' }));
+    expect(calc.textContent).toContain('+41 分');
+    expect(calc.textContent).toContain('（27 − 20）× 3 + 20');
+    expect(first.disabled).toBe(true);
+    fireEvent.click(screen.getByText('撤回'));
+    expect(calc.textContent).toContain('0 分');
+    expect(calc.textContent).not.toContain('已含长途奖励');
+    expect(WorkerStub.all).toHaveLength(0);
+  });
+
+  it('projects only newly stranded cards in the visible hand and leaves the move uncommitted', () => {
+    const v = { ...E.viewFor(fixture(), 0), hand: [0, 3, 8, 11, 12] };
+    const move = vi.fn();
+    render(<ExpeditionTable v={v} onMove={move} names={['你', 'AI']} />);
+    fireEvent.click(hand()[2]);
+    const detail = document.querySelector('.ex-ledger')!.textContent;
+    expect(detail).toContain('0 → -13 分');
+    expect(detail).toContain('投契、2只能弃');
+    expect(document.querySelectorAll('.ex-waymark.is-preview')).toHaveLength(1);
+    fireEvent.click(hand()[2]);
+    expect(document.querySelector('.ex-ledger')).toBeNull();
+    expect(move).not.toHaveBeenCalled();
+  });
   it('names each hand card and binds actions to the displayed online revision', () => {
     render(<ExpeditionOnline />);
     const card = (snap.view as E.ExpeditionView).hand[0];
@@ -155,7 +209,10 @@ describe('丝路远行交互', () => {
     const game = fixture();
     snap.view = {
       ...snap.view!,
-      ...E.viewFor(E.apply(game, 0, { t: 'discard', card: game.hands[0][0] }), 0),
+      ...E.viewFor(
+        E.apply(game, 0, { t: 'discard', card: game.hands[0][0] }),
+        0,
+      ),
     };
     const ui = render(<ExpeditionOnline />);
     const draw = () => screen.getByRole('button', { name: /^牌堆剩/ });

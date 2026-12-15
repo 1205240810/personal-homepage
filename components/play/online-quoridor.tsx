@@ -113,7 +113,7 @@ function Table({
   return (
     <>
       <QuoridorPlayers state={g} names={[label(0), label(1)]} />
-      <div className="kit-row">
+      <div className="kit-row qd-controls">
         <ModeSwitch
           mode={mode}
           setMode={setMode}

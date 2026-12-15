@@ -51,7 +51,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'holdem-lab',
     title: '德州扑克练习桌',
     description:
-      '坐进完整牌桌，自定 2–9 人、盲注与筹码；挑战不同 AI 性格，再拆开每个选择的思路。',
+      '登上远洋邮轮，挑战 24 道最佳五张练习，或在 2–9 人桌和 AI 对局，逐手回看决策。',
     href: '/games/holdem-lab',
     category: '策略练习',
     controls: '鼠标或触控选择行动',
@@ -68,7 +68,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'blackjack',
     title: '暗牌 21',
     description:
-      '自定虚拟筹码，练习要牌、加倍与分牌。跟着新手教程上桌，再让教练解释每次选择。',
+      '从 24 道星图练习学会要牌、加倍与分牌，也可在观测台和朋友轮流坐庄。',
     href: '/games/blackjack',
     category: '牌桌推演',
     controls: '鼠标或触控；支持要牌、停牌、加倍、分牌与投降',
@@ -84,7 +84,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'sudoku',
     title: '九间数独',
     description:
-      '120 道唯一解题目，逐格找回秩序。保留自己的笔记，或让教练解释下一步推理。',
+      '240 道唯一解题目，逐格找回秩序。保留自己的笔记，或让教练解释下一步推理。',
     href: '/games/sudoku',
     category: '逻辑推理',
     controls: '点击格子与数字；方向键移动，1–9 填数，N 切换笔记',
@@ -93,8 +93,7 @@ export const GAMES: readonly GameDefinition[] = [
   {
     id: 'yahtzee',
     title: '快艇骰子',
-    description:
-      '五颗骰子，十三个分栏。决定保留哪些点数，与蓝调 AI 比一场取舍。',
+    description: '沿八段航程与蓝调 AI 对弈十三轮，也能单独挑战 16 道留骰练习。',
     href: '/games/yahtzee',
     category: '骰子策略',
     controls: '点击骰子保留，选择分栏后确认计分',
@@ -103,8 +102,7 @@ export const GAMES: readonly GameDefinition[] = [
   {
     id: 'stud',
     title: '绯夜五张梭哈',
-    description:
-      '一暗四明，读牌也读下注。与夜莺 AI 练习十手，再从赛后建议里拆解自己的选择。',
+    description: '看明牌、猜暗牌。跟夜莺交手十手，或从 16 道读牌练习开始。',
     href: '/games/stud',
     category: '牌桌推演',
     controls: '鼠标或触控选择下注；C 过牌或跟注，F 弃牌',
@@ -114,7 +112,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'signal-pulse',
     daily: '今日灯阵：4×4 至 6×6，按最短步数挑战三星',
     title: '信号接力',
-    description: `${PULSE_LEVELS.length} 道渐进灯阵与每日 4×4 至 6×6 挑战。利用相邻灯的连锁变化，让整个灯阵归零，随时保存继续。`,
+    description: `${PULSE_LEVELS.length} 道渐进灯阵、12 道星图和每日 4×4 至 6×6 挑战。利用相邻灯的连锁变化，让整个灯阵归零，随时保存继续。`,
     href: '/games/signal-pulse',
     category: '灯阵逻辑',
     controls: '点击或轻触灯格，翻转自己与相邻灯',
@@ -256,7 +254,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'chess',
     title: '国际象棋',
     description:
-      '十档 AI 对弈，支持王车易位、吃过路兵、升变与和棋判定。28 道杀局和战术题附中文解析，走错后可查看对手的反击；另有 2 个基本残局练习。',
+      '十档 AI 对弈，支持王车易位、吃过路兵、升变与和棋判定。40 道杀局和战术题附中文解析，走错后可查看对手的反击；另有 2 个基本残局练习。',
     href: '/games/chess',
     category: '棋类对弈',
     controls: '点子再点目标格；键盘方向键移动焦点、回车落子',
@@ -266,7 +264,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'go',
     title: '围棋',
     description:
-      '9 / 13 / 19 路与十档 AI，支持让子、提子、劫和数子，9 路更适合练习。29 道死活与吃子题附中文解析，包含打劫与双活；走错后可查看对手的反击。',
+      '9 / 13 / 19 路与十档 AI，支持让子、提子、劫和数子，9 路更适合练习。38 道死活与吃子题附中文解析，包含打劫与双活；走错后可查看对手的反击。',
     href: '/games/go',
     category: '棋类对弈',
     controls: '点交叉点落子；键盘方向键移动、回车落子',
@@ -282,7 +280,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'gomoku',
     title: '五子棋',
     description:
-      '15 路棋盘，十档 AI 或双人同屏，可选黑棋禁手（连珠规则）；也能开房间和朋友联机对弈。',
+      '15 路五子棋，十档 AI、双人同屏和好友联机，可选黑棋禁手。另有 24 道连五、防守和双重威胁练习。',
     href: '/games/gomoku',
     category: '棋类对弈',
     controls: '点交叉点落子',
@@ -298,7 +296,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'hanami',
     title: '花街七席',
     description:
-      '两人卡牌对局：给茶楼七位宾客送礼，四种行动（藏、舍、赠、比）每轮各用一次，你送我抢，争夺宾客青睐。五档 AI，高档会结合多种可能的牌局推演。',
+      '给茶楼七位宾客送礼，争取 11 分或四席。先在 12 道分礼练习里试试最后一手，也能挑战五档 AI 或约朋友对局。',
     href: '/games/hanami',
     category: '卡牌策略',
     controls: '先点行动，再点手牌，确认出牌',
@@ -307,14 +305,14 @@ export const GAMES: readonly GameDefinition[] = [
       href: '/games/hanami/online',
       title: '花街七席联机',
       format: '1 对 1',
-      pitch: '服务器发牌，对手的手牌、藏牌和弃牌永远看不到。',
+      pitch: '手牌和弃牌保密，每轮结算时双方同时揭晓藏牌。',
     },
   },
   {
     id: 'quoridor',
     title: '步步为营',
     description:
-      '9×9 棋盘、每人 10 块墙：每回合走一步或放一块墙，先抵达对岸者胜。墙不能把路完全堵死，面对面还能跳。六档 AI 或双人同屏，也能联机。',
+      '9×9 棋盘，每人 10 块墙，先抵达对岸者胜。六档 AI、同屏和好友联机。另有 12 道跳子与布墙练习，放墙前可对比双方路线。',
     href: '/games/quoridor',
     category: '棋类对弈',
     controls: '点亮点走棋；切到横墙 / 竖墙后点交叉点放墙',
@@ -330,7 +328,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'junqi',
     title: '军棋',
     description:
-      '两人陆战棋：先布阵，再沿公路与铁路调兵，工兵能在铁路上拐弯，行营里不能被攻击。暗棋由裁判只报胜负，夺下军旗或让对方无子可动即胜。五档 AI，也能联机。',
+      '先在 12 条山间铁路上练习走法，再布阵开局。支持明棋、暗棋、五档 AI 和双人联机。',
     href: '/games/junqi',
     category: '棋类对弈',
     controls:
@@ -347,7 +345,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'expedition',
     title: '丝路远行',
     description:
-      '两人卡牌对局：五条商路从长安到波斯，驿站牌只能越走越远；开路先付 20 盘缠，投契让盈亏翻倍。五档 AI，高档会推演多种牌局。',
+      '沿长安、敦煌、天山、于阗和波斯五条商路远行。挑战 12 份商队委托，权衡投契的盈亏和满 8 张的长途奖励。',
     href: '/games/expedition',
     category: '卡牌策略',
     controls: '点手牌，出到商路或弃到驿站，再摸一张',
@@ -363,7 +361,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'bazaar',
     title: '刺桐市集',
     description:
-      '两人交易卡牌：在泉州港的市集上进货、换货、出货，货卖得越早越值钱，成批出货另有赏银，驼队最大者再得 5 两。三局两胜，五档 AI。',
+      '泉州港开市了。挑货、换货，成批卖出再拿赏银。先算 12 笔行商账单，或跟五档 AI 和朋友三局两胜。',
     href: '/games/bazaar',
     category: '卡牌策略',
     controls: '选市集或手里的货，再点拿、牵骆驼、换货或卖货',
@@ -379,7 +377,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'glaze',
     title: '琉璃坊',
     description:
-      '两人釉砖拼贴：从窑口挑走同色釉砖、摆上料架，一层摆满就贴上照壁；连成片越多分越高，拿多了摔成碎瓷扣分。五档 AI，也能联机。',
+      '从窑口挑走同色釉砖，填满料架后贴上照壁。连片得分，碎瓷扣分。可以先试 12 道收窑练习，再挑战五档 AI 或和朋友联机。',
     href: '/games/glaze',
     category: '桌面策略',
     controls: '点窑口里的釉砖，再点自己的料架',
@@ -395,7 +393,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'brocade',
     title: '锦绣织造',
     description:
-      '两人织坊经营：收五色丝线、购入织品换来永久折扣，越买越便宜，攒够织品还能迎来贵客。有人达到 15 点后打完本轮，声望高者胜。五档 AI，也能联机。',
+      '用五色丝线买织品，积攒折扣邀贵客。先练 10 张订单，或直接挑战五档 AI 和联机对手。',
     href: '/games/brocade',
     category: '桌面策略',
     controls: '点丝线拿取，点织品购入或预订',

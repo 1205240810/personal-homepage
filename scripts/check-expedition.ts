@@ -14,6 +14,8 @@ import {
   chooseExpeditionMove,
   determinize,
 } from '../lib/games/expedition-ai.ts';
+import { CARAVANS, plan } from '../lib/games/expedition-caravans.ts';
+import { cardName, routeOf } from '../lib/games/expedition.ts';
 import { expeditionOnline as m } from '../lib/multiplayer/expedition-online.ts';
 
 let seed = 7;
@@ -126,4 +128,31 @@ o = act(0, { type: 'rematch' }).state!;
 o = act(1, { type: 'rematch' }).state!;
 assert.equal(o.game!.phase, 'play');
 assert.equal(o.opener, 1);
+// All permutations are legal alternatives. Compare by final route contents
+// so interleaving the two routes or reordering identical contracts is allowed.
+assert.equal(CARAVANS.length, 12);
+for (const c of CARAVANS) {
+  let top = -Infinity;
+  const solutions = new Set<string>();
+  const deck = c.roads.flatMap((r) => [...r.start, ...r.bank]);
+  assert.equal(new Set(deck).size, deck.length);
+  assert.ok(c.roads.flatMap((r) => r.bank).length <= 8);
+  for (const { r, start, bank } of c.roads) {
+    assert.ok([...start, ...bank].every((x) => routeOf(x) === r));
+    assert.ok(start.every((x, i) => canPlay(start.slice(0, i), x)));
+  }
+  function visit(path: number[]) {
+    const { roads, left, points } = plan(c, path);
+    if (points > top) {
+      top = points;
+      solutions.clear();
+    }
+    if (points === top) solutions.add(path.map(cardName).sort().join('|'));
+    if (!left) return;
+    for (const row of roads) for (const x of row.open) visit([...path, x]);
+  }
+  visit([]);
+  assert.equal(top, c.target, c.name);
+  assert.equal(solutions.size, 1, c.name);
+}
 console.log('expedition: ok');

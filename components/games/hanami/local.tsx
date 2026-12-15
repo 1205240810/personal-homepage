@@ -19,6 +19,9 @@ import {
 import { GameResult } from '../result';
 import { useLocalRecords } from '../kit';
 import '../kit.css';
+import { useCue } from '../atlas/sound';
+import { InvitationPractice } from './practice';
+import { TeaHouse } from './gallery';
 import { HanamiTable } from './table';
 // Vite provides the default URL export for this worker asset.
 // oxlint-disable-next-line import/default
@@ -195,7 +198,11 @@ export function HanamiGame({ fromExplore = false }: { fromExplore?: boolean }) {
     };
   }, [aiTurn, state, level, retry]);
 
+  const cue = useCue();
+  const [studying, study] = useState(false);
   const start = () => {
+    study(false);
+    cue('deal');
     const shownLevel = Number(levelSelect.current?.value);
     const nextLevel = isLevel(shownLevel) ? shownLevel : settings.level;
     saveLevel({ level: nextLevel });
@@ -259,6 +266,19 @@ export function HanamiGame({ fromExplore = false }: { fromExplore?: boolean }) {
         >
           {state ? '重新开局' : '开局'}
         </button>
+        {!state && (
+          <button
+            type="button"
+            className="study-open"
+            aria-pressed={studying}
+            onClick={() => {
+              cue('open');
+              study(!studying);
+            }}
+          >
+            {studying ? '返回介绍' : '分礼练习'}
+          </button>
+        )}
       </div>
       {aiError && (
         <div className="kit-row">
@@ -320,15 +340,10 @@ export function HanamiGame({ fromExplore = false }: { fromExplore?: boolean }) {
             ) : null
           }
         />
+      ) : studying ? (
+        <InvitationPractice />
       ) : (
-        <div className="hn-intro">
-          <p>
-            花街茶楼来了七位宾客，各有偏爱的礼物。藏一份、舍两份、赠三份、比两盘——每种行动每轮只用一次，把宾客的彩绸留在自己这边。
-          </p>
-          <button type="button" className="kit-primary" onClick={start}>
-            开局
-          </button>
-        </div>
+        <TeaHouse />
       )}
     </div>
   );

@@ -44,7 +44,7 @@ describe('puzzle library navigation',()=>{
   const {container}=render(<SudokuGame persist={false}/>);const c=empty(container);fireEvent.click(c);fireEvent.click(screen.getByRole('button',{name:'填入 2'}));
   const trigger=screen.getByRole('button',{name:/开启新一局/});trigger.focus();openLibrary();choosePuzzle(easy[1].id);fireEvent.click(screen.getByRole('button',{name:'开始这道题'}));
   expect(screen.getByRole('dialog',{name:'要换一张题目吗？'})).toBeDefined();expect(currentId()).toBe(easy[0].id);expect(c.textContent).toBe('2');
-  fireEvent.keyDown(screen.getByRole('button',{name:'返回题库'}),{key:'Escape'});expect(screen.getByRole('dialog',{name:'下一格，由你选择。'})).toBeDefined();
+  fireEvent.keyDown(screen.getByRole('button',{name:'返回题库'}),{key:'Escape'});expect(screen.getByRole('dialog',{name:'选择练习题'})).toBeDefined();
   fireEvent.click(screen.getByRole('button',{name:'保留当前'}));expect(c.textContent).toBe('2');expect(document.activeElement).toBe(trigger);
   openLibrary();choosePuzzle(easy[1].id);fireEvent.click(screen.getByRole('button',{name:'开始这道题'}));fireEvent.click(screen.getByRole('button',{name:'确认换题'}));
   expect(currentId()).toBe(easy[1].id);expect(container.querySelectorAll('.sg-entered .sg-notes')).toHaveLength(81-easy[1].clues);expect(screen.queryByRole('dialog')).toBeNull();
@@ -133,4 +133,60 @@ describe('staged coach and first-entry clock',()=>{
   fireEvent.change(screen.getByRole('combobox',{name:'练习难度'}),{target:{value:'hard'}});fireEvent.click(screen.getByRole('button',{name:'开始这道题'}));fireEvent.click(screen.getByRole('button',{name:'确认换题'}));
   act(()=>{vi.advanceTimersByTime(3000)});expect(screen.getByLabelText('已用时间').textContent).toBe('00:00');
  });
+});
+
+describe('Eight views and player tools',()=>{
+  it('places a chosen digit repeatedly without overwriting givens or entries, then leaves repeat with Escape',()=>{
+    const {container}=render(<SudokuGame persist={false}/>);
+    const [a,b]=container.querySelectorAll<HTMLButtonElement>('.sg-entered');
+    const given=container.querySelector<HTMLButtonElement>('.sg-given')!;
+    const value=given.textContent;
+    fireEvent.keyDown(a,{key:'m'});fireEvent.keyDown(a,{key:'2'});
+    fireEvent.click(a);fireEvent.click(b);
+    expect([a.textContent,b.textContent]).toEqual(['2','2']);
+    fireEvent.click(screen.getByRole('button',{name:'连填 8'}));
+    fireEvent.click(given);fireEvent.click(b);
+    expect([given.textContent,b.textContent]).toEqual([value,'2']);
+    fireEvent.keyDown(b,{key:'Escape'});
+    fireEvent.keyDown(b,{key:'z',ctrlKey:true});
+    expect([a.textContent,b.textContent]).toEqual(['2','']);
+    fireEvent.click(screen.getByRole('button',{name:'填入 6'}));
+    expect(b.textContent).toBe('6');
+  });
+  it('inspects every local candidate without modifying notes and keeps notes distinct from automatic values',()=>{
+    const {container}=render(<SudokuGame persist={false}/>);
+    const c=empty(container),allowed=candidates(easy[0].grid)[Number(c.dataset.cell)];
+    fireEvent.click(c);fireEvent.click(screen.getByText('查候选'));
+    expect([...container.querySelectorAll('.sg-check [data-allow=true] b')].map(x=>Number(x.textContent))).toEqual(allowed);
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(c.textContent).toBe(allowed.join(''));
+    fireEvent.keyDown(c,{key:'n'});fireEvent.keyDown(c,{key:String(allowed[0])});
+    expect(c.textContent).toBe(String(allowed[0]));
+    fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('checkbox'));
+    expect(c.textContent).toBe(String(allowed[0]));
+  });
+  it('keeps the clock and keyboard stopped under host practice and resumes play without resetting the board',()=>{
+    vi.useFakeTimers();const {container,rerender}=render(<SudokuGame persist={false}/>);
+    const c=empty(container);fireEvent.click(c);fireEvent.keyDown(c,{key:'1'});
+    act(()=>{vi.advanceTimersByTime(2000)});
+    rerender(<SudokuGame persist={false} hostPaused/>);
+    act(()=>{vi.advanceTimersByTime(10000)});fireEvent.keyDown(c,{key:'2'});
+    expect(c.textContent).toBe('1');
+    expect(screen.getByLabelText('已用时间').textContent).toBe('00:02');
+    rerender(<SudokuGame persist={false}/>);
+    act(()=>{vi.advanceTimersByTime(1000)});fireEvent.keyDown(c,{key:'2'});
+    expect(screen.getByLabelText('已用时间').textContent).toBe('00:03');expect(c.textContent).toBe('2');
+  });
+  it('lets a player pick the last ten challenges, and honors completion filters within a landscape',()=>{
+    render(<SudokuGame persist={false}/>);const dialog=openLibrary();
+    fireEvent.change(within(dialog).getByRole('combobox',{name:'练习难度'}),{target:{value:'hard'}});
+    fireEvent.click(within(dialog).getByText('湖月'));
+    expect(dialog.querySelectorAll('.sg-puzzle-tile')).toHaveLength(10);
+    fireEvent.change(within(dialog).getByRole('combobox',{name:'完成状态'}),{target:{value:'solved'}});
+    expect(dialog.querySelectorAll('.sg-puzzle-tile')).toHaveLength(0);
+    fireEvent.change(within(dialog).getByRole('combobox',{name:'完成状态'}),{target:{value:'unplayed'}});
+    choosePuzzle('p240');fireEvent.click(within(dialog).getByText('开始这道题'));
+    expect(currentId()).toBe('p240');
+    expect(document.querySelector('.sg-landscape')?.textContent).toContain('湖月');
+  });
 });

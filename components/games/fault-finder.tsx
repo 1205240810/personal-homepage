@@ -589,7 +589,7 @@ function FaultSession({
           )}
         </fieldset>
       </div>
-      <div className="fault-report" role="status">
+      <output className="fault-report">
         {lit === null ? (
           <>
             <span>满足读数</span>
@@ -621,7 +621,7 @@ function FaultSession({
             </span>
           </>
         )}
-      </div>
+      </output>
       <output className="fault-feedback diag-feedback" aria-live="polite">
         {status === 'won' ? (
           <>

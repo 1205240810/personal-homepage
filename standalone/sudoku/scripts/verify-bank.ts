@@ -11,5 +11,7 @@ export function independentSolutions(input:number[]):number{
  search();return found;
 }
 for(const p of bank){assert.equal(independentSolutions(p.grid),1,p.id);assert.equal(p.grid.filter(Boolean).length,p.clues,p.id);}
-assert.equal(bank.length,120);assert.equal(new Set(bank.map(p=>p.id)).size,120);
+assert.equal(bank.length,240);assert.equal(new Set(bank.map(p=>p.id)).size,240);
+assert.equal(createHash('sha256').update(JSON.stringify(bank.slice(0,120))).digest('hex'),'797d7d9f849ec958ee45648a21b3deb1022825738db128b6397d479d9873bfb2');
+for(const level of ['easy','medium','hard'])assert.equal(bank.filter(p=>p.difficulty===level).length,80);
 console.log(`Independent bit-mask solver verified ${bank.length} unique puzzles. Bank SHA256 ${createHash('sha256').update(JSON.stringify(bank)).digest('hex')}`);

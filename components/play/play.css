@@ -1,51 +1,146 @@
-.play-lobby {
+.game-page[data-mode='online'] .game-stage > .kit {
+  max-width: 1080px;
+}
+.game-page[data-mode='online'] .kit > .kit-head > a,
+.game-page[data-mode='online'] .kit:has(.play-lobby) > .kit-head,
+.game-page[data-mode='online'] .play-lobby ~ .kit-help {
+  display: none;
+}
+.game-page[data-mode='online'] .play-lobby {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: clamp(18px, 4vw, 56px);
-  padding-block: 10px;
+  grid-template-columns: minmax(225px, 1.15fr) minmax(0, 1fr) minmax(0, 0.93fr);
+  gap: 20px clamp(20px, 2.7vw, 42px);
+  align-items: start;
+  width: 100%;
+  margin: 12px auto 8px;
+}
+.play-postcard {
+  align-self: stretch;
+  min-height: 302px;
+  border-radius: 13px;
+  background: var(--desk-tint) url('/art/arcade/atlas/cafe.webp') center
+    53%/cover;
+  box-shadow: var(--shadow-2);
 }
 .play-wide {
-  grid-column: 1 / -1;
+  grid-column: 1/-1;
+  margin: 0;
 }
 .play-card {
-  display: grid;
-  gap: 16px;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 14px;
   min-width: 0;
-  padding: 22px 0;
-  border-top: 2px solid var(--accent);
+  padding: 20px 0 0;
+  border-top: 2px solid var(--desk-color);
+}
+.play-join {
+  border-color: var(--line-strong);
 }
 .play-card > * {
   min-width: 0;
 }
 .play-card.play-card > button {
   justify-content: center;
-  min-height: 46px;
+  min-height: 48px;
+  border-radius: 8px;
+  margin-top: auto;
+  font-weight: 600;
+  font-size: 15px;
+  gap: 8px;
 }
 .play-card.play-card > .kit-primary {
-  background: var(--accent);
+  background: var(--desk-color);
   color: var(--paper);
+  border-color: var(--desk-color);
   box-shadow: none;
 }
 .play-card.play-card > button:not(:disabled):hover {
   border-color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink);
 }
-.play-instructions {
+.play-instructions,
+.play-reminder {
   margin: 0;
   color: var(--ink-soft);
   font-size: 14px;
   line-height: 1.75;
+  text-wrap: pretty;
+}
+.play-reminder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--desk-tint);
+  font-size: 13px;
+}
+.play-reminder svg,
+.play-card h3 svg {
+  flex: none;
+  color: var(--desk-color);
 }
 .play-card h3 {
   margin: 0;
-  font: 700 24px/1.4 var(--font-display);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 680 23px/1.45 var(--font-display);
 }
 .play-card label {
   display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.play-options .kit-row {
+  align-items: end;
+  gap: 8px;
+}
+.play-options[data-kind='holdem'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.play-options[data-kind='holdem'] > label:last-child:not(:nth-child(even)) {
+  grid-column: 1/-1;
+}
+.play-options .kit-row > label {
+  display: grid;
   gap: 4px;
-  font-size: var(--text-sm, 13.5px);
-  color: var(--games-muted, #626b61);
+  flex: 1 1 95px;
+}
+.play-options .kit-row > label:has([type='checkbox']) {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+}
+.play-options [type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--desk-color);
+}
+.game-page .kit .play-options select {
+  width: 100%;
+  font-size: 14px;
+  border-radius: 7px;
+  min-width: 0;
+  min-height: 40px;
+}
+.game-page .kit .play-options .kit-row select:not([class*='cell']) {
+  padding-inline: 7px;
+}
+.play-options[data-kind='go'] .kit-row > label:first-child {
+  flex: 1 1 64px;
+}
+.play-options[data-kind='go'] .kit-row > label:nth-child(3) {
+  flex: 1 1 80px;
 }
 .kit .play-code input[type='text'] {
   width: 100%;
@@ -53,38 +148,38 @@
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-mono, monospace);
-  letter-spacing: 0.3em;
+  letter-spacing: 0.19em;
   text-transform: uppercase;
-  font-size: 18px;
+  font-size: 19px;
+  border-radius: 8px;
+}
+.kit .play-code input[type='text']::placeholder {
+  font-size: 15px;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  opacity: 0.75;
 }
 .kit .play-code input[aria-invalid='true'] {
   border-color: var(--kit-bad);
 }
+.play-card .kit-bad {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
 .play-manual {
   display: grid;
-  gap: 6px;
+  gap: 5px;
   flex-basis: 100%;
   min-width: 0;
 }
 .play-manual input {
   min-width: 0;
   width: 100%;
+  font-size: 16px;
 }
 .play-invite {
   min-width: 0;
-}
-@media (max-width: 680px) {
-  .play-lobby {
-    gap: 4px;
-    padding-block: 0;
-  }
-  .play-card {
-    padding: 14px 0 20px;
-    gap: 10px;
-  }
-  .play-card h3 {
-    font-size: 21px;
-  }
 }
 .play-bar {
   display: flex;
@@ -173,4 +268,203 @@
   flex: 1 1 200px;
   color: var(--games-ink, #282d29);
   font-size: var(--text-sm, 13.5px);
+}
+
+.game-page .play-bar {
+  border-color: var(--line);
+  border-radius: 10px;
+  background: var(--desk-tint);
+  padding: 8px 13px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  gap: 8px 16px;
+}
+.game-page .play-room {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.game-page .kit .play-copy-code {
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  color: var(--desk-color);
+}
+.game-page .kit .play-copy-code:hover {
+  background: var(--paper);
+}
+.game-page .play-room strong {
+  font-size: 16px;
+  line-height: 1.25;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  user-select: all;
+}
+.play-bar[data-waiting='true'] {
+  background: linear-gradient(115deg, var(--desk-tint), var(--surface));
+  padding: 16px;
+}
+.play-bar[data-waiting='true'] .play-room strong {
+  font-size: 21px;
+}
+.game-page .play-seat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.play-seat.is-me {
+  background: var(--paper);
+}
+.play-reconnect {
+  color: var(--kit-bad);
+  flex-basis: 100%;
+  line-height: 1.7;
+}
+.game-page .play-invite {
+  gap: 10px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.game-page .kit .play-invite button {
+  background: var(--desk-color);
+  color: var(--paper);
+  border: 1px solid var(--desk-color);
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 42px;
+  padding-inline: 15px;
+}
+.game-page .kit .play-ask,
+.game-page .kit .play-result {
+  background: var(--desk-tint);
+  border-left: 3px solid var(--desk-color);
+  border-radius: 8px;
+  line-height: 1.6;
+  font-size: 15px;
+}
+@media (max-width: 975px) {
+  .game-page[data-mode='online'] .play-lobby {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 740px;
+  }
+  .play-postcard {
+    grid-column: 1/-1;
+    min-height: 190px;
+    background-size: cover;
+    background-position: center 60%;
+  }
+  .play-card {
+    padding-top: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .game-page[data-mode='online'] .play-lobby {
+    margin-top: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .play-postcard {
+    min-height: clamp(98px, 31vw, 156px);
+    border-radius: 9px;
+    background-position: center 56%;
+  }
+  .play-card {
+    padding: 0;
+    gap: 10px;
+    border: none;
+  }
+  .play-card h3 {
+    font-size: 19px;
+    gap: 8px;
+  }
+  .play-card h3 svg {
+    width: 19px;
+  }
+  .play-join {
+    padding-top: 13px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    align-items: end;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .play-join :is(h3, .play-instructions, #play-code-error) {
+    grid-column: 1/-1;
+  }
+  .play-join .play-code {
+    grid-area: 3/1;
+  }
+  .play-join button[type='submit'] {
+    grid-area: 3/2;
+    min-width: 94px;
+    font-size: 14px;
+  }
+  .play-instructions {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .play-reminder {
+    padding: 10px 12px;
+    align-items: start;
+    font-size: 12px;
+  }
+  .play-reminder svg {
+    margin-top: 2px;
+  }
+  .play-card.play-card > button {
+    min-height: 44px;
+  }
+  .game-page .play-bar,
+  .play-bar[data-waiting='true'] {
+    padding: 8px 10px;
+    gap: 6px 10px;
+    font-size: 13px;
+  }
+  .game-page .play-bar .play-room {
+    margin-left: auto;
+    gap: 4px;
+  }
+  .game-page .play-seat {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .play-bar .play-invite {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .game-page .play-bar .play-room strong {
+    font-size: 16px;
+  }
+  .game-page .kit .play-ask,
+  .game-page .kit .play-result {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .play-options[data-kind='go'] .kit-row > label:nth-child(3) {
+    flex-basis: 70px;
+  }
+  .play-options[data-kind='go'] .kit-row > label:nth-child(2) {
+    flex-basis: 86px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .play-seat.is-on,
+  .play-result {
+    animation: seat-arrive 260ms var(--ease, ease-out);
+  }
+  @keyframes seat-arrive {
+    from {
+      opacity: 0.4;
+      transform: translateY(3px);
+    }
+  }
 }

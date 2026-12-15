@@ -94,6 +94,75 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('刺桐市集交互', () => {
+  it('exercises trade limits before selling with guaranteed rewards', () => {
+    render(<BazaarGame />);
+    const press = (name: string | RegExp) =>
+      fireEvent.click(screen.getByRole('button', { name }));
+    press('行商账单');
+    press(/茶叶 × 4/);
+    press('3 件');
+    press('核对账单');
+    expect(screen.getByRole('status').textContent).toContain('未达标');
+    press('4 件');
+    press('核对账单');
+    expect(screen.getByRole('status').textContent).toContain('已达标');
+    expect(localStorage.getItem('tscjj:bazaar:study:v1')).toEqual('[0]');
+    fireEvent.change(screen.getByLabelText('行商账单题目'), {
+      target: { value: '6' },
+    });
+    press('换入香料，第 1 张');
+    press('换入香料，第 2 张');
+    press('换出骆驼，第 7 张');
+    press('换出骆驼，第 8 张');
+    expect(screen.getByRole('status').textContent).toContain('手里最多 7 件货');
+    press('换出茶叶，第 6 张');
+    press('确认换货');
+    press(/香料 × 5/);
+    press('核对账单');
+    expect(screen.getByRole('status').textContent).toContain('保底 23 两');
+    expect(WorkerStub.all).toHaveLength(0);
+    press('下一题');
+    press('返回介绍');
+    expect(screen.getByText('开市行情')).toBeTruthy();
+  });
+  it('quotes only remaining tokens, warns about the final pile and never shows a hidden bonus amount', () => {
+    const v = B.viewFor(fixture(), 0);
+    v.hand = [0, 0, 0];
+    v.tokens[0] = [7, 5];
+    v.tokens[1] = [];
+    v.tokens[2] = [];
+    const onMove = vi.fn();
+    render(<BazaarTable v={v} names={['你', 'AI']} onMove={onMove} />);
+    fireEvent.click(hand()[0]);
+    expect(screen.getByText(/明珠至少两件起售/)).toBeTruthy();
+    fireEvent.click(hand()[1]);
+    fireEvent.click(hand()[2]);
+    expect(
+      screen.getByText(/7 \+ 5 = 12 两，另得一枚暗赏。第三种银牌售罄/),
+    ).toBeTruthy();
+    expect(onMove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('清空选择'));
+    expect(document.querySelector('.is-quote')).toBeNull();
+  });
+
+  it('explains quantity mismatches and blocks giving and receiving the same good', () => {
+    const v = B.viewFor(fixture(), 0);
+    v.market = [0, 1, 2, 3, 6];
+    v.hand = [0, 3, 4];
+    render(<BazaarTable v={v} names={['你', 'AI']} onMove={vi.fn()} />);
+    fireEvent.click(market()[0]);
+    fireEvent.click(market()[1]);
+    fireEvent.click(hand()[0]);
+    expect(screen.getByText(/同一种货不能同时/)).toBeTruthy();
+    fireEvent.click(hand()[0]);
+    fireEvent.click(hand()[1]);
+    expect(screen.getByText(/还要交回 1 件/)).toBeTruthy();
+    fireEvent.click(hand()[2]);
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: '换货 2/2' })
+        .disabled,
+    ).toBe(false);
+  });
   it('gives illustrated cards distinct names and sends the visible revision', () => {
     render(<BazaarOnline />);
     const view = snap.view as B.BazaarView;
@@ -167,7 +236,9 @@ describe('刺桐市集交互', () => {
     // PlayClient.act clears this old error before sending the new request.
     snap = { ...snap, error: null };
     ui.rerender(<BazaarOnline />);
-    screen.queryByRole<HTMLButtonElement>('button', { name: /^牵走骆驼/ })?.click();
+    screen
+      .queryByRole<HTMLButtonElement>('button', { name: /^牵走骆驼/ })
+      ?.click();
     expect(mocks.act).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('button', { name: /^牵走骆驼/ })).toBeNull();
     snap = { ...snap, error: '操作被拒绝，请重试' };

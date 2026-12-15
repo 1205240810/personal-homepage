@@ -22,6 +22,46 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('game room shortcuts', () => {
+  it('finds the game from the name of a study or route', () => {
+    render(<GameRoom />);
+    for (const [query, path] of [
+      ['月面勘探', 'mech-sweeper'],
+      ['最佳五张', 'holdem-lab'],
+      ['主板复电', 'circuit-repair'],
+      ['走法练习', 'junqi'],
+      ['商队委托', 'expedition'],
+      ['行商账单', 'bazaar'],
+      ['分礼', 'hanami'],
+      ['群岛航线', 'hashi'],
+      ['逐风赛道', 'maze'],
+      ['检修班次', 'fault-finder'],
+      ['城市灯带', 'flow'],
+    ]) {
+      fireEvent.change(screen.getByRole('searchbox'), {
+        target: { value: query },
+      });
+      const cards = document.querySelectorAll('.arcade-open');
+      expect(cards).toHaveLength(1);
+      expect(cards[0]?.getAttribute('href')).toBe('/games/' + path);
+    }
+  });
+  it('keeps an invitation pasted into the native field before hydration', () => {
+    const client = new PlayClient();
+    const join = vi.spyOn(client, 'join').mockImplementation(() => {});
+    const lobby = (
+      <Lobby snap={client.getSnapshot()} client={client} game="go" />
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(lobby);
+    document.body.append(container);
+    const input = container.querySelector('input')!;
+    input.value = 'https://example.org/games/go/online?room=k7m2qx';
+    render(lobby, { container, hydrate: true });
+    expect(input.value).toBe('K7M2QX');
+    expect(join).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '加入' }));
+    expect(join).toHaveBeenCalledWith('K7M2QX');
+  });
   it('extracts an invitation code without following the pasted URL and rejects malformed codes', () => {
     const client = new PlayClient();
     const join = vi.spyOn(client, 'join').mockImplementation(() => {});

@@ -17,6 +17,8 @@ import {
   type Move,
   type Side,
 } from '@/lib/games/hanami';
+import { useMoveCue, useCue } from '../atlas/sound';
+import { GuestNote } from './gallery';
 import { GiftIcon, GuestPortrait, Ribbon } from './art';
 import './hanami.css';
 
@@ -186,6 +188,12 @@ function HanamiPosition({
   const me: Side = v.you ?? 0;
   const opp: Side = me === 0 ? 1 : 0;
   const [draft, setDraft] = useState(() => emptyDraft(position));
+  const [guest, setGuest] = useState<number | null>(null);
+  const cue = useCue();
+  useMoveCue(
+    v.round + '-' + v.log.length + '-' + v.phase,
+    v.summary ? 'ready' : v.offer ? 'open' : 'deal',
+  );
   // Invalidate index-based choices immediately while keeping the illustrated
   // table mounted: only newly delivered gifts should play their entry motion.
   let current = draft;
@@ -209,10 +217,15 @@ function HanamiPosition({
     v.decider === me;
   const need = action ? ACTION_SIZE[action] : 0;
   const reset = () => {
+    cue('undo');
     setDraft(emptyDraft(position, generation));
   };
   const toggle = (i: number) => {
     if (!myTurn || !action) return;
+    cue(
+      sel.includes(i) ? 'erase' : sel.length < need ? 'lift' : 'block',
+      v.hand[i],
+    );
     setDraft((previous) => {
       const current =
         previous.position === position
@@ -296,10 +309,12 @@ function HanamiPosition({
       <section className="hn-patrons" aria-label="七位宾客">
         {VALUES.map((val, p) => {
           const f = v.favour[p];
+          const offering = sel.filter((i) => v.hand[i] === p).length;
+          const highlighted = guest === p;
           return (
             <div
               key={p}
-              className={`hn-col hn-p${p}${f === me ? ' is-mine' : f === opp ? ' is-theirs' : ''}`}
+              className={`hn-col hn-p${p}${offering ? ' in-tray' : ''}${f === me ? ' is-mine' : f === opp ? ' is-theirs' : ''}`}
             >
               <Pips
                 key={`opp-${v.round}`}
@@ -307,7 +322,16 @@ function HanamiPosition({
                 p={p}
                 side="opp"
               />
-              <div className="hn-patron">
+              <button
+                type="button"
+                className="hn-patron"
+                aria-label={'查看' + PATRON_TITLES[p] + '的礼物'}
+                aria-pressed={highlighted}
+                onClick={() => {
+                  cue(highlighted ? 'tick' : 'flip', p);
+                  setGuest(highlighted ? null : p);
+                }}
+              >
                 <Ribbon
                   className={`hn-marker${f === me ? ' to-me' : f === opp ? ' to-opp' : ''}`}
                 />
@@ -318,7 +342,10 @@ function HanamiPosition({
                   <GiftIcon g={p} />
                   <i>{val}</i>
                 </span>
-              </div>
+                {offering > 0 && (
+                  <span className="hn-count">选 {offering}</span>
+                )}
+              </button>
               <Pips key={`me-${v.round}`} n={v.played[me][p]} p={p} side="me" />
               <span className="hn-sr">
                 {PATRON_TITLES[p]}（{val} 分，偏爱{GIFTS[p]}）：你送了{' '}
@@ -330,12 +357,24 @@ function HanamiPosition({
         })}
       </section>
 
+      {guest !== null && (
+        <div className="hn-inspect">
+          <GuestNote p={guest} v={v} />
+          <button type="button" onClick={() => setGuest(null)}>
+            收起
+          </button>
+        </div>
+      )}
       <div className="hn-status" aria-live="polite">
         <span>
           第 {v.round} 轮 · 牌堆 {v.deckCount}
         </span>
         <strong>{status}</strong>
-        {lastLog && <small>{logText(lastLog, me)}</small>}
+        {lastLog ? (
+          <small>{logText(lastLog, me)}</small>
+        ) : (
+          <small>点画像看偏好与礼数</small>
+        )}
       </div>
 
       {v.phase === 'respond' && v.offer && (
@@ -427,6 +466,7 @@ function HanamiPosition({
           onPick={
             myTurn
               ? (a) => {
+                  cue('select', ACTION_SIZE[a]);
                   setDraft({
                     ...emptyDraft(position, generation),
                     action: a === action ? null : a,
@@ -459,6 +499,37 @@ function HanamiPosition({
         {myTurn && action && (
           <div className="hn-confirm">
             <span>{ACTION_HELP[action]}</span>
+            {action === 'contest' && (
+              <div className="hn-trays">
+                {[0, 1].map((n) => (
+                  <div key={n}>
+                    <b>{n ? '乙盘' : '甲盘'}</b>
+                    {[0, 1].map((j) => {
+                      const i = sel[n * 2 + j];
+                      return i === undefined ? (
+                        <i key={j}>待选</i>
+                      ) : (
+                        <button
+                          type="button"
+                          key={j}
+                          aria-label={
+                            '撤下' +
+                            (n ? '乙' : '甲') +
+                            '盘第' +
+                            (j + 1) +
+                            '份' +
+                            GIFTS[v.hand[i]]
+                          }
+                          onClick={() => toggle(i)}
+                        >
+                          {GIFTS[v.hand[i]]} ×
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
             <button type="button" onClick={reset}>
               取消
             </button>

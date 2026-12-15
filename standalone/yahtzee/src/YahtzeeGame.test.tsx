@@ -273,3 +273,38 @@ describe('mobile quick score picker', () => {
     expect(screen.queryByRole('region', { name: '快速记分' })).toBeNull();
   });
 });
+
+describe('practice and host boundaries',()=>{
+ it('records a good hold without advancing a real match and returns the previous selection',()=>{
+  render(<YahtzeeGame />);
+  fireEvent.click(screen.getByRole('button',{name:/掷出骰子/}));tick(400);
+  const original=localStorage.getItem(STORAGE);
+  fireEvent.click(screen.getByRole('button',{name:'留骰练习'}));
+  const panel=screen.getByRole('dialog');
+  const dice=panel.querySelectorAll('.yd-die');
+  fireEvent.click(dice[0]);fireEvent.click(dice[2]);fireEvent.click(screen.getByText('检查留法'));
+  expect(panel.textContent).toContain('最高 44.4%');
+  expect(localStorage.getItem('blue-dice:regatta:v1')).toBe('[0]');
+  fireEvent.click(screen.getByText('下一题 →'));
+  fireEvent.click(screen.getByRole('button',{name:'返回对局'}));
+  expect(localStorage.getItem(STORAGE)).toBe(original);
+ });
+ it('blocks the last roll and cancels pending AI calculations while beneath a host exercise',()=>{
+  const {rerender}=render(<YahtzeeGame />);
+  const roll=screen.getByRole('button',{name:/掷出骰子/});
+  for(let i=0;i<2;i++){fireEvent.click(roll);tick(400)}
+  const saved=localStorage.getItem(STORAGE);
+  rerender(<YahtzeeGame hostPaused/>);
+  fireEvent.keyDown(screen.getByRole('main'),{code:'Space'});
+  expect(localStorage.getItem(STORAGE)).toBe(saved);
+  rerender(<YahtzeeGame/>);fireEvent.click(roll);tick(400);
+  expect(screen.getByRole('button',{name:/骰子 1/}).hasAttribute('disabled')).toBe(true);
+  fireEvent.click(screen.getByRole('button',{name:/全选，记入/}));
+  fireEvent.click(screen.getByRole('button',{name:/^记入全选/}));
+  const turn=localStorage.getItem(STORAGE);
+  rerender(<YahtzeeGame hostPaused/>);tick(4200);
+  expect(localStorage.getItem(STORAGE)).toBe(turn);
+  rerender(<YahtzeeGame/>);tick(851);
+  expect(localStorage.getItem(STORAGE)).not.toBe(turn);
+ });
+});

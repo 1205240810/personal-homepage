@@ -139,10 +139,6 @@ export function MazeRace({
   const [distance, setDistance] = useState(0);
   const [bump, setBump] = useState('');
   const stop = pick.kind === 'random' ? pick.stop : undefined;
-  function startStop(index: number) {
-    const { option, seed } = TRACKS.maze.stops[index];
-    load({ kind: 'random', ...option, seed, stop: index });
-  }
   const [trail, setTrail] = useState<number[]>([0]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -218,10 +214,6 @@ export function MazeRace({
     };
   }, [cue, goal, maze, phase, route, reduced, showPath, steps, theme, trail]);
 
-  useDailyLaunch(initialDaily, ready, () =>
-    load({ kind: 'daily', day: todayParts() }),
-  );
-
   function load(next: Pick) {
     focusResultBoard(canvasRef.current);
     const g = build(next, ready);
@@ -243,6 +235,15 @@ export function MazeRace({
     setAnnounce(
       `${MAZE_SIZES[g.size].name} 迷宫，${ALGORITHMS[g.alg].name}生成${animate ? '中' : '完成'}`,
     );
+  }
+
+  useDailyLaunch(initialDaily, ready, () =>
+    load({ kind: 'daily', day: todayParts() }),
+  );
+
+  function startStop(index: number) {
+    const { option, seed } = TRACKS.maze.stops[index];
+    load({ kind: 'random', ...option, seed, stop: index });
   }
   function skipBuild() {
     cue('ready');

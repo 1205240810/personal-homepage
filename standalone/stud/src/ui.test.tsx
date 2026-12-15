@@ -6,7 +6,7 @@ import { StudGame } from './StudGame';
 beforeEach(()=>{localStorage.clear();Object.defineProperty(document,'hidden',{configurable:true,value:false});vi.useFakeTimers()});afterEach(()=>{cleanup();vi.useRealTimers()});
 describe('interaction lifecycle',()=>{
  it('keeps scoped keyboard focus on the table when its start button disappears',()=>{const result=render(<StudGame persist={false}/>);const start=screen.getByRole('button',{name:/入席/});start.focus();fireEvent.click(start);expect(screen.queryByRole('button',{name:/入席/})).toBeNull();expect(document.activeElement).toBe(result.container.querySelector('.stud-game'))});
- it('marks the lobby shell so mobile CSS can pin the start button',()=>{const {container,unmount}=render(<StudGame persist={false}/>);expect(container.querySelector('.stud-game.st-lobby')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:/入席/}));expect(container.querySelector('.stud-game.st-lobby')).toBeNull();unmount()});
+ it('marks the lobby shell so mobile CSS can position the start button beneath the table',()=>{const {container,unmount}=render(<StudGame persist={false}/>);expect(container.querySelector('.stud-game.st-lobby')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:/入席/}));expect(container.querySelector('.stud-game.st-lobby')).toBeNull();unmount()});
  it('defaults audio off, trap focus, closes Escape and restores focus',()=>{render(<StudGame persist={false}/>);const button=screen.getByRole('button',{name:'设置'});button.focus();fireEvent.click(button);expect((screen.getByRole('checkbox',{name:'原创背景音乐'})as HTMLInputElement).checked).toBe(false);expect((screen.getByRole('checkbox',{name:'牌桌音效'})as HTMLInputElement).checked).toBe(false);const close=screen.getByRole('button',{name:'关闭弹窗'});close.focus();fireEvent.keyDown(close,{key:'Tab',shiftKey:true});expect(document.activeElement).toBe(screen.getByRole('slider',{name:'音效音量'}));fireEvent.keyDown(document,{key:'Escape'});expect(screen.queryByRole('dialog')).toBeNull();expect(document.activeElement).toBe(button)});
  it('ignores duplicate start and cancels AI/deal timers while paused',()=>{render(<StudGame persist={false}/>);const start=screen.getByRole('button',{name:/入席/});fireEvent.click(start);fireEvent.click(start);expect(screen.getByText(/双人对局/)).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'暂停'}));const before=screen.getByLabelText('五张梭哈牌桌').textContent;reactAct(()=>vi.advanceTimersByTime(20000));expect(screen.getByLabelText('五张梭哈牌桌').textContent).toBe(before);expect(screen.getByRole('button',{name:/确认下注|有效全下/}).hasAttribute('disabled')).toBe(true)});
  it('new match requires confirmation; stale AI timer cannot play into reset',()=>{render(<StudGame persist={false}/>);fireEvent.click(screen.getByRole('button',{name:/入席/}));fireEvent.click(screen.getByRole('button',{name:/新对局/}));expect(screen.getByRole('dialog')).toBeTruthy();fireEvent.click(screen.getByRole('button',{name:'确认新对局'}));reactAct(()=>vi.advanceTimersByTime(20000));expect(screen.getByRole('button',{name:/入席/})).toBeTruthy();expect(screen.getAllByText('500')).toHaveLength(2)});
@@ -65,4 +65,58 @@ describe('clear stakes and retrospective advice',()=>{
  it('retains old settled reviews without inventing missing candidates or snapshots',()=>{
   const g=humanGame(),fold={type:'fold'} as const;const settled=act(g,0,fold,g.revision,{seat:0,street:g.street,action:'弃牌',equity:.4,odds:0,reason:'旧判断记录'});saveGame(settled);render(<StudGame/>);fireEvent.click(screen.getByRole('button',{name:/查看赛后复盘建议/}));expect(screen.getByText(/旧记录：当时仅保存行动与权益/)).toBeTruthy();expect(screen.getByText('旧判断记录')).toBeTruthy();expect(screen.queryByText('建议考虑')).toBeNull();
  });
+});
+
+describe('读牌课与主站', () => {
+  it('keeps the dealer and scoped shortcuts stopped for a host lesson', () => {
+    const g = humanGame();
+    saveGame(g);
+    const {rerender,container} = render(<StudGame/>);
+    fireEvent.click(screen.getByRole('button', {name:/继续对局/}));
+    rerender(<StudGame hostPaused/>);
+    const table = container.querySelector('.stud-game')!;
+    fireEvent.keyDown(table, {key:'f'});
+    expect(stored()).toEqual(g);
+    rerender(<StudGame/>);
+    fireEvent.keyDown(table, {key:'c'});
+    const dealt=stored();
+    expect(dealt.revision).toBe(g.revision + 1);
+    rerender(<StudGame hostPaused/>);
+    reactAct(()=>vi.advanceTimersByTime(15000));
+    expect(stored()).toEqual(dealt);
+    rerender(<StudGame/>);
+    reactAct(()=>vi.advanceTimersByTime(900));
+    expect(stored().revision).toBe(dealt.revision + 1);
+  });
+  it('masks both hands before revealing and saves only correct answers outside the match', () => {
+    const g=humanGame();
+    resume(g);
+    const press=(name:string|RegExp)=>fireEvent.click(screen.getByRole('button',{name}));
+    const progress=()=>JSON.parse(localStorage.getItem('velvet-stud:read:v1') ?? '[]');
+    press('读牌练习');
+    press('夜莺先行动');
+    expect(progress()).toEqual([]);
+    press('重新判断');
+    press('你先行动');
+    expect(progress()).toEqual([0]);
+    press(/摊牌比较/);
+    press("第 15 题");
+    const modal=screen.getByRole('dialog');
+    expect(modal.querySelectorAll('.st-back')).toHaveLength(2);
+    expect(within(modal).queryByRole('button',{name:'夜莺赢'})).toBeNull();
+    press('揭开双方暗牌');
+    expect(modal.querySelectorAll('.st-back')).toHaveLength(0);
+    press('夜莺赢');
+    modal.scrollTop = 100;
+    press('下一题');
+    expect(modal.scrollTop).toBe(0);
+    press('揭开双方暗牌');
+    press('平分底池');
+    reactAct(()=>vi.advanceTimersByTime(12000));
+    press('关闭弹窗');
+    expect(stored()).toEqual(g);
+    expect(progress()).toEqual([0,14,15]);
+    press('读牌练习');
+    expect(screen.getByRole('button',{name:'第 2 题'}).getAttribute("aria-pressed")).toBe("true");
+  });
 });
