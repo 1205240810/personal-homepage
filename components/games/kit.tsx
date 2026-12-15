@@ -26,16 +26,27 @@ export function useBoardViewport(boardRef: RefObject<HTMLElement | null>) {
     const measure = () => {
       // Use the document position so scrolling never makes the board grow.
       const top = board.getBoundingClientRect().top + window.scrollY;
-      kit.style.setProperty(
-        '--board-available-height',
-        `${Math.max(0, Math.floor(window.innerHeight - top - 16))}px`,
-      );
+      const height = `${Math.max(0, Math.floor(window.innerHeight - top - 16))}px`;
+      if (kit.style.getPropertyValue('--board-available-height') !== height)
+        kit.style.setProperty('--board-available-height', height);
     };
     measure();
 
-    // Older browsers can still measure on render and window resize.
+    // A sidebar next to the board can wrap when the board shrinks. Updating
+    // its grid track during observer delivery would invalidate an earlier
+    // notification in the same frame, particularly when closing the rules.
+    let frame: number | undefined;
+    const schedule = () => {
+      if (frame !== undefined) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        measure();
+      });
+    };
     const observer =
-      typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(schedule)
+        : null;
     if (observer) {
       // Only watch content before the board, avoiding a size-observer feedback loop.
       for (let node: Element | null = board; node; node = node.parentElement) {
@@ -51,6 +62,7 @@ export function useBoardViewport(boardRef: RefObject<HTMLElement | null>) {
     window.addEventListener('resize', measure);
     return () => {
       observer?.disconnect();
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
       window.removeEventListener('resize', measure);
     };
   });
