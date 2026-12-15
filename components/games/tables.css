@@ -13,3 +13,8 @@ html[data-theme='tech'] .standalone-room-yahtzee {
 html[data-theme='tech'] .standalone-room-stud {
   --desk-color: #f0c585;
 }
+
+.blackjack-room-shell {
+  --bj-views: url('/art/arcade/atlas/astrolabe.webp');
+  --bj-sky: url('/art/arcade/atlas/equinox.webp');
+}

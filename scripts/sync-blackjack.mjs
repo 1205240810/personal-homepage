@@ -29,6 +29,10 @@ const files = [
   'hilo.ts',
   'HiLoTrainer.tsx',
   'hilo.css',
+  'observatory.css',
+  'practice.ts',
+  'StarCourse.tsx',
+  'chimes.ts',
 ];
 const checkOnly = process.argv.includes('--check');
 const unknownArgs = process.argv.slice(2).filter((arg) => arg !== '--check');

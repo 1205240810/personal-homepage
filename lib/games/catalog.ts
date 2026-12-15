@@ -68,7 +68,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'blackjack',
     title: '暗牌 21',
     description:
-      '自定虚拟筹码，练习要牌、加倍与分牌。跟着新手教程上桌，再让教练解释每次选择。',
+      '从 24 道星图练习学会要牌、加倍与分牌，也可在观测台和朋友轮流坐庄。',
     href: '/games/blackjack',
     category: '牌桌推演',
     controls: '鼠标或触控；支持要牌、停牌、加倍、分牌与投降',

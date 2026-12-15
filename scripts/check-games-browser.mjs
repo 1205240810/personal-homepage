@@ -348,6 +348,14 @@ async function exercise(
       case 'blackjack': {
         await tap(p, /开始对局/);
         const stand = button(p, /^停牌/);
+        const decline = button(p, /^不买保险/);
+        await wait(
+          async () =>
+            (await at(p, '.sbj-app').getAttribute('data-phase')) !== 'dealing',
+          'blackjack initial cards',
+        );
+        if (await at(p, '.sbj-app[data-phase="insurance"]').isVisible())
+          await press(decline);
         await wait(
           async () =>
             (await stand.isEnabled({ timeout: 300 }).catch(() => false)) ||
