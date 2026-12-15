@@ -11,7 +11,7 @@ const SOURCES = [
   'components/games/games.css',
   'components/games/standalone-game-room.css',
   'components/games/blackjack/blackjack-room.css',
-  'components/games/sudoku/generated/sudoku.css',
+  // Sudoku owns its paper and nocturne palettes, including the portable build.
   // Only the reading pages from the global sheet; explore keeps its artwork.
   [
     'app/globals.css',

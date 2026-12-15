@@ -20,10 +20,12 @@ export function GameRules({
   gameId,
   online = false,
   className,
+  onModal,
 }: {
   gameId: GameId;
   online?: boolean;
   className?: string;
+  onModal?: (active: boolean) => void;
 }) {
   const entry = GAME_RULES[gameId];
   const data = (online && entry.online) || entry;
@@ -102,6 +104,11 @@ export function GameRules({
     };
   }, [open, mobile]);
 
+  useEffect(() => {
+    if (!mobile || !open || !onModal) return;
+    onModal(true);
+    return () => onModal(false);
+  }, [mobile, open, onModal]);
   const Panel = mobile ? 'dialog' : 'div';
 
   return (

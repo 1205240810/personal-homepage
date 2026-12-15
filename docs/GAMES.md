@@ -13,7 +13,7 @@
 | `/games/holdem-lab/online` | 两位真人与 1–3 位 AI 同桌，底牌仅自己可见                                   |
 | `/games/blackjack`      | 标准筹码 21 点、新手教程及原有休闲模式                                      |
 | `/games/blackjack/online` | 两人轮流坐庄，闲家先行动，每步限时 30 秒                                    |
-| `/games/sudoku`         | 120 道数独、题库选题和逐步推理教练                                          |
+| `/games/sudoku`         | 240 道数独、题库选题和逐步推理教练                                          |
 | `/games/yahtzee`        | 十三分栏快艇骰子、AI 对局及完整中途存档                                     |
 | `/games/stud`           | 双人五张梭哈、封顶下注和赛后逐步决策建议                                    |
 | `/games/signal-pulse`   | 三十关与每日 4×4 至 6×6 灯阵、最短步数与星级                                |

@@ -84,7 +84,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'sudoku',
     title: '九间数独',
     description:
-      '120 道唯一解题目，逐格找回秩序。保留自己的笔记，或让教练解释下一步推理。',
+      '240 道唯一解题目，逐格找回秩序。保留自己的笔记，或让教练解释下一步推理。',
     href: '/games/sudoku',
     category: '逻辑推理',
     controls: '点击格子与数字；方向键移动，1–9 填数，N 切换笔记',

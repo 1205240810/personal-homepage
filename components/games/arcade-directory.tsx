@@ -60,7 +60,7 @@ const shelves: Record<GameId, [Exclude<Group, '全部'>, string, string?]> = {
     '要牌还是停牌？跟着教练练习每一次选择。',
     '二十一点 21点',
   ],
-  sudoku: ['解谜', '120 道唯一解，记下候选数，逐格推理。'],
+  sudoku: ['解谜', '240 道唯一解，记下候选数，逐格推理。'],
   yahtzee: ['牌桌与骰子', '掷出五颗骰子，在十三个计分栏之间取舍。'],
   stud: ['牌桌与骰子', '一暗四明，读懂对手的牌与下注。'],
   'signal-pulse': ['解谜', '一按牵动相邻的灯，用更少的步数全部熄灭。'],
@@ -263,7 +263,7 @@ export function ArcadeDirectory({
           </span>
         </div>
         <div className="arcade-actions">
-          <div role="search" className="arcade-search">
+          <search className="arcade-search">
             <Search size={18} aria-hidden="true" />
             <input
               ref={search}
@@ -285,7 +285,7 @@ export function ArcadeDirectory({
                 <X size={16} aria-hidden="true" />
               </button>
             )}
-          </div>
+          </search>
           <button
             type="button"
             className="arcade-shuffle"
