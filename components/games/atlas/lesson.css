@@ -9,15 +9,41 @@
 }
 .atlas-diagram {
   display: grid;
-  gap: 4px;
-  align-content: center;
-  min-height: 108px;
-  border-radius: 10px;
-  padding: 16px 2px;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--practice) 10%, var(--surface));
+  place-items: center;
+  padding: 5px 4px;
+  background: color-mix(in srgb, var(--practice) 8%, var(--surface));
+  border-radius: 12px;
+  min-width: 0;
+  isolation: isolate;
 }
-.atlas-diagram div,
+.atlas-diagram svg {
+  display: block;
+  width: min(100%, 366px);
+  height: auto;
+  max-height: clamp(96px, 19vh, 142px);
+  font-family: var(--font-sans);
+  text-shadow: none;
+  overflow: visible;
+}
+.atlas-diagram svg text {
+  letter-spacing: 0;
+  font-family: inherit;
+}
+.atlas-diagram[data-solved='true'] {
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--practice) 38%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-diagram[data-solved='true'] svg {
+    animation: atlas-illustrate 0.28s ease-out;
+  }
+  @keyframes atlas-illustrate {
+    from {
+      transform: translateY(4px);
+      opacity: 0.65;
+    }
+  }
+}
 .atlas-options,
 .atlas-options button,
 .atlas-lesson-end div,
@@ -26,61 +52,6 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-}
-.atlas-diagram b {
-  display: grid;
-  place-items: center;
-  font: 650 clamp(13px, 4vw, 18px)/1.1 var(--font-sans);
-  min-width: min(8vw, 39px);
-  aspect-ratio: 1/1;
-  padding: 2px;
-  min-height: 30px;
-  border-radius: 6px;
-  background: var(--paper);
-  box-shadow: 0 2px 0 var(--line-strong);
-}
-.atlas-diagram[data-example='yahtzee'] b {
-  font: 400 35px/1 serif;
-  background: none;
-  box-shadow: none;
-  min-width: 1em;
-}
-.atlas-diagram[data-example='sudoku'] div {
-  gap: 1px;
-}
-.atlas-diagram[data-example='sudoku'] b {
-  min-width: min(8vw, 36px);
-  border-radius: 1px;
-}
-.atlas-diagram[data-example='chess'] b {
-  min-width: 28px;
-  min-height: 28px;
-}
-.atlas-diagram b[data-mark='warm'] {
-  color: #c42c21;
-  background: #fff5e0;
-}
-.atlas-diagram b[data-mark='dark'],
-.atlas-diagram b[data-mark='light'] {
-  background: #212936;
-  color: #212936;
-  border-radius: 50%;
-  box-shadow:
-    inset -3px -4px 5px #0003,
-    0 3px 3px #0c202a36;
-}
-.atlas-diagram b[data-mark='light'] {
-  color: white;
-  background: white;
-}
-.atlas-diagram b[data-mark='empty'] {
-  color: var(--ink-faint);
-  background: none;
-  box-shadow: none;
-}
-.atlas-diagram b[data-mark='target'] {
-  background: var(--practice);
-  color: var(--paper);
 }
 .atlas-lesson p {
   margin: 0;

@@ -158,6 +158,14 @@ async function exercise(
       (await panel.locator('.atlas-online-tip').count()) === Number(online),
       'wrong game mode in lesson',
     );
+    const diagram = panel.locator('.atlas-diagram svg');
+    const before = await diagram.innerHTML();
+    check(
+      before.includes('<g') ||
+        before.includes('<path') ||
+        before.includes('<rect'),
+      'lesson illustration missing',
+    );
     const choices = panel.locator('.atlas-options button');
     check((await choices.count()) === 3, 'missing lesson choices');
     const wrong = choices.nth((correct + 1) % 3);
@@ -182,6 +190,10 @@ async function exercise(
     check(
       (await right.getAttribute('data-reply')) === 'yes',
       'correct answer not marked',
+    );
+    check(
+      (await diagram.innerHTML()) !== before,
+      'lesson did not illustrate the result',
     );
     await layout(p);
     await press(panel.getByRole('button', { name: '回到游戏' }));

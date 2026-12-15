@@ -296,7 +296,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'hanami',
     title: '花街七席',
     description:
-      '两人卡牌对局：给茶楼七位宾客送礼，四种行动（藏、舍、赠、比）每轮各用一次，你送我抢，争夺宾客青睐。五档 AI，高档会结合多种可能的牌局推演。',
+      '给茶楼七位宾客送礼，争取 11 分或四席。先在 12 道分礼练习里试试最后一手，也能挑战五档 AI 或约朋友对局。',
     href: '/games/hanami',
     category: '卡牌策略',
     controls: '先点行动，再点手牌，确认出牌',
@@ -305,7 +305,7 @@ export const GAMES: readonly GameDefinition[] = [
       href: '/games/hanami/online',
       title: '花街七席联机',
       format: '1 对 1',
-      pitch: '服务器发牌，对手的手牌、藏牌和弃牌永远看不到。',
+      pitch: '手牌和弃牌保密，每轮结算时双方同时揭晓藏牌。',
     },
   },
   {
@@ -328,7 +328,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'junqi',
     title: '军棋',
     description:
-      '两人陆战棋：先布阵，再沿公路与铁路调兵，工兵能在铁路上拐弯，行营里不能被攻击。暗棋由裁判只报胜负，夺下军旗或让对方无子可动即胜。五档 AI，也能联机。',
+      '先在 12 条山间铁路上练习走法，再布阵开局。支持明棋、暗棋、五档 AI 和双人联机。',
     href: '/games/junqi',
     category: '棋类对弈',
     controls:
@@ -345,7 +345,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'expedition',
     title: '丝路远行',
     description:
-      '沿长安、敦煌、天山、于阗和波斯五条商路远行。先付 20 点盘缠，驿站牌依次递增。每张投契让盈亏多算一倍，满 8 张另加 20 分。',
+      '沿长安、敦煌、天山、于阗和波斯五条商路远行。挑战 12 份商队委托，权衡投契的盈亏和满 8 张的长途奖励。',
     href: '/games/expedition',
     category: '卡牌策略',
     controls: '点手牌，出到商路或弃到驿站，再摸一张',
@@ -361,7 +361,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'bazaar',
     title: '刺桐市集',
     description:
-      '两人交易卡牌：在泉州港的市集上进货、换货、出货，货卖得越早越值钱，成批出货另有赏银，驼队最大者再得 5 两。三局两胜，五档 AI。',
+      '泉州港开市了。挑货、换货，成批卖出再拿赏银。先算 12 笔行商账单，或跟五档 AI 和朋友三局两胜。',
     href: '/games/bazaar',
     category: '卡牌策略',
     controls: '选市集或手里的货，再点拿、牵骆驼、换货或卖货',
