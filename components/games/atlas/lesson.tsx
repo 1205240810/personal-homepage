@@ -1,4 +1,5 @@
 'use client';
+import { useGameDialog } from './use-game-dialog';
 import { useRef, useState, type ReactNode } from 'react';
 import { BookOpenCheck, Check, RotateCcw, X, Pointer } from 'lucide-react';
 import type { GameId } from '@/lib/games/catalog';
@@ -84,7 +85,7 @@ export function Lesson({
   const learn = LESSONS[id];
   const [answer, setAnswer] = useState<number | null>(null);
   const solved = answer === learn.correct;
-  const pop = useRef<HTMLDialogElement>(null);
+  const pop = useGameDialog();
   const open = useRef<HTMLButtonElement>(null);
   const cue = useCue();
   return (
@@ -109,22 +110,9 @@ export function Lesson({
         className="atlas-pop atlas-lesson"
         ref={pop}
         aria-label="上手练习"
-        onKeyDown={(e) => e.stopPropagation()}
         onClose={() => {
           open.current?.focus({ preventScroll: true });
           onActive?.(false);
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            const r = e.currentTarget.getBoundingClientRect();
-            if (
-              e.clientX < r.left ||
-              e.clientX > r.right ||
-              e.clientY < r.top ||
-              e.clientY > r.bottom
-            )
-              pop.current?.close();
-          }
         }}
       >
         <div className="atlas-pop-head">

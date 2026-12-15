@@ -1,4 +1,5 @@
 'use client';
+import { useGameDialog } from './use-game-dialog';
 import {
   createContext,
   useCallback,
@@ -11,6 +12,7 @@ import {
 import { Music2, VolumeX, Volume2, SlidersHorizontal, X } from 'lucide-react';
 import { isPlainObject, loadJson, saveJson } from '@/lib/games/kit';
 import { SCORES, type GameCue, type ScoreId } from '@/lib/games/score';
+import { useHydrated } from '../kit';
 import { SoundRack } from './audio-engine';
 import './sound.css';
 
@@ -70,10 +72,14 @@ export function GameAudio({
   children: ReactNode;
   musicOnly?: boolean;
 }) {
-  const [mix, setMix] = useState(DEFAULT);
+  const hydrated = useHydrated();
+  const [settings, setMix] = useState(() =>
+    loadJson(MIXER_KEY, readMixer, () => DEFAULT),
+  );
+  const mix = hydrated ? settings : DEFAULT;
   const [failed, setFailed] = useState(false);
   const rack = useRef<SoundRack | null>(null);
-  const state = useRef(DEFAULT);
+  const state = useRef(settings);
 
   const play = useCallback<Cue>(
     (kind, i) => {
@@ -102,16 +108,15 @@ export function GameAudio({
     [musicOnly, id],
   );
   useEffect(() => {
-    const saved = loadJson(MIXER_KEY, readMixer, () => DEFAULT);
-    state.current = saved;
-    setMix(saved);
     // Recall settings only. The browser never gets a context on page load.
     const unlock = (e: Event) => {
       if (
         !e.isTrusted ||
         document.hidden ||
         !(e.target instanceof Element) ||
-        !e.target.closest('.game-stage,.blackjack-integrated-table')
+        !e.target.closest(
+          '.game-stage,.blackjack-integrated-table,.blackjack-room-shell .bj-lobby',
+        )
       )
         return;
       if (!rack.current) sync(true);
@@ -153,9 +158,11 @@ export function GameAudio({
   );
 }
 
-export function SoundControl() {
+export function SoundControl({
+  onActive,
+}: { onActive?: (active: boolean) => void } = {}) {
   const ctx = useContext(PanelContext);
-  const pop = useRef<HTMLDialogElement>(null);
+  const pop = useGameDialog();
   const target = useRef<HTMLButtonElement>(null);
   if (!ctx) return null;
   const { id, mix, change, failed, musicOnly } = ctx;
@@ -173,7 +180,10 @@ export function SoundControl() {
         aria-haspopup="dialog"
         title={score.title + ' · 音频设置'}
         data-on={mix.music || (!musicOnly && mix.sound)}
-        onClick={() => pop.current?.showModal()}
+        onClick={() => {
+          pop.current?.showModal();
+          onActive?.(true);
+        }}
       >
         {mix.music ? (
           <Music2 size={17} />
@@ -188,19 +198,9 @@ export function SoundControl() {
         ref={pop}
         className="atlas-pop atlas-mix"
         aria-label="声音设置"
-        onClose={() => target.current?.focus({ preventScroll: true })}
-        onKeyDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            const box = e.currentTarget.getBoundingClientRect();
-            if (
-              e.clientX < box.left ||
-              e.clientX > box.right ||
-              e.clientY < box.top ||
-              e.clientY > box.bottom
-            )
-              pop.current?.close();
-          }
+        onClose={() => {
+          onActive?.(false);
+          target.current?.focus({ preventScroll: true });
         }}
       >
         <div className="atlas-pop-head">
