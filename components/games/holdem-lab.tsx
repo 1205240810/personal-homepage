@@ -11,7 +11,6 @@ import {
   type CSSProperties,
 } from 'react';
 /* oxlint-disable nextjs/no-html-link-for-pages -- Full navigation isolates the game lifecycle. */
-/* oxlint-disable nextjs/no-img-element -- Local game portraits use direct assets with a graceful fallback. */
 import {
   ArrowRight,
   ArrowLeft,
@@ -23,7 +22,8 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  Cpu,
+  Anchor,
+  Layers,
   LoaderCircle,
   Music2,
   Pause,
@@ -33,12 +33,13 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { bestFive, potRaiseTo, wagerPreview } from '@/lib/games/holdem-lessons';
 import {
-  CARD_SUITS,
-  cardLabel,
-  cardRank,
-  cardSuit,
-} from '@/lib/games/holdem-cards';
+  PlayingCard,
+  Portrait,
+  VoyageCourse,
+  WagerCheck,
+} from './holdem-salon';
 import {
   act,
   actionLabel,
@@ -69,9 +70,14 @@ import {
   type ReviewPoint,
 } from '@/lib/games/holdem-strategy';
 import { HoldemWorkerClient } from '@/lib/games/holdem-worker-client';
+// oxlint-disable-next-line import/default -- Vite builds the worker as a URL string.
 import holdemWorkerUrl from './holdem-worker.ts?worker&url';
 import { runCooperative } from '@/lib/games/cooperative-computation';
-import { HoldemLoungeMusic } from '@/lib/games/holdem-music';
+import {
+  HoldemLoungeMusic,
+  tableCue,
+  type TableCue,
+} from '@/lib/games/holdem-music';
 import {
   createTableReplay,
   validateTableReplay,
@@ -155,43 +161,6 @@ type Job =
       difficulty: AiDifficulty;
       styles: BotStyle[];
     };
-
-function PlayingCard({
-  card,
-  hidden = false,
-  small = false,
-}: {
-  card?: number;
-  hidden?: boolean;
-  small?: boolean;
-}) {
-  if (hidden || card === undefined)
-    return (
-      <span
-        className={`poker-card is-back ${small ? 'is-small' : ''}`}
-        aria-label="未亮出的牌"
-      >
-        <Spade size={small ? 13 : 22} aria-hidden="true" />
-      </span>
-    );
-  const rank = cardRank(card);
-  const suit = cardSuit(card);
-  const face = rank > 10 ? ['J', 'Q', 'K', 'A'][rank - 11] : String(rank);
-  return (
-    <span
-      className={`poker-card ${suit === 1 || suit === 3 ? 'is-red' : ''} ${small ? 'is-small' : ''}`}
-      aria-label={cardLabel(card)}
-    >
-      <span className="poker-card-corner" aria-hidden="true">
-        {face}
-        <small>{CARD_SUITS[suit]}</small>
-      </span>
-      <span className="poker-card-suit" aria-hidden="true">
-        {CARD_SUITS[suit]}
-      </span>
-    </span>
-  );
-}
 
 function usePokerWorker() {
   const client = useRef<HoldemWorkerClient<Job> | null>(null);
@@ -418,29 +387,6 @@ function boundedPractice(practice: Practice) {
   };
 }
 
-function seatPosition(seat: Seat, count: number) {
-  const angle = Math.PI / 2 + (Math.PI * 2 * seat) / count;
-  return { x: 50 + Math.cos(angle) * 39, y: 50 + Math.sin(angle) * 34 };
-}
-
-function mobileSeatPosition(seat: Seat, count: number) {
-  if (seat === 0) return { x: 50, y: 90 };
-  if (count === 2) return { x: 50, y: 13 };
-  if (count === 4)
-    return seat === 2 ? { x: 50, y: 13 } : { x: seat === 1 ? 22 : 78, y: 31 };
-  const leftCount = Math.floor((count - 1) / 2);
-  const rightCount = count - 1 - leftCount;
-  const rows = Math.max(leftCount, rightCount);
-  const left = seat <= leftCount;
-  const row = left ? rows - seat : seat - leftCount - 1;
-  const base = rows >= 4 ? 8 : rows === 3 ? 11 : 14;
-  const spacing = rows >= 4 ? 14 : rows === 3 ? 17 : 18;
-  return {
-    x: !left && row === 0 && leftCount < rightCount ? 50 : left ? 23 : 77,
-    y: base + row * spacing,
-  };
-}
-
 function ChipStack({
   amount,
   bigBlind,
@@ -479,126 +425,94 @@ function TableSeat({
   seat,
   state,
   paused,
-  config,
   calculationError,
+  marked,
 }: {
   seat: Seat;
-  state: HoldemState | null;
+  state: HoldemState;
   paused: boolean;
-  config: TableConfig;
   calculationError: boolean;
+  marked?: readonly number[];
 }) {
-  const [missingPortrait, setMissingPortrait] = useState(false);
   const hero = seat === 0;
-  const folded = Boolean(state?.folded[seat]);
-  const active = state?.toAct === seat && !paused;
-  const completed = state?.street === 'complete';
-  const showCards =
-    hero ||
-    Boolean(completed && state?.result?.reason === 'showdown' && !folded);
-  const winner = Boolean(state?.result?.winners.includes(seat));
-  const allIn = state && !completed && !folded && state.stacks[seat] === 0;
-  const latest = state?.actions.findLast((d) => d.seat === seat);
-  const position = seatPosition(seat, config.tableSize);
-  const mobile = mobileSeatPosition(seat, config.tableSize);
-  const stack = state?.stacks[seat] ?? config.initialStack;
+  const folded = state.folded[seat];
+  const active = state.toAct === seat && !paused;
+  const winner = state.result?.winners.includes(seat);
+  const revealed = hero || (!folded && state.result?.reason === 'showdown');
+  const latest = state.actions.findLast((a) => a.seat === seat);
+  const bet = state.streetBets[seat];
+  const allIn = !state.result && !folded && !state.stacks[seat];
+  const style = BOT_STYLES[STYLES[seat] ?? 'balanced'];
+  const action = folded
+    ? '已弃牌'
+    : allIn
+      ? '全下'
+      : winner
+        ? `赢得 ${state.result?.payouts[seat]}`
+        : active
+          ? hero
+            ? '轮到你'
+            : calculationError
+              ? '等待重试'
+              : '思考中…'
+          : latest && state.street === latest.street
+            ? actionLabel(latest)
+            : bet
+              ? '已下盲注'
+              : state.result
+                ? '本手结束'
+                : '等待行动';
   return (
     <div
       className={`poker-seat poker-seat-${seat} ${hero ? 'is-hero' : ''} ${folded ? 'is-folded' : ''} ${active ? 'is-acting' : ''} ${winner ? 'is-winner' : ''}`}
-      style={
-        {
-          '--seat-x': `${position.x}%`,
-          '--seat-y': `${position.y}%`,
-          '--mobile-x': `${mobile.x}%`,
-          '--mobile-y': `${mobile.y}%`,
-        } as CSSProperties
-      }
       aria-label={`${SEAT_NAMES[seat]}席位${active ? '，正在行动' : ''}${folded ? '，已弃牌' : ''}`}
     >
-      <div className="poker-person-window">
-        {!missingPortrait ? (
-          <img
-            src={`/assets/poker/portraits/seat-${seat}.webp`}
-            alt=""
-            onError={() => setMissingPortrait(true)}
-            draggable={false}
-          />
-        ) : (
-          <span className="poker-portrait-fallback">
-            <Cpu size={35} strokeWidth={1.2} />
-          </span>
-        )}
-        <span className="poker-actor-halo" />
-      </div>
+      <Portrait seat={seat} />
       <div className="poker-seat-identity">
-        <div>
-          <strong>
-            {SEAT_NAMES[seat]}
-            {state?.button === seat && (
-              <i className="poker-dealer" title="按钮位" aria-label="按钮位">
-                D
-              </i>
-            )}
-          </strong>
-          <small>
-            {state
-              ? positionLabel(state, seat)
-              : hero
-                ? '你的席位'
-                : `AI ${seat}`}{' '}
-            · {hero ? '玩家' : BOT_STYLES[STYLES[seat] ?? 'balanced'].label}
-          </small>
-        </div>
-        <b className="poker-seat-stack">
-          {stack.toLocaleString()}
-          <small>筹码</small>
+        <strong>
+          {SEAT_NAMES[seat]}
+          {state.button === seat && (
+            <i title="按钮位" aria-label="按钮位">
+              D
+            </i>
+          )}
+        </strong>
+        <b aria-label={`剩余 ${state.stacks[seat]} 筹码`}>
+          {state.stacks[seat].toLocaleString()}
         </b>
+        <small>
+          {positionLabel(state, seat)}
+          {!hero && ' · ' + style.label}
+        </small>
       </div>
-      <div className="poker-seat-bottom">
-        <div className="poker-hole" aria-label={`${SEAT_NAMES[seat]}的手牌`}>
-          {(state?.holes[seat] ?? [undefined, undefined]).map((c, i) => (
+      <div className="poker-hole" aria-label={`${SEAT_NAMES[seat]}的手牌`}>
+        {(revealed ? state.holes[seat] : [undefined, undefined]).map(
+          (card, i) => (
             <PlayingCard
-              key={`${state?.hand ?? 0}-${c ?? i}`}
-              card={c}
-              hidden={!showCards || c === undefined}
+              key={state.hand + '-' + i}
+              card={card}
               small={!hero}
+              hidden={!revealed}
+              inHand={card !== undefined && marked?.includes(card)}
             />
-          ))}
-        </div>
-        <ChipStack amount={stack} bigBlind={config.bigBlind} />
+          ),
+        )}
       </div>
       <div className="poker-seat-state">
-        <span>
-          {folded
-            ? '已弃牌'
-            : allIn
-              ? '全下'
-              : winner
-                ? `赢得 ${state?.result?.payouts[seat]}`
-                : active
-                  ? hero
-                    ? '轮到你'
-                    : calculationError
-                      ? '等待重试'
-                      : '思考中…'
-                  : latest
-                    ? actionLabel(latest)
-                    : '准备就绪'}
-        </span>
-        {completed && showCards && state?.result?.labels[seat] ? (
-          <small>{state.result.labels[seat]}</small>
+        <b>{action}</b>
+        {state.result && revealed && state.result.labels[seat] ? (
+          <span>{state.result.labels[seat]}</span>
+        ) : bet > 0 && !state.result ? (
+          <span
+            key={state.hand + '-' + bet}
+            className="poker-seat-wager"
+            aria-label={'本轮投入 ' + bet}
+          >
+            <ChipStack amount={bet} bigBlind={state.bigBlind} wager />
+            {bet}
+          </span>
         ) : null}
       </div>
-      {state?.streetBets[seat] && !completed ? (
-        <div className="poker-seat-wager">
-          <ChipStack
-            amount={state.streetBets[seat]}
-            bigBlind={config.bigBlind}
-            wager
-          />
-          <span>{state.streetBets[seat]}</span>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -1385,21 +1299,29 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
   const [draft, setDraft] = useState<ConfigDraft>(
     configDraft(DEFAULT_TABLE_CONFIG),
   );
-  const [drawer, setDrawer] = useState<'settings' | 'review' | 'guide' | null>(
-    null,
-  );
+  const [drawer, setDrawer] = useState<
+    'settings' | 'review' | 'guide' | 'study' | null
+  >(null);
   const [voice, setVoice] = useState(false);
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState('读取系统语音…');
   const [fullscreen, setFullscreen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const drawerRef = useRef<HTMLDialogElement | null>(null);
-  const drawerPause = useRef(false);
   const spoken = useRef('');
   const [difficulty, setDifficulty] = useState<AiDifficulty>('standard');
   const [handDifficulty, setHandDifficulty] =
     useState<AiDifficulty>('standard');
-  const [paused, setPaused] = useState(false);
+  const [manualPause, setPaused] = useState(false);
+  const [reading, readLesson] = useState(false);
+  const [rules, readRules] = useState(false);
+  const paused = manualPause || !!drawer || reading || rules;
+  const [pending, setPending] = useState<{
+    turn: HoldemState;
+    action: PokerAction;
+    cost: number;
+  } | null>(null);
+  const [highlight, showHighlight] = useState(false);
   const [sound, setSound] = useState(false);
   const [music, setMusic] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.22);
@@ -1431,23 +1353,36 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
   const completed = state?.street === 'complete';
   const humanTurn = state?.toAct === 0 && !paused;
   const legal = state ? legalActions(state) : null;
+  const arena = useRef<HTMLElement>(null);
   const handNumber = state?.hand;
-  const scrolledHand = useRef<number | null>(null);
+  const controls = useRef<HTMLElement>(null);
+  const seen = useRef<HoldemState | null>(null);
   useEffect(() => {
-    // On phones the control deck sticks to the bottom of the viewport. When
-    // your first decision of a hand arrives (and the betting deck has grown),
-    // scroll to the page end so your seat sits above the deck, not beneath it.
-    if (!humanTurn || handNumber === undefined) return;
-    if (scrolledHand.current === handNumber) return;
-    scrolledHand.current = handNumber;
-    if (!window.matchMedia('(max-width: 700px)').matches) return;
-    window.scrollTo({
-      top: document.documentElement.scrollHeight,
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth',
-    });
-  }, [humanTurn, handNumber]);
+    if (!humanTurn || state === seen.current) return;
+    seen.current = state;
+    const deck = controls.current;
+    if (deck && deck.getBoundingClientRect().bottom > window.innerHeight + 2)
+      deck.scrollIntoView({
+        block: 'nearest',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
+  }, [humanTurn, state]);
+  useEffect(() => {
+    if (handNumber === undefined) return;
+    const box = arena.current;
+    if (box && box.getBoundingClientRect().top < 0)
+      box.scrollIntoView({ block: 'start' });
+  }, [handNumber]);
+  const combo = useMemo(
+    () =>
+      state && state.board.length >= 3 && !state.folded[0]
+        ? bestFive([...state.board, ...state.holes[0]])
+        : null,
+    [state],
+  );
+  const marks = highlight ? combo?.five : undefined;
   const raiseTo = legal
     ? raiseChoice?.turn === state
       ? Math.min(
@@ -1486,6 +1421,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
     const hide = () => {
       if (document.hidden) {
         setPaused(true);
+        setPending(null);
         musicRef.current?.pause();
         stopPokerVoice();
         void soundRef.current?.suspend();
@@ -1537,35 +1473,51 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
     }
   };
 
+  const playCue = useCallback((kind: TableCue) => {
+    if (document.hidden) return;
+    try {
+      const ctx = soundRef.current ?? (soundRef.current = new AudioContext());
+      void ctx.resume().catch(() => {});
+      tableCue(ctx, kind);
+    } catch {
+      /* 音效不影响出牌。 */
+    }
+  }, []);
+  function toggleEffects() {
+    if (!sound) playCue('chip');
+    else void soundRef.current?.suspend().catch(() => {});
+    setSound(!sound);
+  }
   const tone = useCallback(
-    (win = false) => {
-      if (!sound || document.hidden) return;
-      try {
-        const context =
-          soundRef.current || (soundRef.current = new AudioContext());
-        void context.resume();
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(
-          win ? 640 : 330,
-          context.currentTime,
-        );
-        gain.gain.setValueAtTime(0.04, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          context.currentTime + 0.13,
-        );
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start();
-        oscillator.stop(context.currentTime + 0.14);
-      } catch {
-        /* Sound is optional. */
-      }
+    (kind: TableCue) => {
+      if (sound) playCue(kind);
     },
-    [sound],
+    [sound, playCue],
   );
+  const heard = useRef<HoldemState | null>(null);
+  useEffect(() => {
+    if (!state || state === heard.current) return;
+    const prior = heard.current;
+    heard.current = state;
+    if (state.result) {
+      tone(state.stacks[0] > state.startingStacks[0] ? 'won' : 'end');
+      return;
+    }
+    if (!prior || state.hand !== prior.hand || state.street !== prior.street) {
+      tone('deal');
+      return;
+    }
+    const type = state.actions.at(-1)?.action.type;
+    tone(
+      type === 'raise'
+        ? 'raise'
+        : type === 'call'
+          ? 'chip'
+          : type === 'check'
+            ? 'turn'
+            : 'pass',
+    );
+  }, [state, tone]);
 
   useEffect(() => {
     if (!state || state.toAct === null || state.toAct === 0 || paused) return;
@@ -1633,7 +1585,6 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
         wins: p.wins + Number(delta > 0),
         net: p.net + delta,
       }));
-      tone(delta > 0);
     }
     let cancelled = false;
     const controller = new AbortController();
@@ -1681,7 +1632,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
       cancelled = true;
       controller.abort();
     };
-  }, [state, getStrategy, reviewAttempt, tone, handDifficulty, handConfig]);
+  }, [state, getStrategy, reviewAttempt, handDifficulty, handConfig]);
 
   useEffect(() => {
     if (!ready) return;
@@ -1705,25 +1656,35 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
   }, [practice, difficulty, musicVolume, config, ready]);
 
   const play = useCallback(
-    (action: PokerAction) => {
+    (action: PokerAction, confirmed = false) => {
       if (!state || state.toAct !== 0 || paused) return;
+      const terms = legalActions(state);
+      if (!terms) return;
+      const { allIn, cost } = wagerPreview(terms, state.streetBets[0], action);
+      if (!confirmed && allIn) {
+        setPending({ turn: state, action, cost });
+        return;
+      }
+      setPending(null);
       try {
         setState(act(state, action));
         setNotice('');
-        tone();
       } catch (error) {
         setNotice(
           error instanceof Error ? error.message : '这个行动暂时不可用',
         );
       }
     },
-    [state, paused, tone],
+    [state, paused],
   );
 
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (
         !humanTurn ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        pending ||
         !legal ||
         event.ctrlKey ||
         event.metaKey ||
@@ -1750,7 +1711,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [humanTurn, legal, play]);
+  }, [humanTurn, legal, play, pending]);
 
   function deal() {
     const error = validateTableConfig(config);
@@ -1783,7 +1744,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
       setArchive(null);
       setNotice('');
       setBotError(null);
-      tone();
+      setPending(null);
     } catch (failure) {
       setNotice(
         failure instanceof Error ? failure.message : '牌桌配置暂时不可用',
@@ -1792,16 +1753,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
   }
   function setSize(fraction: number) {
     if (!legal || !state) return;
-    setRaiseTo(
-      Math.min(
-        legal.maxTo,
-        Math.max(
-          legal.minTo,
-          Math.max(...state.streetBets) +
-            Math.round((legal.pot + legal.call) * fraction),
-        ),
-      ),
-    );
+    setRaiseTo(potRaiseTo(legal, state.streetBets[0], fraction));
   }
   const latest = state?.actions.at(-1);
   const shownReview = archive?.points || review;
@@ -1835,7 +1787,13 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
   const legacyReview = Boolean(archive && archive.reviewVersion !== 2);
   const delta = state ? state.stacks[0] - state.startingStacks[0] : 0;
   const currentConfig = state ? handConfig : config;
-  const seats = tableSeats(currentConfig.tableSize);
+  const seats = tableSeats(currentConfig.tableSize).slice(1);
+  const leftSeats = seats.slice(0, Math.ceil(seats.length / 2));
+  const rightSeats = seats.slice(leftSeats.length);
+  const wager =
+    humanTurn && legal?.canRaise
+      ? wagerPreview(legal, state.streetBets[0], { type: 'raise', to: raiseTo })
+      : null;
   const draftConfig = numericConfig(draft);
   const configError = validateTableConfig(draftConfig);
   const pendingConfig =
@@ -1896,15 +1854,13 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
     if (!drawer && dialog?.open) dialog.close();
   }, [drawer]);
 
-  function openDrawer(which: 'settings' | 'review' | 'guide') {
-    if (!drawer) drawerPause.current = paused;
+  function openDrawer(which: 'settings' | 'review' | 'guide' | 'study') {
+    if (drawerRef.current) drawerRef.current.scrollTop = 0;
     if (which === 'settings') setDraft(configDraft(config));
-    setPaused(true);
     setDrawer(which);
   }
   function closeDrawer() {
     setDrawer(null);
-    if (!drawerPause.current && !document.hidden) setPaused(false);
   }
   async function toggleFullscreen() {
     try {
@@ -1924,13 +1880,18 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
   }
 
   return (
-    <div className="holdem-lab poker-immersive" ref={rootRef}>
+    <div
+      className="holdem-lab poker-immersive"
+      data-dealt={!!state}
+      ref={rootRef}
+    >
       <header className="poker-topbar">
         <a className="poker-back" href={fromExplore ? '/explore' : '/games'}>
           <ArrowLeft size={16} />
           <span>{fromExplore ? '返回机甲' : '游戏室'}</span>
         </a>
         <div className="poker-table-title">
+          <Anchor size={19} aria-hidden="true" />
           <strong>德州扑克</strong>
           <span>
             {currentConfig.tableSize} 人桌 · {currentConfig.smallBlind}/
@@ -1961,7 +1922,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
           </button>
           <button
             type="button"
-            onClick={() => setSound((value) => !value)}
+            onClick={toggleEffects}
             aria-pressed={sound}
             aria-label={sound ? '关闭游戏音效' : '打开游戏音效'}
           >
@@ -1999,158 +1960,221 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
             <span>设置</span>
           </button>
         </div>
+        <div className="game-rules-bar">
+          <Lesson id="holdem-lab" onActive={readLesson} />
+          <GameRules gameId="holdem-lab" onModal={readRules} notifyInline />
+        </div>
       </header>
-      <div className="game-rules-bar">
-        <Lesson
-          id="holdem-lab"
-          onActive={(opening) => {
-            if (opening) {
-              drawerPause.current = paused;
-              setPaused(true);
-            } else if (!drawerPause.current && !document.hidden)
-              setPaused(false);
-          }}
-        />
-        <GameRules gameId="holdem-lab" />
-      </div>
       <main className="poker-main">
-        <section
-          className={`poker-arena seat-count-${currentConfig.tableSize} ${paused ? 'is-paused' : ''}`}
-          aria-label={`${currentConfig.tableSize} 人德州扑克练习桌`}
-        >
-          <div className="poker-room-light" aria-hidden="true" />
-          <div className="poker-table">
-            <div className="poker-felt-emblem" aria-hidden="true">
-              <Spade size={80} strokeWidth={0.65} />
+        {!state ? (
+          <section className="poker-start" aria-label="远洋牌室">
+            <div className="poker-bill">
+              <div className="poker-bill-copy">
+                <span lang="en">
+                  <Anchor size={18} aria-hidden="true" /> NO LIMIT HOLD’EM
+                </span>
+                <h1>远洋牌室</h1>
+                <p>
+                  和 {config.tableSize - 1} 位 AI 同桌，打完一手就能逐步复盘。
+                  <br />
+                  使用虚拟筹码，单机不限时。
+                </p>
+                <div>
+                  <button
+                    type="button"
+                    className="poker-primary"
+                    onClick={deal}
+                    disabled={!ready}
+                  >
+                    开始练习 <ArrowRight size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="poker-secondary"
+                    onClick={() => openDrawer('study')}
+                    aria-haspopup="dialog"
+                  >
+                    <Layers size={16} />
+                    最佳五张 · 24 题
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-          {seats.map((seat) => (
-            <TableSeat
-              seat={seat}
-              key={seat}
-              state={state}
-              paused={paused}
-              config={currentConfig}
-              calculationError={Boolean(currentBotError)}
-            />
-          ))}
-          <div className={`poker-center ${state ? '' : 'is-ready'}`}>
-            <div className="poker-pot">
-              <span>
-                {state ? STREET_LABELS[state.street] : 'NO LIMIT HOLD’EM'}
-              </span>
-              <strong>
-                {state
-                  ? (state.result?.pot ?? potSize(state)).toLocaleString()
-                  : '坐下来，打一手。'}
-              </strong>
-              <small>
-                {state ? '底池筹码' : '位置、范围，以及你的每个选择'}
-              </small>
+            <div className="poker-manifest">
+              <div className="poker-lineup" aria-label="本桌对手">
+                {seats.map((seat) => (
+                  <div key={seat} title={BOT_STYLES[STYLES[seat]].description}>
+                    <Portrait seat={seat} />
+                    <strong>{SEAT_NAMES[seat]}</strong>
+                    <small>{BOT_STYLES[STYLES[seat]].label}</small>
+                  </div>
+                ))}
+              </div>
+              <div className="poker-table-choice">
+                <label>
+                  同桌人数
+                  <select
+                    value={config.tableSize}
+                    disabled={!ready}
+                    onChange={(event) =>
+                      setConfig({
+                        ...config,
+                        tableSize: Number(event.target.value),
+                      })
+                    }
+                  >
+                    {Array.from({ length: 8 }, (_, i) => (
+                      <option key={i + 2} value={i + 2}>
+                        {i + 2} 人
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  AI 难度
+                  <select
+                    value={difficulty}
+                    disabled={!ready}
+                    onChange={(event) =>
+                      setDifficulty(event.target.value as AiDifficulty)
+                    }
+                  >
+                    {Object.entries(AI_DIFFICULTIES).map(([id, d]) => (
+                      <option value={id} key={id}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" onClick={() => openDrawer('settings')}>
+                  <Settings2 size={15} />
+                  盲注 {config.smallBlind} / {config.bigBlind} · 初始{' '}
+                  {config.initialStack}
+                </button>
+              </div>
             </div>
-            <div className="poker-board" aria-label="公共牌">
-              {Array.from({ length: 5 }, (_, i) =>
-                state?.board[i] !== undefined ? (
-                  <PlayingCard
-                    key={`${state.hand}-${state.board[i]}`}
-                    card={state.board[i]}
+          </section>
+        ) : (
+          <section
+            ref={arena}
+            className={`poker-arena seat-count-${currentConfig.tableSize} ${paused ? 'is-paused' : ''}`}
+            aria-label={`${currentConfig.tableSize} 人德州扑克练习桌`}
+          >
+            {[leftSeats, rightSeats].map((side, i) => (
+              <div className={i ? 'poker-starboard' : 'poker-port'} key={i}>
+                {side.map((seat) => (
+                  <TableSeat
+                    seat={seat}
+                    key={seat}
+                    state={state}
+                    paused={paused}
+                    calculationError={!!currentBotError}
                   />
-                ) : (
-                  <span
-                    key={i}
-                    className="poker-card-slot"
-                    aria-label={`第 ${i + 1} 张公共牌尚未发出`}
+                ))}
+              </div>
+            ))}
+            <div className="poker-center">
+              <div className="poker-pot">
+                <span>
+                  第 {state.hand} 手 · {STREET_LABELS[state.street]}
+                </span>
+                <b>
+                  <ChipStack
+                    amount={state.result?.pot ?? potSize(state)}
+                    bigBlind={state.bigBlind}
                   />
-                ),
-              )}
-            </div>
-            <output className="poker-table-status" aria-live="polite">
-              {!state
-                ? '只用虚拟筹码，没有倒计时。'
-                : paused
+                  底池{' '}
+                  <strong>
+                    {(state.result?.pot ?? potSize(state)).toLocaleString()}
+                  </strong>
+                </b>
+              </div>
+              <div className="poker-board" aria-label="公共牌">
+                {Array.from({ length: 5 }, (_, i) =>
+                  state.board[i] !== undefined ? (
+                    <PlayingCard
+                      key={state.hand + '-' + state.board[i]}
+                      card={state.board[i]}
+                      inHand={marks?.includes(state.board[i])}
+                    />
+                  ) : (
+                    <span
+                      key={i}
+                      className="poker-card-slot"
+                      aria-label={`第 ${i + 1} 张公共牌尚未发出`}
+                    >
+                      {i < 3 ? (
+                        <Anchor size={16} aria-hidden="true" />
+                      ) : i === 3 ? (
+                        '转'
+                      ) : (
+                        '河'
+                      )}
+                    </span>
+                  ),
+                )}
+              </div>
+              <output className="poker-table-status" aria-live="polite">
+                {paused
                   ? '练习已暂停'
-                  : completed
-                    ? `${state.result?.winners.map((seat) => SEAT_NAMES[seat]).join('、')} ${state.result?.winners.length === 1 ? '赢下底池' : '分享底池'}`
+                  : state.result
+                    ? `${state.result.winners.map((seat) => SEAT_NAMES[seat]).join('、')} ${state.result.winners.length === 1 ? '赢下底池' : '分享底池'}`
                     : state.toAct === 0
                       ? '轮到你行动'
                       : currentBotError
                         ? 'AI 计算未完成，请重试'
                         : `${state.toAct === null ? '其他席位' : SEAT_NAMES[state.toAct]}正在思考…`}
-            </output>
-            {state && !completed && (
-              <small className="poker-live-count">
-                {state.folded.filter((folded) => !folded).length} 位仍在底池 ·
-                第 {state.hand} 手
-              </small>
-            )}
-            {completed && state?.result && state.result.pots.length > 1 && (
-              <small className="poker-live-count">
-                {state.result.pots.length} 个底池分别结算 · 复盘查看分配
-              </small>
-            )}
-          </div>
-          {latest && latest.paid > 0 && (
-            <span
-              key={`${state?.hand}-${state?.actions.length}`}
-              className="poker-chip-flight"
-              aria-hidden="true"
-              style={
-                {
-                  '--origin-x': `${seatPosition(latest.seat, currentConfig.tableSize).x}%`,
-                  '--origin-y': `${seatPosition(latest.seat, currentConfig.tableSize).y}%`,
-                  '--mobile-origin-x': `${mobileSeatPosition(latest.seat, currentConfig.tableSize).x}%`,
-                  '--mobile-origin-y': `${mobileSeatPosition(latest.seat, currentConfig.tableSize).y}%`,
-                } as CSSProperties
-              }
-            >
-              <i />
-              <i />
-              <i />
-            </span>
-          )}
-          {state && (
+              </output>
+              <div className="poker-live-count">
+                {state.result
+                  ? state.result.pots.length > 1
+                    ? state.result.pots.length + ' 个底池分别结算'
+                    : state.result.reason === 'fold'
+                      ? '其他席位弃牌'
+                      : '摊牌'
+                  : state.folded.filter((f) => !f).length + ' 人仍在底池'}
+                {combo && (
+                  <button
+                    type="button"
+                    aria-pressed={highlight}
+                    onClick={() => showHighlight(!highlight)}
+                  >
+                    <Layers size={15} />
+                    {combo.rank.label} · {highlight ? '取消标记' : '看五张'}
+                  </button>
+                )}
+              </div>
+            </div>
+            <TableSeat
+              seat={0}
+              state={state}
+              paused={paused}
+              calculationError={false}
+              marked={marks}
+            />
             <div className="poker-action-ribbon" aria-label="最近行动">
+              {!latest && (
+                <span>
+                  小盲 {state.smallBlind} · 大盲 {state.bigBlind}
+                </span>
+              )}
               {state.actions.slice(-3).map((decision, i) => (
-                <span key={`${state.actions.length - 3 + i}`}>
+                <span key={state.actions.length - 3 + i}>
                   <b>{SEAT_NAMES[decision.seat]}</b> {actionLabel(decision)}
                 </span>
               ))}
             </div>
-          )}
-          {pendingConfig && (
-            <span className="poker-next-config">新设置将在下一手生效</span>
-          )}
-        </section>
-        <section className="poker-control-deck" aria-label="下注与对局操作">
-          {!state ? (
-            <div className="poker-start">
-              <div>
-                <h1>先打一手，再拆开思路。</h1>
-                <p>
-                  {currentConfig.tableSize - 1} 位 AI 对手 · 初始{' '}
-                  {config.initialStack / config.bigBlind} BB · 1 BB ={' '}
-                  {config.bigBlind} 筹码 · 难度、人数和盲注均可设置
-                </p>
-              </div>
-              <button
-                type="button"
-                className="poker-secondary"
-                onClick={() => openDrawer('guide')}
-                aria-haspopup="dialog"
-              >
-                <BookOpen size={16} />
-                新手指南
-              </button>
-              <button
-                type="button"
-                className="poker-primary"
-                onClick={deal}
-                disabled={!ready}
-              >
-                开始练习 <ArrowRight size={17} />
-              </button>
-            </div>
-          ) : completed ? (
+            {pendingConfig && (
+              <span className="poker-next-config">新设置将在下一手生效</span>
+            )}
+          </section>
+        )}
+        <section
+          ref={controls}
+          className="poker-control-deck"
+          aria-label="下注与对局操作"
+        >
+          {!state ? null : completed ? (
             <div className="poker-finish">
               <div>
                 <strong>
@@ -2200,7 +2224,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
                       : humanTurn
                         ? legal?.canCheck
                           ? '免费过牌，或主动下注。'
-                          : `跟注 ${legal?.call} · 当前底池 ${legal?.pot}`
+                          : `跟注 ${legal?.call} · 可争夺 ${legal?.pot}`
                         : `等待${state.toAct === null ? '其他席位' : SEAT_NAMES[state.toAct]}行动`}
                 </span>
                 <small>
@@ -2235,17 +2259,31 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
                   onClick={() => play({ type: 'raise', to: raiseTo })}
                   disabled={!humanTurn || !legal?.canRaise}
                 >
-                  {Math.max(...state.streetBets) === 0 ? '下注' : '加注到'}{' '}
+                  {wager?.allIn
+                    ? '全下至'
+                    : Math.max(...state.streetBets) === 0
+                      ? '下注'
+                      : '加注到'}{' '}
                   {humanTurn && legal?.canRaise ? raiseTo : ''}
                 </button>
               </div>
               {humanTurn && legal && (
                 <p className="poker-bet-help" id="poker-call-help">
-                  1 BB = {state.bigBlind} 筹码 ·{' '}
-                  {legal.canCheck
-                    ? '过牌不花筹码。'
-                    : `跟注需再投入 ${legal.call} 筹码（${Number((legal.call / state.bigBlind).toFixed(2))} BB）。`}
-                  {legal.canRaise && '“加注到”是本轮累计总额。'}
+                  {wager ? (
+                    <>
+                      <b>本轮已投 {state.streetBets[0]}</b> ·{' '}
+                      {wager.allIn
+                        ? '全下'
+                        : Math.max(...state.streetBets) > 0
+                          ? '加注'
+                          : '下注'}
+                      需再投 <b>{wager.cost}</b> · 余 <b>{wager.left}</b>
+                    </>
+                  ) : legal.canCheck ? (
+                    '过牌不花筹码。'
+                  ) : (
+                    `跟注后还剩 ${state.stacks[0] - legal.call} 筹码${legal.call === state.stacks[0] ? '，需要确认全下。' : '。'}`
+                  )}
                 </p>
               )}
               {humanTurn && legal?.canRaise && (
@@ -2271,7 +2309,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
                       </button>
                     ) : (
                       <>
-                        <button type="button" onClick={() => setSize(0.33)}>
+                        <button type="button" onClick={() => setSize(1 / 3)}>
                           ⅓ 底池
                         </button>
                         <button type="button" onClick={() => setSize(0.5)}>
@@ -2290,7 +2328,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
                     </button>
                   </div>
                   <label>
-                    <span>本轮总下注</span>
+                    <span>本轮总额</span>
                     <input
                       type="range"
                       aria-label="调整本轮累计总下注额度"
@@ -2340,11 +2378,21 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
       </main>
       <footer className="poker-footer">
         <span>虚拟筹码 · 本地 AI</span>
+        {state && (
+          <button
+            type="button"
+            onClick={() => openDrawer('study')}
+            aria-haspopup="dialog"
+          >
+            <Layers size={16} />
+            最佳五张 · 24 题
+          </button>
+        )}
         <a
           className="poker-online-entry"
           href={`/games/holdem-lab/online${fromExplore ? '?from=explore' : ''}`}
         >
-          和朋友联手打 AI →
+          和朋友同桌 →
         </a>
         <button
           type="button"
@@ -2354,13 +2402,22 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
           aria-label="新手指南与牌型速查"
         >
           <BookOpen size={14} />
-          新手 / 牌型速查
+          新手指南
         </button>
         <button type="button" onClick={() => openDrawer('review')}>
           <BookOpen size={14} />
           练习记录 <b>{practice.hands}</b>
         </button>
       </footer>
+      {pending && state === pending.turn && (
+        <WagerCheck
+          call={pending.action.type === 'call'}
+          cost={pending.cost}
+          confirm={() => play(pending.action, true)}
+          cancel={() => setPending(null)}
+        />
+      )}
+
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Native modal backdrop clicks dismiss; Escape is handled by onCancel and the close button is keyboard accessible. */}
       <dialog
         className={`poker-drawer ${drawer === 'review' ? 'is-review' : ''}`}
@@ -2378,16 +2435,20 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
           <header>
             <h2 id="poker-drawer-title">
               {drawer === 'settings'
-                ? '把这张桌子调成你的节奏。'
+                ? '牌桌设置'
                 : drawer === 'guide'
                   ? '新手指南与牌型速查'
-                  : '每个选择，都有来由。'}
+                  : drawer === 'study'
+                    ? '最佳五张'
+                    : '练习记录与复盘'}
             </h2>
             <button type="button" onClick={closeDrawer} aria-label="关闭面板">
               <X size={20} />
             </button>
           </header>
-          {drawer === 'guide' ? (
+          {drawer === 'study' ? (
+            <VoyageCourse cue={tone} />
+          ) : drawer === 'guide' ? (
             <BeginnerGuide bigBlind={currentConfig.bigBlind} />
           ) : drawer === 'settings' ? (
             <div className="poker-settings-content">
@@ -2509,7 +2570,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
                   <button
                     type="button"
                     aria-pressed={sound}
-                    onClick={() => setSound((value) => !value)}
+                    onClick={toggleEffects}
                   >
                     <Volume2 size={16} />
                     音效 {sound ? '开' : '关'}
@@ -2541,7 +2602,7 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
                   <output>{Math.round(musicVolume * 100)}%</output>
                 </label>
                 <p>
-                  原创电钢琴、低音与轻刷鼓。{voiceStatus}
+                  《落日航线》 · 电钢琴、低音与轻刷鼓。{voiceStatus}
                   暂停或切到后台时，音乐和语音随之停止。
                 </p>
               </section>

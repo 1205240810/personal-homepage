@@ -151,3 +151,93 @@ await test('MC 计算胜率含平分份额、排除已知牌、不会更改输�
   assert.throws(() => estimateEquity([0, 1], [], 2.5), RangeError);
   assert.throws(() => estimateEquity([0, 1], [], 1, () => 1), RangeError);
 });
+
+import {
+  HOLD_EM_STUDIES,
+  bestFive,
+  potRaiseTo,
+  wagerPreview,
+} from '../lib/games/holdem-lessons.ts';
+
+await test('远洋牌室的四章覆盖九种牌型，逐题枚举全部 21 种选择', () => {
+  const expected = [
+    [0, 14, 13, 11, 9, 6],
+    [1, 12, 14, 8, 6],
+    [2, 13, 3, 11],
+    [3, 9, 12, 7],
+    [4, 9],
+    [5, 12, 10, 7, 4, 2],
+    [2, 13, 7, 4],
+    [4, 5],
+    [4, 14],
+    [4, 9],
+    [5, 14, 11, 10, 8, 3],
+    [6, 13, 5],
+    [2, 14, 13, 8],
+    [6, 10, 3],
+    [7, 8, 14],
+    [5, 14, 7, 6, 5, 4],
+    [8, 11],
+    [8, 6],
+    [0, 14, 13, 12, 11, 4],
+    [6, 5, 8],
+    [5, 14, 13, 12, 9, 7],
+    [7, 11, 13],
+    [4, 10],
+    [8, 14],
+  ];
+  assert.equal(HOLD_EM_STUDIES.length, expected.length);
+  const paths: number[] = [];
+  for (const [i, { name, cards: all }] of HOLD_EM_STUDIES.entries()) {
+    assert.equal(new Set(all).size, 7);
+    const { rank, five } = bestFive(all);
+    assert.deepEqual([rank.category, ...rank.kickers], expected[i], name);
+    assert.equal(rankHand(five).value, rank.value);
+    assert.equal(five.length, 5);
+    assert(five.every((c) => all.includes(c)));
+    const values = all.flatMap((_, a) =>
+      all.flatMap((_, b) =>
+        b < a ? [rankHand(all.filter((_, j) => j !== a && j !== b)).value] : [],
+      ),
+    );
+    assert.equal(values.length, 21);
+    assert.equal(Math.max(...values), rank.value);
+    paths.push(values.filter((n) => n === rank.value).length);
+    for (const length of [5, 6]) {
+      const group = all.slice(0, length);
+      assert.equal(rankHand(bestFive(group).five).value, rankHand(group).value);
+    }
+  }
+  assert.deepEqual(
+    paths.filter((n) => n > 1),
+    [2, 2, 3, 3],
+  );
+});
+await test('加注尺度包含本轮已付、跟注后的可争夺底池，并尊重最小加注和全下', () => {
+  const l = { pot: 100, call: 20, minTo: 50, maxTo: 120 };
+  assert.equal(potRaiseTo(l, 10, 0.5), 90);
+  assert.equal(potRaiseTo(l, 10, 1), 120);
+  assert.equal(potRaiseTo(l, 10, 0.1), 50);
+  assert.equal(potRaiseTo({ ...l, pot: 81 }, 10, 0.5), 81);
+  assert.equal(potRaiseTo({ ...l, maxTo: 32 }, 10, 0.5), 32);
+  assert.deepEqual(wagerPreview(l, 10, { type: 'raise', to: 90 }), {
+    cost: 80,
+    left: 30,
+    allIn: false,
+  });
+  assert.deepEqual(wagerPreview(l, 10, { type: 'raise', to: 120 }), {
+    cost: 110,
+    left: 0,
+    allIn: true,
+  });
+  assert.deepEqual(wagerPreview({ ...l, maxTo: 30 }, 10, { type: 'call' }), {
+    cost: 20,
+    left: 0,
+    allIn: true,
+  });
+  assert.deepEqual(wagerPreview(l, 10, { type: 'fold' }), {
+    cost: 0,
+    left: 110,
+    allIn: false,
+  });
+});

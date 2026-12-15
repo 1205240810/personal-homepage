@@ -163,19 +163,6 @@
   position: relative;
   z-index: 5;
 }
-/* Poker owns its fullscreen header and keeps its dark felt in both themes. */
-html:not([data-theme='tech']) .poker-immersive .game-rules-trigger {
-  color: #ecebe1;
-  border-color: #e2e6d74d;
-  background: #ffffff09;
-}
-html:not([data-theme='tech']) .poker-immersive .game-rules-trigger:hover {
-  border-color: #e2e6d7aa;
-}
-html:not([data-theme='tech']) .poker-immersive .game-rules-mark {
-  background: #dfce9c;
-  color: #172620;
-}
 @media (max-width: 640px) {
   .game-rules-panel::backdrop {
     background: rgb(0 0 0 / 0.32);

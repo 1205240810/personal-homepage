@@ -21,11 +21,13 @@ export function GameRules({
   online = false,
   className,
   onModal,
+  notifyInline = false,
 }: {
   gameId: GameId;
   online?: boolean;
   className?: string;
   onModal?: (active: boolean) => void;
+  notifyInline?: boolean;
 }) {
   const entry = GAME_RULES[gameId];
   const data = (online && entry.online) || entry;
@@ -105,10 +107,10 @@ export function GameRules({
   }, [open, mobile]);
 
   useEffect(() => {
-    if (!mobile || !open || !onModal) return;
+    if ((!mobile && !notifyInline) || !open || !onModal) return;
     onModal(true);
     return () => onModal(false);
-  }, [mobile, open, onModal]);
+  }, [mobile, open, onModal, notifyInline]);
   const Panel = mobile ? 'dialog' : 'div';
 
   return (
