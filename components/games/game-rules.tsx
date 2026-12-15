@@ -121,7 +121,7 @@ export function GameRules({
         className="game-rules-trigger"
         aria-label="规则与玩法"
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((v) => !v)}
         title="规则与玩法（?）"
       >

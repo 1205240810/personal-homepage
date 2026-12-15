@@ -1,6 +1,5 @@
 'use client';
 import {
-  useId,
   type PointerEvent,
   type CSSProperties,
   useEffect,
@@ -110,7 +109,8 @@ function askChessAi(fen: string, level: ChessLevel, history: string[] = []) {
 type Mode = { kind: 'game' } | { kind: 'puzzle'; index: number };
 
 export function ChessGame() {
-  const uid = 'c' + useId().replaceAll(':', '');
+  // The single board, captured pieces, replay and promotion menu share this set.
+  const uid = 'arcade-chess-';
   const cue = useCue();
   const [review, setReview] = useState<number | null>(null);
   const drag = useRef<{

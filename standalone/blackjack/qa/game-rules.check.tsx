@@ -69,8 +69,10 @@ describe('game rules interaction', () => {
       </GameStage>,
     );
     expect(screen.queryByRole('region')).toBeNull();
+    expect(trigger().hasAttribute('aria-controls')).toBe(false);
     fireEvent.click(trigger());
     const panel = screen.getByRole('region', { name: '规则与玩法' });
+    expect(trigger().getAttribute('aria-controls')).toBe(panel.id);
     expect(document.activeElement).toBe(panel);
     fireEvent.keyDown(panel, { key: 'r' });
     expect(restart).not.toHaveBeenCalled();
@@ -120,6 +122,7 @@ describe('game rules interaction', () => {
       name: '联机规则与玩法',
     }) as HTMLDialogElement;
     expect(dialog.open).toBe(true);
+    expect(trigger().getAttribute('aria-controls')).toBe(dialog.id);
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(document.activeElement).toBe(dialog);
     expect(document.body.style.overflow).toBe('hidden');
@@ -182,7 +185,9 @@ describe('game rules interaction', () => {
     expect(document.body.style.overflow).toBe('');
     render(<GameRules gameId="blackjack" />);
     fireEvent.click(trigger());
-    expect(screen.getByText(/顶部切换三种玩法/)).toBeTruthy();
+    expect(
+      screen.getByText(/顶部可选标准规则、休闲对局、记牌练习和 24 道星图练习/),
+    ).toBeTruthy();
     expect(screen.queryByText(/轮流坐庄/)).toBeNull();
   });
 });

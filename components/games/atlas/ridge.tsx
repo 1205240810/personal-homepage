@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import {
   shortestPath,
   type QuoridorState,
@@ -6,12 +5,11 @@ import {
 } from '@/lib/games/quoridor';
 
 export function MountainPawn({ side }: { side: Side }) {
-  const id = useId().replace(/[^a-z0-9_-]/gi, '');
   const [dark, shade, paint, highlight] = side
     ? ['#092a38', '#095266', '#1c99a4', '#a2f4d9']
     : ['#632010', '#9b2e12', '#e35425', '#ffbc64'];
-  const head = 'head' + id,
-    body = 'body' + id;
+  const head = 'arcade-ridge-head-' + side,
+    body = 'arcade-ridge-body-' + side;
   return (
     <svg viewBox="0 0 52 60" className="qd-piece">
       <defs>

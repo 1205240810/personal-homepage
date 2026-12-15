@@ -7,10 +7,11 @@ import { mkdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { GAMES } from '../lib/games/catalog.ts';
+import { LESSONS } from '../lib/games/lessons.ts';
 
 async function exercise(
   browserPage,
-  { base, id, path, online, width, theme, output },
+  { base, id, path, online, width, theme, output, correct },
 ) {
   const mobile = width < 640;
   const contexts = [];
@@ -89,12 +90,27 @@ async function exercise(
       w: document.documentElement.clientWidth,
       full: document.documentElement.scrollWidth,
       viewport: innerWidth,
+      missing: [
+        ...document.querySelectorAll(
+          'svg use[href^="#"],svg [fill^="url(#"],svg [stroke^="url(#"]',
+        ),
+      ].flatMap((node) => {
+        const ids = [
+          node.getAttribute('href')?.match(/^#([\w:-]+)$/)?.[1],
+          ...['fill', 'stroke'].map(
+            (attr) =>
+              node.getAttribute(attr)?.match(/^url\(#([\w:-]+)\)$/)?.[1],
+          ),
+        ].filter(Boolean);
+        return ids.filter((id) => !document.getElementById(id));
+      }),
       broken: [...document.images].filter((i) => i.complete && !i.naturalWidth)
         .length,
     }));
     check(
       size.full <= size.w + 1 &&
         size.w === p.viewportSize().width &&
+        !size.missing.length &&
         !size.broken,
       'layout/image ' + JSON.stringify(size),
     );
@@ -113,11 +129,68 @@ async function exercise(
         .catch(() => {});
     }
     await at(p, '.game-rules-panel').waitFor();
+    check(
+      (await trigger.getAttribute('aria-controls')) ===
+        (await at(p, '.game-rules-panel').getAttribute('id')),
+      'rules button does not point to the displayed panel',
+    );
     await layout(p);
     if (p.viewportSize().width < 640) await hit(p, '.game-rules-close');
     else await p.keyboard.press('Escape');
     await at(p, '.game-rules-panel').waitFor({ state: 'hidden' });
     await layout(p);
+  }
+  async function lesson(p) {
+    const trigger = at(p, '.atlas-learn');
+    await press(trigger);
+    const panel = at(p, '.atlas-lesson[open]');
+    await panel.waitFor();
+    check(
+      await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      'lesson overflows its dialog',
+    );
+    check(
+      (await panel.locator('.atlas-diagram').getAttribute('data-example')) ===
+        id,
+      'wrong diagram',
+    );
+    check(
+      (await panel.locator('.atlas-online-tip').count()) === Number(online),
+      'wrong game mode in lesson',
+    );
+    const choices = panel.locator('.atlas-options button');
+    check((await choices.count()) === 3, 'missing lesson choices');
+    const wrong = choices.nth((correct + 1) % 3);
+    await press(wrong);
+    await panel
+      .locator('.atlas-verdict strong', { hasText: '再试一次' })
+      .waitFor();
+    check(
+      (await wrong.getAttribute('data-reply')) === 'no',
+      'wrong answer not marked',
+    );
+    await press(panel.getByRole('button', { name: '重做' }));
+    check(
+      (await panel.locator('[data-reply]').count()) === 0,
+      'retry did not clear answer',
+    );
+    const right = choices.nth(correct);
+    await press(right);
+    await panel
+      .locator('.atlas-verdict strong', { hasText: '答对了' })
+      .waitFor();
+    check(
+      (await right.getAttribute('data-reply')) === 'yes',
+      'correct answer not marked',
+    );
+    await layout(p);
+    await press(panel.getByRole('button', { name: '回到游戏' }));
+    await panel.waitFor({ state: 'hidden' });
+    await wait(
+      () => trigger.evaluate((el) => document.activeElement === el),
+      'lesson did not restore focus',
+    );
+    result.lesson = true;
   }
   async function table(p) {
     if (id === 'hanami') {
@@ -653,6 +726,7 @@ async function exercise(
   try {
     const p = await open(mobile, theme, base + path);
     await rules(p);
+    await lesson(p);
     if (online) await pair(p);
     else await solo(p);
     await layout(p);
@@ -718,6 +792,7 @@ try {
     const options = {
       base,
       id: game.id,
+      correct: LESSONS[game.id].correct,
       path,
       online,
       width: +size,

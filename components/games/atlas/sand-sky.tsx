@@ -1,9 +1,8 @@
-import { memo, useId } from 'react';
+import { memo } from 'react';
 /** Scenic layer behind empty pixels. It never intercepts a paint stroke. */
 export const SandSky = memo(function SandSky({ night }: { night: boolean }) {
-  const uid = useId().replaceAll(':', '');
-  const rid = uid + '-mist';
-  const halo = uid + '-halo';
+  const rid = 'arcade-sand-mist';
+  const halo = 'arcade-sand-halo';
   const haze = night ? '#5377ae' : '#ffce80';
   return (
     <svg
