@@ -206,7 +206,16 @@ async function exercise(
   }
   async function table(p) {
     if (id === 'hanami') {
-      await hit(p, 'button.hn-token:enabled');
+      // AI may open with a gift or two trays. The responder must choose
+      // before their own four action buttons become available.
+      const action = 'button.hn-token:enabled';
+      const offer = '.hn-offer.is-mine button.hn-pick:enabled';
+      await at(p, action + ', ' + offer).waitFor();
+      if (await at(p, offer).isVisible()) {
+        await hit(p, offer);
+        result.respondedToOffer = true;
+      }
+      await hit(p, action);
       await hit(p, 'button.hn-slot:enabled');
       await hit(p, '.hn-confirm .kit-primary');
       await at(p, '.hn-mine-hidden').waitFor();
