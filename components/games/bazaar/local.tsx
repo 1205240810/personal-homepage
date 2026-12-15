@@ -2,7 +2,6 @@
 
 import { useEffect, useEffectEvent, useState } from 'react';
 import {
-  CAMEL,
   apply,
   newGame,
   nextRound,
@@ -19,7 +18,9 @@ import {
 import { GameResult } from '../result';
 import { useLocalRecords } from '../kit';
 import '../kit.css';
-import { BazaarTable, Ware } from './table';
+import { useCue } from '../atlas/sound';
+import { Customs } from './art';
+import { BazaarTable } from './table';
 import { describeMove, roundSummary } from './text';
 // Vite provides the default URL export for this worker asset.
 // oxlint-disable-next-line import/default
@@ -155,7 +156,9 @@ export function BazaarGame({ fromExplore = false }: { fromExplore?: boolean }) {
     };
   }, [aiTurn, state, level, retry]);
 
+  const cue = useCue();
   const start = () => {
+    cue('deal');
     setMatchId((n) => n + 1);
     setAiError(false);
     setError(null);
@@ -276,20 +279,7 @@ export function BazaarGame({ fromExplore = false }: { fromExplore?: boolean }) {
           }
         />
       ) : (
-        <div className="bz-intro">
-          <span aria-hidden="true">
-            {([0, 1, 2, 3, 4, 5, CAMEL] as const).map((c) => (
-              <Ware key={c} c={c} />
-            ))}
-          </span>
-          <p>
-            宋元泉州，刺桐港万商云集。你和对手在同一个市集上进货、换货、出货：货卖得越早银牌越值钱，一次卖三件以上还有赏银；骆驼能换货，驼队最大的人另得
-            5 两。先赢两局拿到两枚市舶印的人获胜。
-          </p>
-          <button type="button" className="kit-primary" onClick={start}>
-            开局
-          </button>
-        </div>
+        <Customs />
       )}
       <p className="kit-help">
         每回合四选一：拿一件货（手里最多 7
