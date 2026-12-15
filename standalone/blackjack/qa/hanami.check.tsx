@@ -292,6 +292,32 @@ describe('花街七席选牌与提交', () => {
     expect(delivered!.isConnected).toBe(false);
   });
 
+  it('inspects tied seats and a personal secret without counting it twice after reveal', () => {
+    const v = H.viewFor(fixture(), 0);
+    v.favour[0] = 1;
+    v.mySecret = 0;
+    const ui = render(
+      <HanamiTable v={v} names={['你', 'AI']} onMove={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByLabelText('查看琴师 素音的礼物'));
+    const note = () => document.querySelector('.hn-inspect')!.textContent;
+    expect(note()).toContain('你还藏着一份');
+    expect(note()).toContain('彩绸留在对方那边');
+    v.played[0][0] = 1;
+    v.favour[0] = 0;
+    v.phase = 'round-end';
+    v.summary = {
+      round: v.round,
+      counts: v.played,
+      favour: v.favour,
+      secrets: [0, null],
+    };
+    ui.rerender(<HanamiTable v={v} names={['你', 'AI']} onMove={vi.fn()} />);
+    expect(note()).not.toContain('还藏着');
+    expect(note()).toContain('你 1 份');
+    expect(note()).toContain('彩绸留在你这边');
+  });
+
   it('names every hand card by its visible gift, preferred guest and value', () => {
     const v = { ...H.viewFor(fixture(), 0), hand: H.GIFTS.map((_, i) => i) };
     render(<HanamiTable v={v} names={['你', 'AI']} onMove={vi.fn()} />);
