@@ -76,7 +76,7 @@ function why(
   const c = new Chess(fen);
   const w = c.move(wrong);
   const r = c.move(reply);
-  const prefix = w.san.includes('+') ? '将军不等于将杀。' : '';
+  const prefix = w.san.includes('+') ? '将军之后，对方仍有应着。' : '';
   const threat =
     spec.kind === 'mate' && !r.captured && threatened(fen, wrong, spec.n);
   let head: string;
@@ -90,7 +90,7 @@ function why(
       .find((p) => p && p.type === 'k' && p.color === r.color)!.square;
     const luft =
       r.piece === 'p' && Math.abs(r.from.charCodeAt(0) - k.charCodeAt(0)) <= 1;
-    head = `这步虽然威胁杀棋，但给了对方一步时间：${
+    head = `这步留下了杀棋的威胁。${
       r.piece === 'k'
         ? `${r.san} 让王提前躲开`
         : luft
@@ -104,13 +104,15 @@ function why(
   let tail: string;
   if (isMateScore(after) && after < 0)
     tail = `之后你反而会被将死（${fmt(after)}）。`;
+  else if (spec.kind === 'mate' && isMateScore(after))
+    tail = `即使再走能将死，也已用去一步，无法在题目要求的 ${spec.n} 步内完成。`;
   else if (spec.kind === 'mate')
     tail =
       after > 300
-        ? `之后你仍占优（引擎约 ${fmt(after)}），但已经没有 ${spec.n} 步内的强制将杀了。`
-        : `之后局面约 ${fmt(after)}，杀棋机会消失了。`;
+        ? `你还有优势，但已错过 ${spec.n} 步内将死对方的机会。`
+        : `这时已经无法在题目规定的步数内强制将死对方。`;
   else tail = `之后局面约 ${fmt(after)}，而正解能达到约 ${fmt(keyScore)}。`;
-  return `${parts.join('，')}；${tail}`;
+  return `${parts.join('，')}。${tail}`;
 }
 
 function build(spec: PuzzleSpec | (PuzzleSpec & { fenOnly: string })) {
@@ -168,7 +170,9 @@ function build(spec: PuzzleSpec | (PuzzleSpec & { fenOnly: string })) {
         san: m.san,
         reply: '',
         score: m.v,
-        why: wc.isStalemate() ? '这步造成逼和，煮熟的鸭子飞了。' : '对局结束。',
+        why: wc.isStalemate()
+          ? '对方的王没有被将军，却已无合法着法。按规则判为逼和。'
+          : '此时已和棋。',
       };
     const r = searchBest(wc.fen(), {
       maxDepth: DEPTH - 1,
@@ -234,7 +238,7 @@ for (const s of SPECS) {
       out[out.length - 1].wrong.length,
     );
   } catch (e) {
-    console.log('SKIP', (e as Error).message);
+    throw new Error(`题目 ${s.id} 无法通过验证`, { cause: e });
   }
 }
 writeFileSync(

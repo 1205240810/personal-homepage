@@ -230,6 +230,138 @@ export const SPECS: PuzzleSpec[] = [
     explain:
       'Rh5+ 沿第 5 横线将军，黑王必须离开这条线，于是身后的 a5 后暴露出来，Rxa5 白吃一后。这叫“串击”：攻击前面的大子，吃掉后面的子。',
   },
+  {
+    id: 'passing-door',
+    name: '消失的两格',
+    fen: '5N2/5N2/8/R2pP2k/8/6K1/8/8 w - d6 0 31',
+    kind: 'mate',
+    n: 1,
+    key: 'exd6#',
+    note: '黑方刚把 d7 兵推进到 d5。',
+    explain:
+      '只有这一步能吃过路兵。e5 的白兵斜进 d6，同时移走 d5 黑兵，让 a5 的车沿着整条横线直达 h5。白王和两匹马已封住所有逃路。',
+  },
+  {
+    id: 'safe-harbour',
+    name: '王车合奏',
+    fen: '8/8/4N3/7N/6p1/2N2k2/3P4/4K2R w K - 0 27',
+    kind: 'mate',
+    n: 1,
+    key: 'O-O#',
+    note: '白王和 h1 车都没有移动过。',
+    explain:
+      '短易位同时移动两子。车到 f1 将军，王到 g1 后刚好守住 g2，堵上了单走车时会留下的缺口。',
+  },
+  {
+    id: 'twin-crowns',
+    name: '边线双解',
+    fen: '7k/5P1p/4B2K/8/8/8/8/8 w - - 0 1',
+    kind: 'mate',
+    n: 1,
+    key: 'f8=R#',
+    note: '同一个兵有两种合格的升变。',
+    explain:
+      'f7 兵走到底线，升车和升后都能沿第八横线将军。黑王的 g7 退路已经被白王守住，h7 又被自己的兵占着。',
+  },
+  {
+    id: 'small-crown',
+    name: '轻巧的皇冠',
+    fen: '6br/5P1k/5K1p/8/8/8/8/8 w - - 0 27',
+    kind: 'mate',
+    n: 1,
+    key: 'f8=N#',
+    note: '对方自己的子卡住了大半退路。',
+    explain:
+      '兵到 f8 后，只有马能够立刻跳着将军。g8 的象和 h8 的车反而堵住黑王，白王控制 g6 和 g7。',
+  },
+  {
+    id: 'upper-window',
+    name: '越过兵墙',
+    fen: '6k1/5ppp/8/2B5/8/1Q5K/8/8 w - - 0 28',
+    kind: 'mate',
+    n: 1,
+    key: 'Qb8#',
+    note: '不必急着吃掉 f7 兵。',
+    explain:
+      '白后沿 b 线到 b8，瞄准第八横线。黑方三个兵同时挡住了自己王的退路。直接用后吃 f7，反而会失去保护。',
+  },
+  {
+    id: 'last-guard',
+    name: '最后的守卫',
+    fen: '8/7k/6p1/5n2/8/5q2/6PP/5R1K b - - 0 1',
+    kind: 'mate',
+    n: 1,
+    key: 'Qxf1#',
+    note: '黑先。找到替白王守门的子。',
+    explain:
+      '白王在角落，两只兵封住了第二横线。黑后沿 f 线吃掉 f1 白车，就能同时控制 g1 和 h1。',
+  },
+  {
+    id: 'corner-bolt',
+    name: '角落的门闩',
+    fen: '8/8/8/8/2b5/2k5/8/K1N1r3 b - - 0 1',
+    kind: 'mate',
+    n: 1,
+    key: 'Rxc1#',
+    note: '黑先。白马挡在通路上。',
+    explain:
+      '黑车吃掉 c1 马便打开第一横线。黑象控制 a2，黑王控制 b2，白王只剩的 b1 也在黑车控制下。',
+  },
+  {
+    id: 'cross-lights',
+    name: '交错的光',
+    fen: '8/8/b7/8/8/2b4k/8/6K1 b - - 0 1',
+    kind: 'mate',
+    n: 2,
+    key: 'Bd4+',
+    note: '黑先。试着让两只象轮流工作。',
+    explain:
+      '从 c3 走到 d4 将军，白王只好躲进 h1。另一只象从 a6 转入 b7 的大对角线，两只象分别把住两种颜色的格子。',
+  },
+  {
+    id: 'quiet-file',
+    name: '没有将军的第一步',
+    fen: '3r4/8/8/2n5/8/7k/8/6K1 b - - 0 1',
+    kind: 'mate',
+    n: 2,
+    key: 'Rf8',
+    note: '黑先。看一看白王左边的两格。',
+    explain:
+      '先把车放在 f 线上，同时封住 f1 和 f2。白王只能退到 h1，这时车再落到 f1，黑王守住第二横线上的两个出口。',
+  },
+  {
+    id: 'queens-net',
+    name: '升变后的空线',
+    fen: 'r7/8/8/4k3/8/7K/6p1/8 b - - 0 1',
+    kind: 'mate',
+    n: 2,
+    key: 'g1=Q',
+    note: '黑先。兵在一步之外。',
+    explain:
+      '兵升后封住 g 线，又沿斜线控制 h2。白王只能走到 h4，车从 a8 平移到 h8，新的后和黑王守住所有侧向退路。',
+  },
+  {
+    id: 'close-door',
+    name: '近一步',
+    fen: '8/8/8/8/1kn5/8/1P4r1/K7 b - - 0 1',
+    kind: 'mate',
+    n: 2,
+    key: 'Kb3',
+    note: '黑先。王也能争夺关键格。',
+    explain:
+      '黑王先到 b3，压住 a2、b2 和 c2。白兵受到阻挡，白王只能移到 b1。此时黑车再到底线将死。',
+  },
+  {
+    id: 'two-hooves',
+    name: '两条马路',
+    fen: '8/8/8/8/2n5/bk6/1P6/K7 b - - 0 1',
+    kind: 'mate',
+    n: 2,
+    key: 'Bxb2+',
+    note: '黑先。第二步有两种选择。',
+    explain:
+      '黑象吃掉 b2 兵将军，白王被迫退向 b1。马从 c4 跳到 d2 或 a3 都能将死，象与王负责封锁其余格子。',
+  },
 ];
 
 /** 解析 for the original nine puzzles. */
