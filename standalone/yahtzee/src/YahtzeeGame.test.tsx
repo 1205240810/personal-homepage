@@ -45,6 +45,27 @@ afterEach(() => {
 });
 const tick = (n: number) => act(() => vi.advanceTimersByTime(n));
 describe('interaction safety', () => {
+  it('renders each face with the declared number of pips after rolling and holding', () => {
+    render(<YahtzeeGame persist={false} />);
+    const checkFaces = (value: number) => {
+      const dice = screen.getAllByRole('button', { name: /^骰子 [1-5]，/ });
+      expect(dice).toHaveLength(5);
+      for (const die of dice) {
+        const front = die.querySelectorAll('.yd-face[data-front="true"]');
+        expect(front).toHaveLength(1);
+        const n = Number(front[0].getAttribute('data-face'));
+        expect(die.getAttribute('aria-label')).toContain(`，${n} 点，`);
+        expect(front[0].querySelectorAll('.pip')).toHaveLength(n);
+        if (value) expect(n).toBe(value);
+      }
+    };
+    checkFaces(0);
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    fireEvent.click(screen.getByRole('button', { name: /掷出骰子/ }));
+    tick(400);
+    fireEvent.click(screen.getByRole('button', { name: /骰子 1/ }));
+    checkFaces(6);
+  });
   it('rapid roll click is one roll; holds block during animation', () => {
     render(<YahtzeeGame persist={false} />);
     const button = screen.getByRole('button', { name: /掷出骰子/ });

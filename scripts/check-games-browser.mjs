@@ -458,13 +458,38 @@ async function exercise(
           .waitFor();
         break;
       }
-      case 'yahtzee':
+      case 'yahtzee': {
+        // A rotated face can exist in the DOM even when WebKit culls its pips.
+        // Inspect the resting layer as well as the game state after a reload.
+        const checkDice = async () => {
+          const rows = await p.locator('.yd-table .yd-die').evaluateAll((dice) =>
+            dice.map((die) => {
+              const faces = [...die.querySelectorAll('.yd-face')].filter(
+                (el) => getComputedStyle(el).visibility === 'visible',
+              );
+              const face = faces[0];
+              const expected = die.getAttribute('aria-label')?.match(/([1-6]) 点/)?.[1];
+              return (
+                faces.length === 1 &&
+                face.dataset.face === expected &&
+                face.querySelectorAll('.pip').length === Number(expected) &&
+                getComputedStyle(face).transform === 'none' &&
+                getComputedStyle(face.parentElement).transform === 'none'
+              );
+            }),
+          );
+          check(rows.length === 5 && rows.every(Boolean), 'hidden or incorrect dice');
+        };
+        await at(p, '.yd-roll').waitFor();
+        await checkDice();
         await hit(p, '.yd-roll');
         await hit(p, '.yd-die');
         await p.reload();
         await tap(p, /^继续$/);
         await button(p, /骰子 1，.*已保留/).waitFor();
+        await checkDice();
         break;
+      }
       case 'stud':
         await hit(p, '.st-end-panel .st-primary');
         await at(
@@ -491,8 +516,23 @@ async function exercise(
             (await at(p, '.sbj-review').isVisible()),
           'blackjack deal',
         );
-        if (!(await at(p, '.sbj-review').isVisible())) await press(stand);
+        if (!(await at(p, '.sbj-review').isVisible())) {
+          const hidden = at(p, '.sbj-dealer-cards .bj-is-hidden');
+          check(
+            (await hidden.locator('.bj-card-face').count()) === 0 &&
+              (await hidden.locator('.bj-card-back').count()) === 1,
+            'hole card must have only a back',
+          );
+          await press(stand);
+        }
         await at(p, '.sbj-review').waitFor();
+        const visible = p.locator('.sbj-cards .bj-card:not(.bj-is-hidden)');
+        check(
+          (await visible.count()) >= 3 &&
+            (await visible.locator('.bj-card-back').count()) === 0 &&
+            (await visible.locator('.bj-card-face').count()) === (await visible.count()),
+          'a card back covers revealed cards',
+        );
         break;
       }
       case 'holdem-lab':

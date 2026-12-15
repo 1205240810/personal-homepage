@@ -30,7 +30,13 @@ export function PlayingCard({
       </div>
     );
   const court = ['J', 'Q', 'K'].indexOf(card.rank);
-  const face = !hidden && (
+  const side = hidden ? (
+    <div className="bj-card-back" aria-hidden="true">
+      <div className="bj-card-pattern">
+        <i className="bj-print" />
+      </div>
+    </div>
+  ) : (
     <div
       className={`bj-card-face ${card.suit === 'hearts' || card.suit === 'diamonds' ? 'bj-card-red' : ''}`}
     >
@@ -64,14 +70,7 @@ export function PlayingCard({
       role="img"
       aria-label={hidden ? '暗牌' : `${suitNames[card.suit]} ${card.rank}`}
     >
-      <div className="bj-card-flipper">
-        {face}
-        <div className="bj-card-back" aria-hidden="true">
-          <div className="bj-card-pattern">
-            <i className="bj-print" />
-          </div>
-        </div>
-      </div>
+      {side}
     </div>
   );
 }

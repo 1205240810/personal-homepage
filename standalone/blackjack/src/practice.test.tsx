@@ -8,6 +8,7 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PlayingCard } from './PlayingCard';
 import { StarCourse } from './StarCourse';
 import { BlackjackLobby } from './BlackjackLobby';
 import { HiLoTrainer } from './HiLoTrainer';
@@ -38,6 +39,17 @@ afterEach(() => {
 const click = (name: RegExp | string) =>
   fireEvent.click(screen.getByRole('button', { name }));
 describe('观测台练习', () => {
+  it('mounts exactly one side when a hole card is revealed and concealed again', () => {
+    const card = { id: 'hearts-K', suit: 'hearts', rank: 'K' } as const;
+    const view = render(<PlayingCard card={card} hidden />);
+    for (const hidden of [true, false, true]) {
+      view.rerender(<PlayingCard card={card} hidden={hidden} />);
+      const el = screen.getByRole('img', { name: hidden ? '暗牌' : '红桃 K' });
+      expect(el.querySelectorAll('.bj-card-back')).toHaveLength(hidden ? 1 : 0);
+      expect(el.querySelectorAll('.bj-card-face')).toHaveLength(hidden ? 0 : 1);
+      expect(el.textContent?.includes('K')).toBe(!hidden);
+    }
+  });
   it('checks every authored answer against the same engine as the standard table', () => {
     expect(studies).toHaveLength(24);
     expect(studies.map((_, n) => prepare(n).correct)).toEqual([
