@@ -4,8 +4,9 @@
 /* oxlint-disable next/no-html-link-for-pages */
 
 import { Flag, Undo2 } from 'lucide-react';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import '@/components/games/kit.css';
+import { useMoveCue } from '@/components/games/atlas/sound';
 import { GomokuBoard } from '@/components/games/gomoku-board';
 import {
   BLACK,
@@ -108,6 +109,18 @@ function Table({
 }) {
   const opp = seat === null ? null : 1 - seat;
   const over = v.winner !== null;
+  useMoveCue(v.moves.length, v.moves.length ? 'place' : 'reset');
+  useMoveCue(
+    v.winner ?? -1,
+    v.winner === null
+      ? 'ready'
+      : v.winner === v.you
+        ? 'win'
+        : v.winner
+          ? 'lose'
+          : 'turn',
+  );
+  const [numbered, showMoves] = useState(false);
   const canAct = connected && seat !== null;
   const myTurn = canAct && v.started && !over && v.toPlay === v.you;
   const canUndo = v.you === BLACK ? v.moves.length > 0 : v.moves.length >= 2;
@@ -216,6 +229,7 @@ function Table({
       <GomokuBoard
         cells={v.cells}
         size={v.size}
+        marks={numbered ? v.moves : undefined}
         last={last}
         line={v.line}
         forbidden={forbidden}
@@ -224,6 +238,13 @@ function Table({
         label="五子棋联机棋盘"
       />
       <div className="kit-row" role="toolbar" aria-label="对局操作">
+        <button
+          type="button"
+          aria-pressed={numbered}
+          onClick={() => showMoves(!numbered)}
+        >
+          手数标记
+        </button>
         <button
           type="button"
           data-shortcut="z"

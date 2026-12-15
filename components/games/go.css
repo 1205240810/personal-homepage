@@ -121,6 +121,8 @@
   justify-content: center;
 }
 .kit .go-board {
+  position: relative;
+  isolation: isolate;
   --ink-line: #5b3f21;
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
@@ -214,39 +216,18 @@ html[data-theme='tech'] .kit .go-kaya {
   border: 0;
   border-radius: 0;
   background: transparent;
-  aspect-ratio: 1;
+  min-width: 0;
   cursor: pointer;
 }
-.go-pt::before,
-.go-pt::after {
-  content: '';
+.go-lines {
   position: absolute;
-  background: var(--ink-line, #3b2a12);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 100cqi;
+  height: 100cqi;
+  color: var(--ink-line);
   pointer-events: none;
-}
-.go-pt::before {
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-}
-.go-pt::after {
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 1px;
-}
-.go-pt.is-l::before {
-  left: 50%;
-}
-.go-pt.is-r::before {
-  right: 50%;
-}
-.go-pt.is-t::after {
-  top: 50%;
-}
-.go-pt.is-b::after {
-  bottom: 50%;
 }
 .kit .go-pt.is-star {
   background: radial-gradient(

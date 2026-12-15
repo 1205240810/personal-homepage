@@ -1,4 +1,5 @@
 'use client';
+import { StoneLines } from './stone-lines';
 import { useRef, useState, type RefObject, type KeyboardEvent } from 'react';
 import { Check, Undo2 } from 'lucide-react';
 import { BLACK, WHITE, coordName, group } from '@/lib/games/go';
@@ -166,6 +167,7 @@ export function GoGrid({
         data-side={canPlace && phase === 'play' ? side : 0}
         aria-label={`${n} 路${online ? '联机' : ''}棋盘。方向键移动，回车落子。`}
       >
+        <StoneLines size={n} />
         {Array.from({ length: n * n }, (_, p) => {
           const x = p % n,
             y = Math.floor(p / n),
@@ -174,10 +176,6 @@ export function GoGrid({
             weight = ownership?.[p] ?? 0;
           const cls = [
             'go-pt',
-            x === 0 && 'is-l',
-            x === n - 1 && 'is-r',
-            y === 0 && 'is-t',
-            y === n - 1 && 'is-b',
             stars.has(p) && 'is-star',
             regionSet.has(p) && !c && 'is-region',
             region && !regionSet.has(p) && 'is-outside',

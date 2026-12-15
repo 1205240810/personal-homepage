@@ -11,6 +11,13 @@ import {
   type GomokuState,
 } from '../lib/games/gomoku.ts';
 import { chooseGomokuMove, GOMOKU_LEVELS } from '../lib/games/gomoku-ai.ts';
+import {
+  PATTERNS,
+  diagram,
+  finishes,
+  studyAnswers,
+  readBadges,
+} from '../lib/games/gomoku-patterns.ts';
 import { PlayClient } from '../lib/multiplayer/client.ts';
 import {
   gomokuOnline as m,
@@ -32,6 +39,51 @@ function pos(
   for (const [x, y] of white) cells[at(x, y)] = WHITE;
   return { ...s, cells, moves: [...black, ...white].map(([x, y]) => at(x, y)) };
 }
+
+void describe('gomoku tactics', () => {
+  void it('starts from legal diagrams and accepts every immediate win, only defence or double threat', () => {
+    assert.equal(PATTERNS.length, 24);
+    assert.equal(new Set(PATTERNS.map((p) => p.id)).size, PATTERNS.length);
+    assert.deepEqual(readBadges(['polar', 'polar', 'unknown', 3]), ['polar']);
+    for (const p of PATTERNS) {
+      const s = diagram(p);
+      assert.equal(s.winner, null, p.id);
+      assert.equal(
+        s.moves.length,
+        p.black.split(' ').length + p.white.split(' ').length,
+        p.id,
+      );
+      const opp = s.toPlay === BLACK ? WHITE : BLACK;
+      const moves = studyAnswers(s, p.goal);
+      assert.ok(moves.length > 0, p.id);
+      assert.equal(finishes(s, s.toPlay).length > 0, p.goal === 'win', p.id);
+      if (p.goal === 'block') assert.equal(finishes(s, opp).length, 1, p.id);
+      if (p.goal === 'fork') assert.equal(finishes(s, opp).length, 0, p.id);
+      for (let i = 0; i < s.cells.length; i++) {
+        if (s.cells[i]) continue;
+        const after = play(s, i);
+        const fits =
+          p.goal === 'win'
+            ? after.winner === s.toPlay
+            : after.winner === null &&
+              finishes(after, opp).length === 0 &&
+              (p.goal === 'block' || finishes(after, s.toPlay).length > 1);
+        assert.equal(moves.includes(i), fits, p.id + ' ' + i);
+        if (fits && p.goal === 'fork') {
+          for (let j = 0; j < after.cells.length; j++) {
+            if (after.cells[j]) continue;
+            const answer = play(after, j);
+            assert.ok(
+              answer.winner === s.toPlay ||
+                finishes(answer, s.toPlay).length > 0,
+              p.id + ' ' + i + ' ' + j,
+            );
+          }
+        }
+      }
+    }
+  });
+});
 
 void describe('gomoku rules', () => {
   void it('five in a row wins in every direction', () => {

@@ -360,3 +360,6 @@ html[data-theme='tech'] .game-page[data-game] {
     min-height: 44px;
   }
 }
+.game-page[data-mode='solo'] .kit .kit-head > a[href*='/online'] {
+  display: none;
+}

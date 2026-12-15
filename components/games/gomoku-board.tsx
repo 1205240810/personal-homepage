@@ -1,4 +1,5 @@
 'use client';
+import { StoneLines } from './atlas/stone-lines';
 
 import { coord } from '@/lib/games/gomoku';
 import { useRef, useState, type KeyboardEvent } from 'react';
@@ -24,6 +25,10 @@ export function GomokuBoard({
   onPlay,
   label = '五子棋棋盘',
   hint,
+  wins,
+  marks,
+  miss,
+  onForbidden,
 }: {
   cells: readonly number[];
   size?: number;
@@ -34,12 +39,22 @@ export function GomokuBoard({
   onPlay: (i: number) => void;
   label?: string;
   hint?: number | null;
+  wins?: readonly number[];
+  marks?: readonly number[];
+  miss?: number | null;
+  onForbidden?: (p: number) => void;
 }) {
   const board = useRef<HTMLFieldSetElement>(null);
   const [focus, setFocus] = useState(Math.floor(cells.length / 2));
   useBoardViewport(board);
   const win = new Set(line ?? []);
+  const ranks = new Map(marks?.map((p, i) => [p, i + 1]));
+  const from = line?.[0],
+    to = line?.at(-1);
+  const rays = from !== undefined && to !== undefined && from !== to;
+  const point = (i: number) => [(i % size) + 0.5, Math.floor(i / size) + 0.5];
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     const x = i % size;
     const y = Math.floor(i / size);
     const next =
@@ -69,18 +84,17 @@ export function GomokuBoard({
       style={{ '--n': size } as React.CSSProperties}
       aria-label={`${label}。方向键移动，回车或空格落子。`}
     >
+      <StoneLines size={size} />
       {cells.map((c, i) => {
         const x = i % size;
         const y = Math.floor(i / size);
         const cls = [
           'go-pt',
-          x === 0 && 'is-l',
-          x === size - 1 && 'is-r',
-          y === 0 && 'is-t',
-          y === size - 1 && 'is-b',
           STARS.has(i) && 'is-star',
           !c && forbidden?.has(i) && 'is-forbidden',
           !c && hint === i && 'is-hint',
+          !c && wins?.includes(i) && 'is-answer',
+          !c && miss === i && 'is-miss',
         ]
           .filter(Boolean)
           .join(' ');
@@ -96,20 +110,54 @@ export function GomokuBoard({
             }
             aria-label={`${coord(i, size)}${c === 1 ? ' 黑' : c === 2 ? ' 白' : ''}${!c && forbidden?.has(i) ? ' 禁手' : ''}`}
             onClick={() => {
-              if (!disabled && c === 0 && !forbidden?.has(i)) onPlay(i);
+              if (disabled || c !== 0) return;
+              if (forbidden?.has(i)) onForbidden?.(i);
+              else onPlay(i);
             }}
             onKeyDown={(e) => onKey(e, i)}
             onFocus={() => setFocus(i)}
           >
+            {x === 0 && (
+              <i className="go-number" aria-hidden="true">
+                {size - y}
+              </i>
+            )}
+            {y === size - 1 && (
+              <i className="go-letter" aria-hidden="true">
+                {coord(i, size)[0]}
+              </i>
+            )}
             {c !== 0 && (
               <span
                 className={`go-stone ${c === 1 ? 'is-black' : 'is-white'}${i === last && !win.size ? ' is-last' : ''}${win.has(i) ? ' is-win' : ''}`}
+                data-n={ranks.get(i)}
+                data-marked={ranks.has(i)}
                 aria-hidden="true"
-              />
+              >
+                {ranks.get(i)}
+              </span>
             )}
           </button>
         );
       })}
+      {rays && (
+        <svg
+          className="gm-thread"
+          aria-hidden="true"
+          viewBox={'0 0 ' + size + ' ' + size}
+        >
+          <line
+            pathLength="1"
+            x1={point(from)[0]}
+            y1={point(from)[1]}
+            x2={point(to)[0]}
+            y2={point(to)[1]}
+          />
+          {line?.map((p) => (
+            <circle key={p} cx={point(p)[0]} cy={point(p)[1]} r=".105" />
+          ))}
+        </svg>
+      )}
     </fieldset>
   );
 }

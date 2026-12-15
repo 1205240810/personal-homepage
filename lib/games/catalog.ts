@@ -282,7 +282,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'gomoku',
     title: '五子棋',
     description:
-      '15 路棋盘，十档 AI 或双人同屏，可选黑棋禁手（连珠规则）；也能开房间和朋友联机对弈。',
+      '15 路五子棋，十档 AI、双人同屏和好友联机，可选黑棋禁手。另有 24 道连五、防守和双重威胁练习。',
     href: '/games/gomoku',
     category: '棋类对弈',
     controls: '点交叉点落子',

@@ -6,9 +6,6 @@
 .game-page[data-mode='online'] .play-lobby ~ .kit-help {
   display: none;
 }
-.game-page[data-mode='solo'] .kit .kit-head > a[href*='/online'] {
-  display: none;
-}
 .game-page[data-mode='online'] .play-lobby {
   display: grid;
   grid-template-columns: minmax(225px, 1.15fr) minmax(0, 1fr) minmax(0, 0.93fr);
