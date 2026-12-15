@@ -10,11 +10,6 @@
   font-family: Georgia, 'Songti SC', serif;
 }
 .bj-card {
-  background: #faf6ec;
-  box-shadow:
-    0 1px 0 #cfac77,
-    0 4px 9px #02101e48;
-  perspective: 600px;
   animation: bj-slide 0.29s cubic-bezier(0.16, 0.8, 0.26, 1) both;
 }
 .bj-card-slot {
@@ -25,25 +20,16 @@
   color: #cbe6ef30;
   font-size: 28px;
 }
-.bj-card-flipper,
-.bj-card-front,
-.bj-card-back,
-.bj-card-face {
+/* Only the visible side is mounted. Turning the incoming face alone
+   avoids a reversed card back compositing over revealed ranks on WebKit. */
+.bj-card-face,
+.bj-card-back {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  backface-visibility: hidden;
-}
-.bj-card-flipper {
-  transform-style: preserve-3d;
-  transition: transform 0.52s cubic-bezier(0.31, 0.67, 0.28, 1);
-}
-.bj-is-hidden .bj-card-flipper,
-.bj-card-back {
-  transform: rotateY(180deg);
-}
-.bj-card-face,
-.bj-card-back {
+  box-shadow:
+    0 1px 0 #cfac77,
+    0 4px 9px #02101e48;
   overflow: hidden;
   background: linear-gradient(145deg, #fffdfa, #fff6e2);
   color: #152b43;
@@ -107,6 +93,19 @@
   width: 100%;
   background-position: 100% 100%;
   border-block: 1px solid #a77237;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bj-card-face {
+    animation: bj-turn 0.32s cubic-bezier(0.26, 0.62, 0.28, 1);
+  }
+  @keyframes bj-turn {
+    from {
+      transform: perspective(600px) rotateY(-82deg) scale(0.97);
+    }
+    to {
+      transform: perspective(600px) rotateY(0) scale(1);
+    }
+  }
 }
 @keyframes bj-slide {
   from {

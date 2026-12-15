@@ -358,14 +358,13 @@ html[data-theme='tech'] .yd-game {
 .yd-game .yd-die.is-held .yd-perspective:after {
   background: #d79339;
 }
-.yd-game .yd-die:not(.is-rolling) .yd-face[data-front='false'] {
+/* Keep a flat, untransformed face at rest. WebKit can cull the pips on
+   quarter turns in a nested 3D context even when the net angle is zero. */
+.yd-game .yd-face[data-front='false'] {
   visibility: hidden;
 }
 .yd-game .yd-cube {
   position: relative;
-  transform-style: preserve-3d;
-  transform: translateZ(calc(var(--die)*-0.5)) rotateX(-7deg) rotateY(6deg)
-    rotateX(var(--rx)) rotateY(var(--ry));
   width: 100%;
   height: 100%;
   display: block;
@@ -385,9 +384,6 @@ html[data-theme='tech'] .yd-game {
   padding: 10%;
   box-sizing: border-box;
   place-items: center;
-  backface-visibility: hidden;
-  transform: rotateY(var(--y, 0deg)) rotateX(var(--x, 0deg))
-    translateZ(calc(var(--die)*0.48));
 }
 .yd-game .yd-face[data-face='2'] {
   --y: 90deg;
@@ -969,8 +965,23 @@ html[data-theme='tech'] .yd-game {
       background-color 0.18s,
       transform 0.16s;
   }
+  /* Both animations expire together, including for the AI dice that stay
+     mounted with the roll class until the next decision. */
   .yd-game .yd-die.is-rolling .yd-cube {
-    animation: yd-roll 0.37s cubic-bezier(0.24, 0.52, 0.42, 0.98);
+    --yd-tumble: 0.37s;
+    transform-style: preserve-3d;
+    animation: yd-roll var(--yd-tumble) cubic-bezier(0.24, 0.52, 0.42, 0.98);
+  }
+  .yd-game .yd-die.is-rolling .yd-face {
+    animation: yd-sides var(--yd-tumble) linear;
+  }
+  @keyframes yd-sides {
+    0%, 100% {
+      visibility: visible;
+      backface-visibility: hidden;
+      transform: rotateY(var(--y, 0deg)) rotateX(var(--x, 0deg))
+        translateZ(calc(var(--die) * 0.48));
+    }
   }
   .yd-game .yd-score-selection,
   .yd-game .yd-proof p,
@@ -999,6 +1010,10 @@ html[data-theme='tech'] .yd-game {
     87% {
       transform: translate3d(0, -10%, calc(var(--die)*-0.5))
         rotateX(calc(var(--rx) + 6deg)) rotateY(calc(var(--ry) - 5deg));
+    }
+    100% {
+      transform: translateZ(calc(var(--die) * -0.48))
+        rotateX(var(--rx)) rotateY(var(--ry));
     }
   }
   @keyframes yd-in {
