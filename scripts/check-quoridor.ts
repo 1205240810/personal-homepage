@@ -8,10 +8,17 @@ import {
   newGame,
   pawnMoves,
   play,
+  moveName,
   undo,
   wallLegal,
   type QuoridorState,
 } from '../lib/games/quoridor.ts';
+import {
+  PASSES,
+  trailDiagram,
+  trailOptions,
+  pathLengths,
+} from '../lib/games/quoridor-passes.ts';
 import { chooseQuoridorMove } from '../lib/games/quoridor-ai.ts';
 import {
   quoridorOnline as m,
@@ -24,6 +31,43 @@ import { startPlayServer } from '../server/play/main.ts';
 const at = (x: number, y: number) => y * N + x;
 const sorted = (a: number[]) => [...a].sort((p, q) => p - q);
 
+// Each pass has at least one legal solution. Compare every proposed wall
+// against the requested change in both routes, not just one reference answer.
+assert.equal(PASSES.length, 12);
+for (const p of PASSES) {
+  const state = trailDiagram(p),
+    ans = trailOptions(state, p);
+  const [red, blue] = pathLengths(state);
+  assert.ok(
+    ans.moves.length &&
+      red > 0 &&
+      blue > 0 &&
+      state.pawns[0] !== state.pawns[1],
+    p.id,
+  );
+  const names = ans.moves.map(moveName);
+  if (p.task === 'wall') {
+    assert.ok(ans.extra > 0, p.name);
+    for (const w of legalWalls(state)) {
+      const [a, b] = pathLengths(play(state, w));
+      assert.ok(a !== red || b <= blue + ans.extra);
+      assert.equal(
+        names.includes(moveName(w)),
+        a === red && b === blue + ans.extra,
+        p.name,
+      );
+    }
+  } else {
+    for (const to of pawnMoves(state)) {
+      const m = { t: 'm', to } as const;
+      assert.equal(
+        names.includes(moveName(m)),
+        play(state, m).winner === 0,
+        p.name,
+      );
+    }
+  }
+}
 // Opening moves and walls.
 let s = newGame();
 assert.deepEqual(sorted(pawnMoves(s)), sorted([at(4, 7), at(3, 8), at(5, 8)]));

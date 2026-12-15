@@ -176,6 +176,28 @@ describe('步步为营客户端', () => {
     expect(onMove).toHaveBeenCalledOnce();
   });
 
+  it('previews both routes in a pass, accepts a keyboard placement and restores the match', () => {
+    render(<QuoridorGame />);
+    fireEvent.change(screen.getByLabelText('模式（下局生效）'), {
+      target: { value: 'local' },
+    });
+    fireEvent.click(button('新开一局'));
+    fireEvent.click(button('e2 可走'));
+    fireEvent.click(button('山路练习'));
+    fireEvent.click(button('第 12 关 天堑'));
+    fireEvent.click(button('竖墙'));
+    const at = button('竖墙 g2');
+    fireEvent.focus(at);
+    expect(screen.getByText('黛 2 → 8')).toBeTruthy();
+    fireEvent.click(at, { detail: 0 });
+    expect(screen.getByText('通过。')).toBeTruthy();
+    fireEvent.click(button('回到对局'));
+    expect(button('e2 朱方棋子')).toBeTruthy();
+    expect(screen.getByText('第 1 手')).toBeTruthy();
+    fireEvent.click(button('悔棋'));
+    expect(button('e1 朱方棋子')).toBeTruthy();
+  });
+
   it('clears wall previews across mode, position and disconnect/reconnect transitions', () => {
     const onMove = vi.fn();
     const state = newGame();

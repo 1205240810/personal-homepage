@@ -314,7 +314,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'quoridor',
     title: '步步为营',
     description:
-      '9×9 棋盘、每人 10 块墙：每回合走一步或放一块墙，先抵达对岸者胜。墙不能把路完全堵死，面对面还能跳。六档 AI 或双人同屏，也能联机。',
+      '9×9 棋盘，每人 10 块墙，先抵达对岸者胜。六档 AI、同屏和好友联机。另有 12 道跳子与布墙练习，放墙前可对比双方路线。',
     href: '/games/quoridor',
     category: '棋类对弈',
     controls: '点亮点走棋；切到横墙 / 竖墙后点交叉点放墙',
