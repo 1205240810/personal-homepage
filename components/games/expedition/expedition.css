@@ -871,6 +871,7 @@ fieldset.ex-hand {
     min-height: 44px;
   }
   .ex-leg .ex-supply .ex-art {
-    max-width: 52%;
+    width: min(42px, 52%);
+    flex-shrink: 0;
   }
 }
