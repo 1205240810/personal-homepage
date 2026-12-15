@@ -1,9 +1,17 @@
 'use client';
 
-import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import {
   CELLS,
   FLAG,
+  W,
+  checkLayout,
   KIND_MARK,
   KIND_NAME,
   RAIL,
@@ -26,6 +34,8 @@ import {
   type Side,
 } from '@/lib/games/junqi';
 import { useBoardViewport } from './kit';
+import { AlpineCrossing, PeakSeal, Refuge } from './atlas/alpine';
+import { useCue, useMoveCue } from './atlas/sound';
 import './junqi.css';
 
 // 棋盘坐标（viewBox 单位）：列距 100，行距 56，山界额外 60。
@@ -103,28 +113,7 @@ function BoardArt() {
         height={BH - 24}
         rx="9"
       />
-      {/* 山界 */}
-      <g className="jq-front">
-        <rect
-          x="12"
-          y={cy(5) + 24}
-          width={BW - 24}
-          height={cy(6) - cy(5) - 48}
-        />
-        {[1, 3].map((x) => (
-          <path
-            key={x}
-            d={`M${cx(x) - 46} ${cy(5) + 74}l18-20 12 10 16-22 16 22 12-10 18 20z`}
-            className="jq-ridge"
-          />
-        ))}
-        <text x={cx(1)} y={cy(5) + 64} className="jq-front-word">
-          山
-        </text>
-        <text x={cx(3)} y={cy(5) + 64} className="jq-front-word">
-          界
-        </text>
-      </g>
+      <AlpineCrossing />
       {SEGMENTS.road.map((s) => (
         <line key={`r${s[0]}-${s[1]}`} {...line(s)} className="jq-road" />
       ))}
@@ -138,13 +127,7 @@ function BoardArt() {
       {stations.map((i) => {
         const x = cx(xOf(i));
         const y = cy(yOf(i));
-        if (isCamp(i))
-          return (
-            <g key={i} className="jq-camp">
-              <circle cx={x} cy={y} r="27" />
-              <circle cx={x} cy={y} r="21" className="inner" />
-            </g>
-          );
+        if (isCamp(i)) return <Refuge x={x} y={y} key={i} />;
         if (isHq(i))
           return (
             <g key={i} className="jq-hq">
@@ -189,7 +172,7 @@ export function JunqiPiece({
       style={style}
       aria-hidden="true"
     >
-      {hidden ? <i className="jq-seal" /> : <b>{KIND_MARK[piece.k as Kind]}</b>}
+      {hidden ? <PeakSeal /> : <b>{KIND_MARK[piece.k as Kind]}</b>}
     </span>
   );
 }
@@ -214,6 +197,21 @@ function deployBoard(
   if (!view.ready[opp])
     for (const c of slotsFor(opp)) board[c] = { s: opp, k: -1, id: c };
   return board;
+}
+
+function exchangeTargets(
+  layout: Layout | undefined,
+  active: number | null,
+  viewer: Side,
+) {
+  if (!layout || active === null) return null;
+  const slots = slotsFor(viewer);
+  const a = slots.indexOf(active);
+  return slots.map((_, b) => {
+    const next = layout.slice();
+    [next[a], next[b]] = [next[b], next[a]];
+    return !checkLayout(next).cells.some((slot) => slot === a || slot === b);
+  });
 }
 
 export type DeployProps = {
@@ -272,6 +270,8 @@ export function JunqiBoard({
   } | null>(null);
   const suppressClick = useRef(false);
   const drag = dragState?.key === interaction ? dragState : null;
+  const cue = useCue();
+  const [inspect, look] = useState<{ key: object; i: number } | null>(null);
   const mySlots = slotsFor(viewer);
   const slotOf = (cell: number) => mySlots.indexOf(cell);
 
@@ -291,6 +291,99 @@ export function JunqiBoard({
     return canAct && !!p && p.s === viewer && targetsFrom(board, i).size > 0;
   };
   const last = view.log.at(-1);
+  useMoveCue(
+    view.phase + '/' + view.ply,
+    view.phase === 'deploy'
+      ? 'reset'
+      : !last
+        ? 'ready'
+        : last.outcome === 'move'
+          ? 'move'
+          : 'capture',
+  );
+  const notifiedHint = useRef(hint);
+  useEffect(() => {
+    if (hint && hint !== notifiedHint.current) cue('hint');
+    notifiedHint.current = hint;
+  }, [hint, cue]);
+  const active = drag ? mySlots[drag.slot] : selected;
+  // Test both exchanged slots. Players can stage an invalid layout while
+  // editing it, so an unrelated warning must not block the next repair.
+  const exchanges = exchangeTargets(layout, active, viewer);
+  const over = drag
+    ? drag.over
+    : inspect?.key === interaction
+      ? inspect.i
+      : null;
+  const peek =
+    over !== null && selected !== null && targets.has(over)
+      ? [selected, ...targets.get(over)!]
+      : null;
+  const route =
+    peek ??
+    (!deploy && last && selected === null ? [last.from, ...last.path] : []);
+  const readout = () => {
+    if (active !== null) {
+      const own = board[active];
+      const piece = own && own.k >= 0 ? KIND_NAME[own.k as Kind] : '';
+      const name = cellName(active, viewer).slice(2) + ' ' + piece;
+      if (exchanges) {
+        if (over !== null && active !== over && slotOf(over) >= 0)
+          return (
+            name +
+            ' ↔ ' +
+            cellName(over, viewer).slice(2) +
+            ' · ' +
+            (exchanges[slotOf(over)] ? '位置合规' : '换位后需调整')
+          );
+        return name + ' · 亮角可互换，暗格换后需调整';
+      }
+      if (peek && over !== null)
+        return (
+          name +
+          ' → ' +
+          cellName(over, viewer) +
+          ' · ' +
+          cellKindName(over) +
+          (isHq(over) ? '，进驻后停留' : '')
+        );
+      return name + ' · 可到 ' + targets.size + ' 格，圆点移动，方框交锋';
+    }
+    if (deploy)
+      return deploy.bad.length
+        ? '红框位置不合规，调整或撤回换位'
+        : '选棋看可换位置，也可以拖动交换';
+    if (last)
+      return (
+        '上一步  ' +
+        cellName(last.from, viewer) +
+        ' → ' +
+        cellName(last.to, viewer) +
+        (last.path.length > 1 ? ' · 经过 ' + last.path.length + ' 格' : '')
+      );
+    return canAct
+      ? '先选带绿点的棋子，再点目标格'
+      : '圆形帐篷是行营，双线是铁路';
+  };
+  function navigate(e: React.KeyboardEvent<HTMLButtonElement>, i: number) {
+    if (e.key === 'Escape') {
+      choose(null);
+      return;
+    }
+    const delta = (
+      { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -W, ArrowDown: W } as Record<
+        string,
+        number
+      >
+    )[e.key];
+    if (!delta || e.altKey || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    const to = i + (flip ? -delta : delta);
+    if (Math.abs(delta) === 1 && yOf(to) !== yOf(i)) return;
+    ref.current
+      ?.querySelector<HTMLButtonElement>('[data-jq-cell="' + to + '"]')
+      ?.focus();
+  }
   const badCells = new Set((deploy?.bad ?? []).map((s) => mySlots[s]));
 
   const click = (i: number) => {
@@ -302,8 +395,12 @@ export function JunqiBoard({
       if (!live) return;
       const slot = slotOf(i);
       if (slot < 0) return;
-      if (selected === null) return choose(i);
+      if (selected === null) {
+        cue('lift');
+        return choose(i);
+      }
       if (selected === i) return choose(null);
+      cue(exchanges?.[slot] ? 'place' : 'block');
       deploy.onSwap(slotOf(selected), slot);
       return choose(null);
     }
@@ -313,7 +410,10 @@ export function JunqiBoard({
       onMove?.({ from: selected, to: i });
       return;
     }
-    if (movable(i)) return choose(selected === i ? null : i);
+    if (movable(i)) {
+      cue('select');
+      return choose(selected === i ? null : i);
+    }
     choose(null);
   };
 
@@ -345,7 +445,7 @@ export function JunqiBoard({
   const status = deploy
     ? '布阵：点两枚棋子互换位置，或把棋子拖到另一枚上'
     : canAct
-      ? '点自己的棋子，再点亮起的格子'
+      ? '点带绿点的棋子，再点亮起的格子'
       : '';
   return (
     <div className={`jq-scene${flip ? ' is-flipped' : ''}`}>
@@ -355,6 +455,23 @@ export function JunqiBoard({
         aria-label={`${label}${status ? `。${status}` : ''}`}
       >
         <BoardArt />
+        {route.length > 1 && (
+          <svg
+            aria-hidden="true"
+            viewBox={'0 0 ' + BW + ' ' + BH}
+            className={'jq-path' + (peek ? ' is-preview' : '')}
+          >
+            <polyline
+              key={route.join('-')}
+              points={route
+                .map((c: number) => {
+                  const d = disp(c, flip);
+                  return cx(xOf(d)) + ',' + cy(yOf(d));
+                })
+                .join(' ')}
+            />
+          </svg>
+        )}
         {last && !deploy && (
           <>
             <i
@@ -372,6 +489,8 @@ export function JunqiBoard({
           const p = board[i];
           const target = targets.has(i);
           const mine = p?.s === viewer;
+          const exchange =
+            active !== i && mine ? exchanges?.[slotOf(i)] : undefined;
           const can = deploy ? live && mine : target || movable(i);
           const hinted = hint && (hint.from === i || hint.to === i);
           const what = p
@@ -384,12 +503,22 @@ export function JunqiBoard({
               key={i}
               type="button"
               data-jq-cell={i}
-              className={`jq-cell${target ? (p ? ' is-attack' : ' is-target') : ''}${selected === i ? ' is-selected' : ''}${hinted ? ' is-hint' : ''}${badCells.has(i) ? ' is-bad' : ''}${drag?.over === i && drag.slot !== slotOf(i) ? ' is-over' : ''}`}
+              className={`jq-cell${exchange === undefined ? '' : exchange ? ' is-fit' : ' is-warn'}${target ? (p ? ' is-attack' : ' is-target') : ''}${selected === i ? ' is-selected' : ''}${hinted ? ' is-hint' : ''}${badCells.has(i) ? ' is-bad' : ''}${drag?.over === i && drag.slot !== slotOf(i) ? ' is-over' : ''}`}
               style={box(i, flip, 96, 54)}
               tabIndex={can ? 0 : -1}
               aria-disabled={!can || undefined}
               aria-pressed={selected === i || undefined}
-              aria-label={`${cellName(i, viewer)} ${cellKindName(i)} ${what}${target ? (p ? ' 可进攻' : ' 可走') : ''}`}
+              aria-label={`${cellName(i, viewer)} ${cellKindName(i)} ${what}${target ? (p ? ' 可进攻' : ' 可走') : ''}${exchange === undefined ? '' : exchange ? ' 可互换' : ' 换后需调整'}`}
+              onKeyDown={(e) => navigate(e, i)}
+              onFocus={() => look({ i, key: interaction })}
+              onBlur={() => look(null)}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse' && selected !== null)
+                  look({ i, key: interaction });
+              }}
+              onPointerLeave={(e) => {
+                if (e.pointerType === 'mouse' && selected !== null) look(null);
+              }}
               onClick={() => click(i)}
               onPointerDown={(e) => {
                 if (!deploy || !live || !mine || e.button > 0) return;
@@ -414,6 +543,7 @@ export function JunqiBoard({
                   Math.hypot(e.clientX - pr.x, e.clientY - pr.y) < 8
                 )
                   return;
+                if (!pr.moved) cue('lift');
                 pr.moved = true;
                 setDrag({
                   key: interaction,
@@ -434,8 +564,10 @@ export function JunqiBoard({
                 setTimeout(() => (suppressClick.current = false), 0);
                 const over = cellAt(e.clientX, e.clientY);
                 const slot = over === null ? -1 : slotOf(over);
-                if (slot >= 0 && slot !== pr.slot)
-                  deploy?.onSwap(pr.slot, slot);
+                if (slot >= 0 && slot !== pr.slot) {
+                  cue(exchanges?.[slot] ? 'place' : 'block');
+                  deploy.onSwap(pr.slot, slot);
+                }
                 choose(null);
               }}
               onPointerCancel={() => {
@@ -473,6 +605,9 @@ export function JunqiBoard({
           </span>
         )}
       </fieldset>
+      <div className="jq-readout" aria-live="polite">
+        {readout()}
+      </div>
       {drag && deploy && (
         <JunqiPiece
           piece={{ s: viewer, k: deploy.layout[drag.slot], id: -1 }}

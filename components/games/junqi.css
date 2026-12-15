@@ -1,67 +1,53 @@
-/* 军棋：纸面主题是刻线的枫木棋盘 + 凸起的木牌棋子（红字 / 黛蓝字）；
-   科技主题是深色作战沙盘 + 发光铁路与玻璃棋牌。 */
+/* Painted mountain railway with gilt enamel counters. */
 .junqi {
-  --jq-slab-hi: #e2c18c;
-  --jq-slab: #cfa66b;
-  --jq-slab-lo: #b88a52;
-  --jq-ink: #4a2f17;
-  --jq-rail: #3b2614;
-  --jq-rail-gap: #e8cc98;
-  --jq-camp: rgb(255 246 222 / 0.32);
-  --jq-hq: rgb(120 70 30 / 0.16);
-  --jq-front: rgb(92 58 24 / 0.13);
-  --jq-wood-hi: #fbefd4;
-  --jq-wood: #ecd3a6;
-  --jq-wood-lo: #cfab73;
-  --jq-wood-edge: #8f6a3c;
-  --jq-s0: #a6281f;
-  --jq-s1: #1d355c;
-  --jq-target: #2f7a3d;
-  --jq-attack: #b3261e;
-  --jq-hint: #2563eb;
-  --jq-scene: #efe6d2;
-  --jq-contour: rgb(120 96 60 / 0.09);
+  --jq-slab-hi: #f2e8bb;
+  --jq-slab: #ced4aa;
+  --jq-slab-lo: #a6b78d;
+  --jq-ink: #39594c;
+  --jq-rail: #4d3826;
+  --jq-rail-gap: #f8cf83;
+  --jq-camp: #ecf3cf;
+  --jq-hq: #e5b876;
+  --jq-wood-edge: #63442d;
+  --jq-s0: #9b2719;
+  --jq-s1: #174775;
+  --jq-target: #007364;
+  --jq-attack: #ee441f;
+  --jq-hint: #4d1aa6;
+  --jq-sky: #7fb6df;
+  --jq-haze: #ffd990;
+  --jq-far: #6e94b6;
+  --jq-mid: #376270;
+  --jq-fir: #134838;
+  --jq-lake: #8ec7d3;
 }
 html[data-theme='tech'] .junqi {
-  --jq-slab-hi: #10283b;
-  --jq-slab: #0b1d2c;
-  --jq-slab-lo: #07131e;
-  --jq-ink: #4f8fa8;
-  --jq-rail: #7cc7df;
-  --jq-rail-gap: #0b1d2c;
-  --jq-camp: rgb(124 199 223 / 0.08);
-  --jq-hq: rgb(240 168 104 / 0.08);
-  --jq-front: rgb(124 199 223 / 0.06);
-  --jq-wood-hi: #1a3248;
-  --jq-wood: #12263a;
-  --jq-wood-lo: #0c1b2b;
-  --jq-wood-edge: #04101a;
-  --jq-s0: #ff9a62;
-  --jq-s1: #7cc7df;
-  --jq-target: #5ef2a0;
-  --jq-attack: #ff7a7a;
-  --jq-hint: #b9a4ff;
-  --jq-scene: #08121c;
-  --jq-contour: rgb(124 199 223 / 0.07);
+  --jq-slab-hi: #365260;
+  --jq-slab: #223a47;
+  --jq-slab-lo: #102232;
+  --jq-ink: #b6dbe2;
+  --jq-rail: #98bcb9;
+  --jq-rail-gap: #132731;
+  --jq-camp: #2f5562;
+  --jq-hq: #814531;
+  --jq-wood-edge: #080e24;
+  --jq-s0: #ff976b;
+  --jq-s1: #83d7ff;
+  --jq-target: #56f1c3;
+  --jq-attack: #ffb769;
+  --jq-hint: #dfb0ff;
+  --jq-sky: #344586;
+  --jq-haze: #89dfff;
+  --jq-far: #436499;
+  --jq-mid: #264967;
+  --jq-fir: #102337;
+  --jq-lake: #427da2;
 }
 
-/* ---- 场景与棋盘 ---- */
 .jq-scene {
   position: relative;
-  padding: 12px 8px;
-  border-radius: var(--radius-md, 10px);
-  background:
-    repeating-radial-gradient(
-      circle at 18% 22%,
-      transparent 0 22px,
-      var(--jq-contour) 22px 23px
-    ),
-    repeating-radial-gradient(
-      circle at 84% 78%,
-      transparent 0 30px,
-      var(--jq-contour) 30px 31px
-    ),
-    var(--jq-scene);
+  min-width: 0;
+  padding: 4px 3px 0;
 }
 .jq-board {
   position: relative;
@@ -116,25 +102,6 @@ html[data-theme='tech'] .jq-grain {
   stroke-opacity: 0.55;
   stroke-width: 2;
 }
-.jq-front rect {
-  fill: var(--jq-front);
-}
-.jq-ridge {
-  fill: var(--jq-ink);
-  opacity: 0.16;
-}
-.jq-front-word {
-  fill: var(--jq-ink);
-  opacity: 0.62;
-  font:
-    600 25px / 1 'Songti SC',
-    'STSong',
-    'Noto Serif SC',
-    'Source Han Serif SC',
-    serif;
-  letter-spacing: 0.3em;
-  text-anchor: middle;
-}
 .jq-road {
   stroke: var(--jq-ink);
   stroke-opacity: 0.7;
@@ -156,17 +123,14 @@ html[data-theme='tech'] .jq-grain {
   stroke-dasharray: 2.4 9;
   opacity: 0.9;
 }
-html[data-theme='tech'] .jq-rail-bed {
-  filter: drop-shadow(0 0 3px rgb(124 199 223 / 0.6));
-}
 .jq-station {
-  fill: rgb(255 255 255 / 0.08);
+  fill: #fcf7d9;
   stroke: var(--jq-ink);
   stroke-opacity: 0.55;
   stroke-width: 1.6;
 }
 html[data-theme='tech'] .jq-station {
-  fill: rgb(124 199 223 / 0.04);
+  fill: #234052;
 }
 .jq-camp circle {
   fill: var(--jq-camp);
@@ -274,127 +238,99 @@ html[data-theme='tech'] .jq-hq path {
   }
 }
 
-/* ---- 棋子：凸起的木牌 ---- */
+/* Enamel faces. The back belongs to the opposing colour, including in a
+   mirrored seat. A hidden counter has no class or detail derived from rank. */
 .jq-piece {
+  --shine: #ffe5aa;
+  --dark-brass: #ae712d;
   z-index: 3;
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  border-radius: 7px / 8px;
+  border-radius: 10% / 19%;
   pointer-events: none;
-  color: var(--c);
+  color: #fff4cd;
   background: linear-gradient(
-    180deg,
-    var(--jq-wood-hi),
-    var(--jq-wood) 46%,
-    var(--jq-wood-lo)
+    162deg,
+    var(--light),
+    var(--base) 51%,
+    var(--dim)
   );
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.75),
-    inset 0 -2px 0 rgb(0 0 0 / 0.14),
-    0 2px 0 var(--jq-wood-edge),
-    0 5px 8px -2px rgb(40 20 5 / 0.45);
+    0 0 0 0.75px var(--dark-brass),
+    inset 0 1.5px 0 var(--shine),
+    inset 0 -1px 0 var(--dark-brass),
+    0 0.59cqw 0 var(--dim),
+    0 1cqw 1.2cqw -0.3cqw #1818068f;
   transition:
     left 300ms var(--ease, ease),
     top 300ms var(--ease, ease),
-    translate 160ms var(--ease, ease),
-    box-shadow 160ms var(--ease, ease);
+    translate 160ms,
+    box-shadow 160ms,
+    opacity 130ms;
 }
 .jq-piece.s0 {
-  --c: var(--jq-s0);
+  --light: #da5940;
+  --base: #a0261c;
+  --dim: #611910;
 }
 .jq-piece.s1 {
-  --c: var(--jq-s1);
+  --light: #4276a6;
+  --base: #124476;
+  --dim: #092642;
 }
 .jq-piece::before {
   content: '';
   position: absolute;
-  inset: 3px;
-  border-radius: 5px;
-  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+  inset: 9% 5%;
+  border-radius: 7% / 14%;
+  border: 1px solid color-mix(in srgb, var(--shine) 72%, transparent);
+  box-shadow: 0 1px 0 rgb(40 14 0 / 0.22);
 }
 .jq-piece b {
   position: relative;
   font:
-    800 4.5cqw / 1 'Songti SC',
+    700 4.3cqw / 1 'Songti SC',
     'STSong',
     'Noto Serif SC',
-    'Source Han Serif SC',
     serif;
-  letter-spacing: 0.06em;
-  color: var(--c);
-  text-shadow:
-    0 1px 0 rgb(255 255 255 / 0.7),
-    0 -1px 0 rgb(0 0 0 / 0.18);
+  letter-spacing: 0.04em;
+  color: #fff8dc;
+  text-shadow: 0 1px 1px #270b10;
 }
-.jq-piece.k0 b,
-.jq-piece.k1 b,
-.jq-piece.k2 b {
-  letter-spacing: 0.12em;
-}
-html[data-theme='tech'] .jq-piece {
-  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 0 10px -2px color-mix(in srgb, var(--c) 55%, transparent),
-    0 4px 8px -3px rgb(0 0 0 / 0.6);
-}
-html[data-theme='tech'] .jq-piece::before {
-  border-color: color-mix(in srgb, var(--c) 22%, transparent);
-  box-shadow: none;
-}
-html[data-theme='tech'] .jq-piece b {
-  text-shadow: 0 0 6px color-mix(in srgb, var(--c) 70%, transparent);
-}
-/* 暗子：素面木牌，只刻一枚小星徽。 */
 .jq-piece.is-back {
   background:
-    repeating-linear-gradient(
-      100deg,
-      rgb(255 255 255 / 0.06) 0 2px,
-      transparent 2px 7px
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--c) 10%, var(--jq-wood-hi)),
-      color-mix(in srgb, var(--c) 16%, var(--jq-wood)) 50%,
-      color-mix(in srgb, var(--c) 22%, var(--jq-wood-lo))
-    );
+    repeating-linear-gradient(123deg, transparent 0 3px, #fff1 3px 4px),
+    linear-gradient(170deg, var(--light), var(--base) 45%, var(--dim));
+  color: var(--shine);
+}
+.jq-piece.is-back::before {
+  opacity: 0.66;
 }
 .jq-seal {
-  width: 3.8cqw;
-  height: 3.8cqw;
-  background: color-mix(in srgb, var(--c) 62%, transparent);
-  clip-path: polygon(
-    50% 0,
-    61% 35%,
-    98% 35%,
-    68% 57%,
-    79% 91%,
-    50% 70%,
-    21% 91%,
-    32% 57%,
-    2% 35%,
-    39% 35%
-  );
-  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.5));
+  position: relative;
+  display: block;
+  width: 65%;
+  height: auto;
 }
-.jq-piece.is-selected {
-  translate: 0 -4px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.75),
-    0 0 0 2px var(--games-accent, #a34e2b),
-    0 6px 0 var(--jq-wood-edge),
-    0 12px 16px -4px rgb(40 20 5 / 0.45);
+.jq-piece.is-fixed::after {
+  position: absolute;
+  content: '';
+  width: 0.9cqw;
+  height: 0.9cqw;
+  bottom: 4%;
+  left: calc(50% - 0.45cqw);
+  background: var(--shine);
+  transform: rotate(45deg);
 }
+.jq-piece.is-selected,
 .jq-piece.is-exposed {
+  translate: 0 -0.56cqw;
   box-shadow:
-    0 0 0 2px #d4a017,
-    0 0 16px 2px rgb(212 160 23 / 0.6);
-}
-.jq-piece.is-fixed b {
-  opacity: 0.88;
+    0 0 0 0.59cqw #fffbd6,
+    0 0 0 1cqw #ffc74a,
+    0 1.3cqw 0 var(--dim),
+    0 2cqw 12px #4c3318bc;
 }
 .jq-piece.is-lifted {
   opacity: 0.35;
@@ -585,7 +521,11 @@ html[data-theme='tech'] .jq-piece b {
     align-items: start;
   }
   .jq-stage .jq-board {
-    width: min(560px, max(300px, calc((100svh - 40px) * 500 / 756)));
+    width: clamp(
+      375px,
+      calc(var(--board-available-height, 670px) * 0.62),
+      min(536px, 49vw)
+    );
   }
 }
 .kit .jq-cell[aria-pressed='true'] {
@@ -669,13 +609,217 @@ html[data-theme='tech'] .jq-piece b {
     width: min(100%, max(240px, calc((100svh - 24px) * 500 / 756)));
   }
   .jq-piece b {
-    font-size: 4.9cqw;
+    font-size: 4.65cqw;
   }
   .jq-clash em {
     font-size: 11px;
   }
 }
 
+.jq-path {
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+.jq-path polyline {
+  stroke: #ffcd4a;
+  stroke-width: 6px;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 7 9;
+  filter: drop-shadow(0 1px 1px #40320d);
+}
+.jq-path.is-preview polyline {
+  stroke: var(--jq-target);
+  stroke-width: 6;
+  filter: drop-shadow(0 0 1px #eee);
+}
+.jq-piece.is-ready::after {
+  content: '';
+  position: absolute;
+  top: -8%;
+  right: 3%;
+  width: 1.5cqw;
+  height: 1.5cqw;
+  border-radius: 50%;
+  background: #90fbdc;
+  box-shadow: 0 0 0 1px #14443a;
+}
+.jq-readout {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--desk-color);
+  text-align: center;
+  margin-top: 10px;
+  min-height: 18px;
+  font-weight: 560;
+}
+.jq-board .jq-cell.is-fit::after {
+  content: '';
+  position: absolute;
+  top: 6%;
+  left: 9%;
+  width: 13%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #f6fbdb;
+  background: #006a56;
+  box-shadow: 0 1px 2px #34260e66;
+}
+.jq-board .jq-cell.is-warn::after {
+  content: '';
+  position: absolute;
+  inset: 10% 10% 5%;
+  border-radius: 6px;
+  background: #07131a87;
+}
+.kit .jq-cell.is-over.is-warn::before {
+  border-color: var(--jq-attack);
+  background: transparent;
+}
+.jq-board .jq-cell.is-attack::after {
+  inset: 4% 5%;
+  border-width: max(2px, 0.6cqw);
+  box-shadow: 0 0 0 1px #fff;
+  background: transparent;
+}
+.jq-board .jq-cell.is-target::after {
+  border: 1.5px solid #fbffe6;
+  width: 3.9cqw;
+  height: 3.9cqw;
+}
+.jq-board .jq-cell.is-bad::before {
+  border-color: #ffc84f;
+  inset: 4% 5%;
+  box-shadow: 0 0 0 2px #bc231a;
+}
+.jq-board .jq-cell.is-hint::before {
+  box-shadow: 0 0 0 1px #ffffdf;
+}
+.junqi .kit-row:is(.jq-choices, .jq-settings) {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.jq-settings select:nth-child(1),
+.jq-choices select {
+  grid-column: 1/-1;
+}
+.junqi .kit-row button {
+  justify-content: center;
+}
+.jq-guide {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+}
+.jq-panorama {
+  background: var(--desk-art) center 47%/cover;
+  height: clamp(125px, 19vh, 220px);
+  border-radius: 10px;
+}
+.jq-guide dl {
+  display: grid;
+  margin: 0;
+  gap: 5px;
+}
+.jq-guide dl div {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.jq-guide dt {
+  width: 3.4em;
+  color: var(--desk-color);
+  font-weight: 650;
+}
+.jq-guide dd {
+  margin: 0;
+}
+@media (min-width: 960px) {
+  .jq-layout {
+    column-gap: clamp(24px, 5vw, 72px);
+    padding-inline: 2%;
+  }
+  .junqi .kit-row.jq-choices {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .jq-choices select {
+    grid-column: 1;
+  }
+  .jq-choices > button:nth-last-child(2) {
+    grid-column: 1;
+  }
+  .jq-choices > .kit-primary {
+    grid-column: 2/-1;
+  }
+}
+@media (min-width: 1160px) {
+  .junqi .kit-row.jq-settings {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .jq-settings select:first-child {
+    grid-column: 1;
+  }
+}
+@media (max-width: 959px) {
+  .junqi:has(.jq-settings) .kit-head,
+  .jq-top:has(.jq-choices) .jq-side {
+    display: none;
+  }
+  .jq-guide .jq-panorama {
+    height: 105px;
+  }
+  .jq-choices button:not(.kit-primary) {
+    font-size: 13px;
+  }
+  .junqi .jq-top:has(.jq-settings) .kit-brief {
+    display: none;
+  }
+  .junqi .kit-row.jq-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .junqi .kit-row.jq-choices button:nth-child(4) svg {
+    display: none;
+  }
+  .game-page .junqi.kit .kit-row.jq-choices button:not([class*='cell']) {
+    padding-inline: 2px;
+    font-size: 13px;
+    gap: 4px;
+  }
+}
+@media (max-width: 420px) {
+  .jq-choices > .kit-primary svg {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .jq-choices button svg {
+    display: none;
+  }
+  .junqi .jq-choices .kit-primary {
+    font-size: 12px;
+  }
+  .jq-readout {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .jq-path polyline {
+    animation: jq-draw 0.4s ease-out;
+  }
+  @keyframes jq-draw {
+    from {
+      stroke-dashoffset: 32;
+      opacity: 0;
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .jq-piece,
   .jq-piece.is-ghost,

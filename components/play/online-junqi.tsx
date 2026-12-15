@@ -10,12 +10,14 @@ import {
   DeployTools,
   JunqiPlayers,
   JunqiReport,
+  useJunqiDraft,
+  RailGuide,
   describeEvent,
   resultText,
   swapLayout,
 } from '@/components/games/junqi';
 import { GameResult } from '@/components/games/result';
-import { checkLayout, type Layout, type Side } from '@/lib/games/junqi';
+import { checkLayout, type Side } from '@/lib/games/junqi';
 import { PRESETS } from '@/lib/games/junqi-layouts';
 import type { JunqiOnlineView } from '@/lib/multiplayer/junqi-online';
 import { Lobby } from './lobby';
@@ -118,7 +120,7 @@ function Table({
 }) {
   const g = v.game;
   const viewer: Side = v.you ?? 0;
-  const [layout, setLayout] = useState<Layout>(() => PRESETS[0].layout.slice());
+  const { layout, setLayout, undo } = useJunqiDraft(PRESETS[0].layout);
   const over = g.phase === 'over';
   const deploying = g.phase === 'deploy' && v.started;
   const myReady = v.you !== null && g.ready[v.you];
@@ -179,7 +181,12 @@ function Table({
     <div className="jq-layout">
       <div className="jq-top">
         {deploying && !myReady && seated && (
-          <DeployTools layout={layout} setLayout={setLayout} disabled={pending}>
+          <DeployTools
+            undo={undo}
+            layout={layout}
+            setLayout={setLayout}
+            disabled={pending}
+          >
             <button
               type="button"
               className="kit-primary"
@@ -267,6 +274,7 @@ function Table({
       </div>
       <div className="jq-bottom">
         {g.phase !== 'deploy' && <JunqiReport view={g} viewer={viewer} />}
+        <RailGuide />
       </div>
     </div>
   );

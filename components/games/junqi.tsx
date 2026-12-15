@@ -1,6 +1,13 @@
 'use client';
 
-import { Flag, Lightbulb, Shuffle, Swords } from 'lucide-react';
+import {
+  Flag,
+  FlipHorizontal2,
+  Lightbulb,
+  Shuffle,
+  Swords,
+  Undo2,
+} from 'lucide-react';
 import {
   useEffect,
   useEffectEvent,
@@ -34,7 +41,8 @@ import {
   type JunqiAiResult,
   type JunqiLevel,
 } from '@/lib/games/junqi-ai';
-import { PRESETS, randomLayout } from '@/lib/games/junqi-layouts';
+import { useCue } from './atlas/sound';
+import { PRESETS, randomLayout, mirrorLayout } from '@/lib/games/junqi-layouts';
 import { JunqiBoard } from './junqi-board';
 import { GameResult } from './result';
 import { useLocalRecords } from './kit';
@@ -235,33 +243,64 @@ export function JunqiReport({
   );
 }
 
+export function useJunqiDraft(
+  initial: Layout,
+  save?: (layout: Layout) => void,
+) {
+  const [edits, setEdits] = useState<Layout[]>([]);
+  const layout = edits.at(-1) ?? initial;
+  const cue = useCue();
+  const setLayout = (l: Layout) => {
+    if (l.every((k, i) => k === layout[i])) return;
+    setEdits(edits.length ? [...edits.slice(-23), l] : [initial, l]);
+    if (!checkLayout(l).errors.length) save?.(l);
+  };
+  const undo =
+    edits.length < 2
+      ? undefined
+      : () => {
+          cue('undo');
+          const prev = edits[edits.length - 2];
+          setEdits(edits.slice(0, -1));
+          if (!checkLayout(prev).errors.length) save?.(prev);
+        };
+  return { layout, setLayout, undo };
+}
+
 /** 布阵工具条：预设阵型、随机布阵和违规提示。 */
 export function DeployTools({
   layout,
   setLayout,
+  undo,
   children,
   disabled = false,
 }: {
   layout: Layout;
   setLayout: (l: Layout) => void;
+  undo?: () => void;
   children?: ReactNode;
   disabled?: boolean;
 }) {
   const { errors } = checkLayout(layout);
+  const cue = useCue();
+  const preset = PRESETS.find((p) => p.layout.every((v, i) => v === layout[i]));
   return (
     <>
-      <div className="kit-row">
+      <div className="kit-row jq-choices">
         <select
           aria-label="预设阵型"
           disabled={disabled}
-          value=""
+          value={preset?.id ?? ''}
           onChange={(e) => {
             const p = PRESETS.find((x) => x.id === e.target.value);
-            if (p) setLayout(p.layout.slice());
+            if (p) {
+              cue('place');
+              setLayout(p.layout.slice());
+            }
           }}
         >
           <option value="" disabled>
-            预设阵型…
+            自定布局 · 选阵型
           </option>
           {PRESETS.map((p) => (
             <option key={p.id} value={p.id}>
@@ -271,9 +310,27 @@ export function DeployTools({
         </select>
         <button
           type="button"
+          disabled={disabled}
+          onClick={() => {
+            cue('flip');
+            setLayout(mirrorLayout(layout));
+          }}
+        >
+          <FlipHorizontal2 size={16} aria-hidden="true" />
+          镜像
+        </button>
+        <button type="button" onClick={undo} disabled={!undo || disabled}>
+          <Undo2 size={16} aria-hidden="true" />
+          撤回
+        </button>
+        <button
+          type="button"
           data-shortcut="s"
           disabled={disabled}
-          onClick={() => setLayout(randomLayout())}
+          onClick={() => {
+            cue('deal');
+            setLayout(randomLayout());
+          }}
         >
           <Shuffle size={15} aria-hidden="true" /> 随机布阵
         </button>
@@ -294,6 +351,28 @@ export const swapLayout = (l: Layout, a: number, b: number): Layout => {
   return next;
 };
 
+export function RailGuide() {
+  return (
+    <section className="jq-guide" aria-label="铁路手册">
+      <div className="jq-panorama" aria-hidden="true" />
+      <dl>
+        <div>
+          <dt>铁路</dt>
+          <dd>直线走多格，工兵还能转弯。</dd>
+        </div>
+        <div>
+          <dt>行营</dt>
+          <dd>棋子在里面不会被吃。</dd>
+        </div>
+        <div>
+          <dt>大本营</dt>
+          <dd>进驻后就不能再移动。</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 export function JunqiGame({ fromExplore = false }: { fromExplore?: boolean }) {
   const [settings, saveSettings] = useLocalRecords(SETTINGS, validateSettings, {
     level: 3,
@@ -306,12 +385,10 @@ export function JunqiGame({ fromExplore = false }: { fromExplore?: boolean }) {
     validateLayout,
     null,
   );
-  const [draft, setDraft] = useState<Layout | null>(null);
-  const layout = draft ?? savedLayout ?? PRESETS[0].layout;
-  const setLayout = (l: Layout) => {
-    setDraft(l);
-    if (checkLayout(l).errors.length === 0) saveLayout(l);
-  };
+  const { layout, setLayout, undo } = useJunqiDraft(
+    savedLayout ?? PRESETS[0].layout,
+    saveLayout,
+  );
   const [game, setGame] = useState<{
     match: Settings;
     state: JunqiState;
@@ -432,7 +509,7 @@ export function JunqiGame({ fromExplore = false }: { fromExplore?: boolean }) {
   const status = aiError
     ? 'AI 计算失败，请重试'
     : state.phase === 'deploy'
-      ? '布阵：点两枚棋子互换，或拖动交换；排好后点「开战」'
+      ? '点两枚棋子互换，排好后点「开战」。'
       : aiTurn
         ? 'AI 思考中…'
         : state.phase === 'play'
@@ -460,7 +537,7 @@ export function JunqiGame({ fromExplore = false }: { fromExplore?: boolean }) {
         <div className="jq-top">
           {deployingNow ? (
             <>
-              <div className="kit-row">
+              <div className="kit-row jq-settings">
                 <select
                   aria-label="难度"
                   value={settings.level}
@@ -506,7 +583,7 @@ export function JunqiGame({ fromExplore = false }: { fromExplore?: boolean }) {
                   <option value="open">明棋（全部亮出）</option>
                 </select>
               </div>
-              <DeployTools layout={layout} setLayout={setLayout}>
+              <DeployTools layout={layout} setLayout={setLayout} undo={undo}>
                 <button
                   type="button"
                   className="kit-primary"
@@ -610,11 +687,12 @@ export function JunqiGame({ fromExplore = false }: { fromExplore?: boolean }) {
           {hint && <p className="kit-brief">提示：可以考虑走虚线框里的棋子</p>}
         </div>
         <div className="jq-bottom">
+          <RailGuide />
           {!deployingNow && <JunqiReport view={view} viewer={human} />}
           <p className="kit-help">
             {deployingNow
               ? `布阵规则：军旗放在大本营，地雷只能放最后两排，炸弹不能放第一排，行营开局留空。共 ${PIECES} 子。快捷键：S 随机布阵、K 开战。`
-              : '点自己的棋子，再点绿点走棋、点红框进攻。工兵在铁路上能拐弯，其他棋子在铁路上只能直走；行营里的棋子不能被攻击。快捷键：R 重新布阵。'}
+              : '方向键移动光标，回车选棋或走棋，Esc 取消选择。按 R 重新布阵。'}
           </p>
         </div>
       </div>
