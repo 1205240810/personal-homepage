@@ -97,7 +97,7 @@ export function FlowConnect({
   const [doneIn, setDoneIn] = useState<number | null>(null);
   const [hints, setHints] = useState(0);
   const [announce, setAnnounce] = useState('');
-  const boardRef = useRef<HTMLDivElement>(null);
+  const boardRef = useRef<HTMLFieldSetElement>(null);
   const dragging = useRef(false);
 
   const stop = pick.kind === 'random' ? pick.stop : undefined;
@@ -114,10 +114,6 @@ export function FlowConnect({
     setActive(null);
     setHistory(history.slice(0, -1));
     setAnnounce('已撤销上一笔');
-  }
-  function startStop(index: number) {
-    const { option, seed } = TRACKS.flow.stops[index];
-    load({ kind: 'random', size: option, seed, stop: index });
   }
   const n = puzzle.size;
   const status = flowStatus(
@@ -136,8 +132,6 @@ export function FlowConnect({
     return () => clearInterval(id);
   }, [startedAt, doneIn]);
 
-  useDailyLaunch(initialDaily, ready, () => load({ kind: 'daily' }));
-
   function load(next: Pick, replay?: FlowPuzzle) {
     focusResultBoard(boardRef.current?.querySelector<HTMLElement>('button'));
     const p = replay ?? puzzleFor(next, ready);
@@ -154,6 +148,13 @@ export function FlowConnect({
     setHints(0);
     setFocus(0);
     setAnnounce(`新谜题：${p.size}×${p.size}，${p.pairs.length} 种颜色`);
+  }
+
+  useDailyLaunch(initialDaily, ready, () => load({ kind: 'daily' }));
+
+  function startStop(index: number) {
+    const { option, seed } = TRACKS.flow.stops[index];
+    load({ kind: 'random', size: option, seed, stop: index });
   }
   function apply(next: Paths, colour: number) {
     setPaths(next);
@@ -226,12 +227,12 @@ export function FlowConnect({
       boardRef.current?.setPointerCapture?.(e.pointerId);
     }
   }
-  function onMove(e: RPointerEvent<HTMLDivElement>) {
+  function onMove(e: RPointerEvent<HTMLFieldSetElement>) {
     if (!e.isPrimary || !dragging.current) return;
     const c = cellAt(e);
     if (c !== null) moveTo(c);
   }
-  function onUp(e: RPointerEvent<HTMLDivElement>) {
+  function onUp(e: RPointerEvent<HTMLFieldSetElement>) {
     if (!e.isPrimary) return;
     if (dragging.current && e.type === 'pointerup') {
       const cell = cellAt(e);
@@ -486,8 +487,7 @@ export function FlowConnect({
             ))}
           </div>
         </div>
-        <div
-          role="group"
+        <fieldset
           ref={boardRef}
           className="flow-board"
           aria-label={`连线棋盘 ${n}×${n}`}
@@ -558,7 +558,7 @@ export function FlowConnect({
               </button>
             );
           })}
-        </div>
+        </fieldset>
         <div className="flow-gauge">
           <progress
             aria-label="棋盘覆盖"

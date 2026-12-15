@@ -103,8 +103,6 @@ export function LaserMirrors({
   const today = ready ? todayParts() : null;
   const dailyDone = !!today && records.daily.includes(dailyKey(today));
 
-  useDailyLaunch(initialDaily, ready, () => load({ kind: 'daily' }));
-
   function load(next: Mode, replay?: Level) {
     focusResultBoard(gridRef.current?.querySelector<HTMLElement>('button'));
     const fresh = replay ?? levelFor(next, ready);
@@ -120,6 +118,9 @@ export function LaserMirrors({
     setFocus(0);
     setAnnounce('');
   }
+
+  useDailyLaunch(initialDaily, ready, () => load({ kind: 'daily' }));
+
   function warn(message: string, help = '') {
     setNote(message + help);
     setAnnounce(message);

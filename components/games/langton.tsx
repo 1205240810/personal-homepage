@@ -1,6 +1,7 @@
 'use client';
 import {
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
   type PointerEvent as RPointerEvent,
@@ -319,13 +320,14 @@ export function LangtonAnt() {
     if (canvasRef.current) viewRef.current = fitView(canvasRef.current);
     dirtyRef.current = true;
   }
+  const zoomWheel = useEffectEvent(zoomBy);
   useEffect(() => {
     const c = canvasRef.current;
     if (!c) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const r = c.getBoundingClientRect();
-      zoomBy(
+      zoomWheel(
         Math.exp(-e.deltaY * 0.0015),
         e.clientX - r.left,
         e.clientY - r.top,
@@ -480,12 +482,10 @@ export function LangtonAnt() {
     lens(true);
     setTool('pan');
     if (canvasRef.current && window.innerWidth <= 780)
-      canvasRef.current
-        .closest('.ant-field')
-        ?.scrollIntoView?.({
-          block: 'nearest',
-          behavior: reduced ? 'instant' : 'smooth',
-        });
+      canvasRef.current.closest('.ant-field')?.scrollIntoView?.({
+        block: 'nearest',
+        behavior: reduced ? 'instant' : 'smooth',
+      });
     setAnnounce(
       '已载入' + sample.title + '，第 ' + sample.steps + ' 步。' + sample.note,
     );
@@ -536,7 +536,7 @@ export function LangtonAnt() {
     </section>
   );
   const ruleKey = (
-    <div className="ant-colors" role="group" aria-label="转向色序">
+    <fieldset className="ant-colors" aria-label="转向色序">
       {ruleText.split('').map((turn, i) => (
         <span
           key={i}
@@ -549,7 +549,7 @@ export function LangtonAnt() {
           {turn}
         </span>
       ))}
-    </div>
+    </fieldset>
   );
 
   return (

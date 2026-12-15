@@ -92,7 +92,7 @@ export function HashiBridges({
   const [doneIn, setDoneIn] = useState<number | null>(null);
   const [hints, setHints] = useState(0);
   const [announce, setAnnounce] = useState('');
-  const boardRef = useRef<HTMLDivElement>(null);
+  const boardRef = useRef<HTMLFieldSetElement>(null);
   const [notice, setNotice] = useState('');
   const swiped = useRef(false);
   const press = useRef<{ k: number; x: number; y: number } | null>(null);
@@ -114,10 +114,6 @@ export function HashiBridges({
     setNotice('');
     setHistory(history.slice(0, -1));
     setAnnounce('已撤销上一步');
-  }
-  function startStop(index: number) {
-    const { option, seed } = TRACKS.hashi.stops[index];
-    load({ kind: 'random', size: option, seed, stop: index });
   }
   const n = puzzle.size;
   const sizeKey: HashiSize = pick.kind === 'random' ? pick.size : 'medium';
@@ -145,10 +141,6 @@ export function HashiBridges({
     return () => clearInterval(id);
   }, [startedAt, doneIn]);
 
-  useDailyLaunch(initialDaily, ready, () =>
-    load({ kind: 'daily', day: todayParts() }),
-  );
-
   function load(next: Pick) {
     focusResultBoard(boardRef.current?.querySelector<HTMLElement>('button'));
     const p = puzzleFor(next, ready);
@@ -165,6 +157,15 @@ export function HashiBridges({
     setDoneIn(null);
     setHints(0);
     setAnnounce(`新谜题：${p.size}×${p.size}，${p.islands.length} 座岛`);
+  }
+
+  useDailyLaunch(initialDaily, ready, () =>
+    load({ kind: 'daily', day: todayParts() }),
+  );
+
+  function startStop(index: number) {
+    const { option, seed } = TRACKS.hashi.stops[index];
+    load({ kind: 'random', size: option, seed, stop: index });
   }
   function commit(next: number[], edge: number) {
     setBridges(next);
@@ -448,7 +449,7 @@ export function HashiBridges({
           </GameResult>
         )}
 
-        <div className="hashi-inlet" role="status">
+        <output className="hashi-inlet">
           {notice ||
             (status.solved
               ? '所有岛屿都已连通。'
@@ -466,9 +467,8 @@ export function HashiBridges({
                   : status.done === puzzle.islands.length
                     ? '桥数都对了，还要把群岛连成一片。'
                     : '点一座岛查看航线，也可以从岛上滑动架桥。')}
-        </div>
-        <div
-          role="group"
+        </output>
+        <fieldset
           ref={boardRef}
           className="hashi-board"
           aria-label={`数桥棋盘 ${n}×${n}`}
@@ -564,7 +564,7 @@ export function HashiBridges({
               </button>
             );
           })}
-        </div>
+        </fieldset>
         <div className="hashi-legend">
           <span>桥数不足</span>
           <span>正好</span>
