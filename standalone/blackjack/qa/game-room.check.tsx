@@ -22,6 +22,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('game room shortcuts', () => {
+  it('keeps an invitation pasted into the native field before hydration', () => {
+    const client = new PlayClient();
+    const join = vi.spyOn(client, 'join').mockImplementation(() => {});
+    const lobby = (
+      <Lobby snap={client.getSnapshot()} client={client} game="go" />
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(lobby);
+    document.body.append(container);
+    const input = container.querySelector('input')!;
+    input.value = 'https://example.org/games/go/online?room=k7m2qx';
+    render(lobby, { container, hydrate: true });
+    expect(input.value).toBe('K7M2QX');
+    expect(join).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: '加入' }));
+    expect(join).toHaveBeenCalledWith('K7M2QX');
+  });
   it('extracts an invitation code without following the pasted URL and rejects malformed codes', () => {
     const client = new PlayClient();
     const join = vi.spyOn(client, 'join').mockImplementation(() => {});

@@ -1,10 +1,22 @@
 'use client';
 
-import { Check, Copy, Link2, LogIn, Plus, Wifi, WifiOff } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  Check,
+  Copy,
+  LogIn,
+  Plus,
+  Wifi,
+  WifiOff,
+  UsersRound,
+  Ticket,
+  Armchair,
+  RotateCcw,
+} from 'lucide-react';
+import { useEffect, useState, useCallback, type ReactNode } from 'react';
 import { isRoomCode, ROOM_CODE_LENGTH } from '@/lib/multiplayer/protocol';
 import type { PlayClient, PlaySnapshot } from '@/lib/multiplayer/client';
 import { inviteLink, roomFromUrl } from './use-room';
+import { useCue, useMoveCue } from '../games/atlas/sound';
 import './play.css';
 
 // Only extract the code. Pasting a URL never navigates away or changes the
@@ -43,6 +55,15 @@ export function Lobby<V>({
   createLabel?: string;
 }) {
   const [code, setCode] = useState('');
+  const cue = useCue();
+  // A room invitation can be pasted into the server-rendered field before React
+  // has attached its change handler. Adopt that value on attachment, once.
+  const attachCode = useCallback((input: HTMLInputElement | null) => {
+    if (input?.value) setCode(normalizeCode(input.value));
+  }, []);
+  const seats = snap.seats.filter((s) => s.online).length;
+  useMoveCue(snap.code ? seats : undefined, seats === 2 ? 'connect' : 'open');
+  const timed = game === 'holdem' || game === 'blackjack-duel';
   useEffect(() => {
     const fromUrl = roomFromUrl();
     if (fromUrl && snap.status === 'idle') client.join(fromUrl);
@@ -64,36 +85,54 @@ export function Lobby<V>({
     const invalid = code.length >= ROOM_CODE_LENGTH && !valid;
     return (
       <section className="play-lobby" aria-label="联机房间">
-        <div className="play-card">
-          <h3>开一个房间</h3>
+        <div className="play-postcard" aria-hidden="true" />
+        <div className="play-card play-new">
+          <h3>
+            <UsersRound aria-hidden="true" size={22} />
+            开一个房间
+          </h3>
           <p className="play-instructions">
-            建好房间后，把邀请链接或房间码发给朋友。
+            建房后发链接给朋友，或分享六位房间码。
           </p>
-          {options?.node}
+          {options && (
+            <div className="play-options" data-kind={game}>
+              {options.node}
+            </div>
+          )}
           <button
             type="button"
             className="kit-primary"
             disabled={connecting}
-            onClick={() => client.create(game, options?.value())}
+            onClick={() => {
+              cue('open');
+              client.create(game, options?.value());
+            }}
           >
             <Plus size={15} aria-hidden="true" /> {createLabel}
           </button>
         </div>
         <form
-          className="play-card"
+          className="play-card play-join"
           onSubmit={(e) => {
             e.preventDefault();
-            if (valid && !connecting) client.join(code);
+            if (valid && !connecting) {
+              cue('open');
+              client.join(code);
+            }
           }}
         >
-          <h3>加入房间</h3>
+          <h3>
+            <Ticket size={23} aria-hidden="true" />
+            加入房间
+          </h3>
           <p className="play-instructions">
-            输入朋友发来的六位房间码，也可以直接粘贴邀请链接。
+            已有邀请？粘贴链接，或输入房间码。
           </p>
           <label className="play-code">
             <span>房间码</span>
             <input
               type="text"
+              ref={attachCode}
               inputMode="text"
               autoCapitalize="characters"
               autoComplete="off"
@@ -101,6 +140,7 @@ export function Lobby<V>({
               aria-invalid={invalid}
               aria-describedby={invalid ? 'play-code-error' : undefined}
               placeholder="如 K7M2QX"
+              enterKeyHint="go"
               value={code}
               onChange={(e) => setCode(normalizeCode(e.target.value))}
             />
@@ -122,12 +162,21 @@ export function Lobby<V>({
             {snap.error}
           </p>
         )}
+        <p className="play-reminder play-wide">
+          <RotateCcw size={16} aria-hidden="true" />
+          <span>
+            断线后用原浏览器打开同一链接，房间还在就能回座。
+            {timed
+              ? '断线期间行动计时照常继续。'
+              : '有房间码就能入座，请私下分享。'}
+          </span>
+        </p>
       </section>
     );
   }
   return (
     <>
-      <RoomBar snap={snap} />
+      <RoomBar snap={snap} timed={timed} />
       {snap.error && (
         <p className="kit-bad" role="alert">
           {snap.error}
@@ -138,7 +187,20 @@ export function Lobby<V>({
   );
 }
 
-function RoomBar<V>({ snap }: { snap: PlaySnapshot<V> }) {
+function RoomBar<V>({
+  snap,
+  timed,
+}: {
+  snap: PlaySnapshot<V>;
+  timed: boolean;
+}) {
+  const cue = useCue();
+  const [codeCopy, copyCode] = useState<'ready' | 'sent' | 'manual'>('ready');
+  useEffect(() => {
+    if (codeCopy !== 'sent') return;
+    const t = setTimeout(() => copyCode('ready'), 1800);
+    return () => clearTimeout(t);
+  }, [codeCopy]);
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
   useEffect(() => {
@@ -150,7 +212,7 @@ function RoomBar<V>({ snap }: { snap: PlaySnapshot<V> }) {
   const link = snap.code ? inviteLink(snap.code) : '';
   const online = snap.status === 'open';
   return (
-    <div className="play-bar" aria-live="polite">
+    <div className="play-bar" data-waiting={waiting} aria-live="polite">
       <span className={`play-conn${online ? ' is-on' : ''}`}>
         {online ? (
           <Wifi size={14} aria-hidden="true" />
@@ -161,6 +223,24 @@ function RoomBar<V>({ snap }: { snap: PlaySnapshot<V> }) {
       </span>
       <span className="play-room">
         房间 <strong className="kit-mono">{snap.code}</strong>
+        <button
+          type="button"
+          className="play-copy-code"
+          aria-label={codeCopy === 'sent' ? '房间码已复制' : '复制房间码'}
+          title="复制房间码"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(snap.code ?? '');
+              copyCode('sent');
+              cue('select');
+            } catch {
+              copyCode('manual');
+            }
+          }}
+        >
+          {codeCopy === 'sent' ? <Check size={15} /> : <Copy size={15} />}
+        </button>
+        {codeCopy === 'manual' && <small>可选中上方房间码复制</small>}
       </span>
       <span className="play-seats">
         {snap.seats.map((s, i) => (
@@ -168,6 +248,7 @@ function RoomBar<V>({ snap }: { snap: PlaySnapshot<V> }) {
             key={i}
             className={`play-seat${s.online ? ' is-on' : ''}${i === snap.seat ? ' is-me' : ''}`}
           >
+            <Armchair size={15} aria-hidden="true" />
             {s.taken ? s.name : '空位'}
             {i === snap.seat && '（你）'}
             {s.taken && !s.online && ' · 离线'}
@@ -176,13 +257,13 @@ function RoomBar<V>({ snap }: { snap: PlaySnapshot<V> }) {
       </span>
       {waiting && (
         <span className="play-invite">
-          <Link2 size={14} aria-hidden="true" />
-          把链接发给朋友：
+          <span>等朋友入座</span>
           <button
             type="button"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(link);
+                cue('select');
                 setCopied(true);
                 setManual(false);
               } catch {
@@ -210,6 +291,14 @@ function RoomBar<V>({ snap }: { snap: PlaySnapshot<V> }) {
               />
             </label>
           )}
+        </span>
+      )}
+      {(!online || snap.seats.some((s) => s.taken && !s.online)) && (
+        <span className="play-reconnect">
+          {!online
+            ? '连接恢复后请核对局面，再重新操作。'
+            : '对方已断线，正在等待回座。'}
+          {timed && '行动计时不会暂停。'}
         </span>
       )}
     </div>
