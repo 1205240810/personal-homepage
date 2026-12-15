@@ -1,6 +1,15 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Anchor, Layers, LockKeyhole } from 'lucide-react';
+import { useMoveCue } from '@/components/games/atlas/sound';
+import {
+  PlayingCard,
+  Portrait,
+  WagerCheck,
+} from '@/components/games/holdem-salon';
+import { bestFive, potRaiseTo, wagerPreview } from '@/lib/games/holdem-lessons';
+import type { PokerAction } from '@/lib/games/holdem-engine';
 import '@/components/games/kit.css';
 import type {
   HoldemOnlineView,
@@ -8,7 +17,7 @@ import type {
 } from '@/lib/multiplayer/holdem-online';
 import { Lobby } from './lobby';
 import type { PlayClock } from '@/lib/multiplayer/clock';
-import { PlayingCard, useCountdown } from './online-blackjack';
+import { TableTimer, useCountdown, useTableDeadline } from './online-blackjack';
 import { useRoom } from './use-room';
 import './table.css';
 
@@ -23,18 +32,8 @@ const STREETS: Record<string, string> = {
   flop: '翻牌',
   turn: '转牌',
   river: '河牌',
-  complete: '摊牌',
+  complete: '本手结束',
 };
-// Engine cards: rank = n/4 + 2 (2..14), suit n%4 = ♠ ♥ ♣ ♦.
-const SUIT_MAP = [0, 1, 3, 2];
-const toCard = (n: number) => {
-  const r = Math.floor(n / 4) + 2;
-  return { r: r === 14 ? 1 : r, s: SUIT_MAP[n % 4] };
-};
-const Card = ({ n }: { n: number | null }) => (
-  <PlayingCard c={n === null ? null : toCard(n)} />
-);
-
 export function HoldemOnline({
   fromExplore = false,
 }: {
@@ -46,7 +45,7 @@ export function HoldemOnline({
   const diff = useRef<HTMLSelectElement>(null);
   const v = snap.view;
   return (
-    <div className="kit play-table-page">
+    <div className="kit play-table-page ph-salon">
       <header className="kit-head">
         <div>
           <p className="kit-kicker">
@@ -125,6 +124,7 @@ export function HoldemOnline({
           <Table
             v={v}
             clock={snap.clock}
+            connected={snap.status === 'open'}
             names={snap.seats.map((s) => s.name)}
             act={(a) =>
               client.act({ ...a, positionRevision: v.positionRevision })
@@ -136,73 +136,99 @@ export function HoldemOnline({
   );
 }
 
+function seatName(s: HoldemSeatView, names: string[]) {
+  return s.kind === 'ai' ? s.name : names[s.player!] || `玩家 ${s.player! + 1}`;
+}
 function Seat({
   s,
   i,
   v,
   names,
-  left,
+  marked,
 }: {
   s: HoldemSeatView;
   i: number;
   v: HoldemOnlineView;
   names: string[];
-  left: number | null;
+  marked?: readonly number[];
 }) {
   const mine = i === v.me;
-  const name =
-    s.kind === 'ai' ? s.name : names[s.player!] || `玩家 ${s.player! + 1}`;
+  const name = seatName(s, names);
   const winner = v.result?.winners.includes(i);
+  const waiting = !v.started;
+  const active = v.toAct === i;
+  const portrait =
+    s.kind === 'ai' ? 2 + ['灯塔', '疾风', '帷幕'].indexOf(s.name) : s.player!;
+  const last = v.log.findLast(
+    (line) => line.seat === i && line.street === v.street,
+  );
+  const status = waiting
+    ? '准备中'
+    : s.folded
+      ? '已弃牌'
+      : winner
+        ? '赢得 ' + s.won
+        : (s.label ??
+          (s.allIn
+            ? '全下'
+            : active
+              ? '行动中'
+              : (last?.text ?? (s.bet ? '已下盲注' : '等待行动'))));
   return (
     <div
-      className={`pt-seat ph-seat${v.toAct === i ? ' is-acting' : ''}${s.folded ? ' is-folded' : ''}${winner ? ' is-winner' : ''}${mine ? ' is-me' : ''}`}
+      className={`pt-seat ph-seat${active ? ' is-acting' : ''}${s.folded ? ' is-folded' : ''}${winner ? ' is-winner' : ''}${mine ? ' is-me' : ''}`}
+      data-human={s.kind === 'human'}
+      aria-label={name + (mine ? '，你' : '') + (s.folded ? '，已弃牌' : '')}
     >
-      <div className="pt-seat-head">
-        {v.button === i && (
-          <span className="pt-role" title="庄位">
-            D
-          </span>
-        )}
-        <span className="pt-name">
-          {name}
-          {mine ? '（你）' : s.kind === 'human' ? '（队友）' : ''}
-        </span>
-        {s.kind === 'ai' && (
-          <span className="ph-style">AI · {STYLE_LABELS[s.style!]}</span>
-        )}
-        <span className="pt-chips">
-          <strong>{s.stack}</strong>
-        </span>
+      <Portrait seat={portrait} />
+      <div className="ph-id">
+        <div className="pt-seat-head">
+          {v.button === i && (
+            <span className="pt-role" title="按钮位">
+              D
+            </span>
+          )}
+          <b className="pt-name">
+            {name}
+            {mine ? '（你）' : ''}
+          </b>
+          {s.kind === 'ai' && (
+            <span className="ph-style">AI · {STYLE_LABELS[s.style!]}</span>
+          )}
+        </div>
+        <div className="pt-chips">
+          <strong>{s.stack.toLocaleString()}</strong> 筹码{' '}
+          {s.rebuys > 0 && <small className="ph-rebuy">补码 ×{s.rebuys}</small>}
+        </div>
       </div>
-      <div className="pt-cards ph-hole">
-        {s.cards === null ? (
-          s.folded ? null : (
+      {!waiting && (mine || !s.folded) && (
+        <div
+          className="pt-cards ph-hole"
+          aria-label={mine ? '你的两张底牌' : name + '的底牌'}
+        >
+          {s.cards === null ? (
             <>
-              <Card n={null} />
-              <Card n={null} />
+              <PlayingCard hidden />
+              <PlayingCard hidden />
             </>
-          )
-        ) : (
-          s.cards.map((c) => <Card key={c} n={c} />)
+          ) : (
+            s.cards.map((c) => (
+              <PlayingCard key={c} card={c} inHand={marked?.includes(c)} />
+            ))
+          )}
+        </div>
+      )}
+      <div className="ph-status">
+        <b>{status}</b>
+        {s.label && winner && <span>{s.label}</span>}
+        {!waiting && !v.result && s.bet > 0 && <span>已投 {s.bet}</span>}
+        {mine && v.started && !v.result && (
+          <small>
+            <LockKeyhole size={12} />
+            底牌仅你可见
+          </small>
         )}
       </div>
-      <p className="ph-status">
-        {s.folded
-          ? '已弃牌'
-          : winner
-            ? `赢得 ${s.won}${s.label ? ` · ${s.label}` : ''}`
-            : s.label
-              ? s.label
-              : s.allIn
-                ? '全下'
-                : s.bet
-                  ? `下注 ${s.bet}`
-                  : ' '}
-        {v.toAct === i && left !== null && (
-          <span className="pt-timer kit-mono"> {left}s</span>
-        )}
-        {s.rebuys > 0 && <span className="ph-rebuy">补码 ×{s.rebuys}</span>}
-      </p>
     </div>
   );
 }
@@ -212,89 +238,177 @@ function Table({
   clock,
   names,
   act,
+  connected,
 }: {
   v: HoldemOnlineView;
   clock: PlayClock | null;
   names: string[];
+  connected: boolean;
   act: (a: Record<string, unknown>) => void;
 }) {
-  const left = useCountdown(v.result ? null : v.deadline, clock);
-  const nextIn = useCountdown(v.result ? v.deadline : null, clock);
+  const left = useCountdown(v.deadline, clock);
   const order = v.seats.map((_, i) => i);
   const me = v.me ?? 0;
-  const others = [...order.slice(me + 1), ...order.slice(0, me)];
+  const others =
+    v.me === null ? order : [...order.slice(me + 1), ...order.slice(0, me)];
+  const myTurn = !!v.legal;
+  const live = connected && v.you !== null && left !== 0;
+  const [highlight, show] = useState(false);
+  const mine = v.me !== null && !v.seats[me].folded ? v.seats[me].cards : null;
+  const combo =
+    mine?.length === 2 && v.board.length >= 3
+      ? bestFive([...v.board, ...mine])
+      : null;
+  const marked = highlight ? combo?.five : undefined;
+  const actorName = (seat: number) =>
+    seat === v.me ? '你' : seatName(v.seats[seat], names);
+  const final = v.result?.winners.map(actorName).join('、');
+  const latest = v.log.at(-1);
+  const thinking = v.toAct !== null && v.seats[v.toAct].kind === 'ai';
+  useTableDeadline(left, live && myTurn);
+  useMoveCue(
+    v.positionRevision,
+    v.result
+      ? v.result.winners.includes(me)
+        ? 'win'
+        : 'lose'
+      : !latest
+        ? 'deal'
+        : myTurn
+          ? 'turn'
+          : latest.street !== v.street
+            ? 'flip'
+            : /跟注|加注|下注/.test(latest.text)
+              ? 'chip'
+              : 'pass',
+  );
+  const status = !v.started
+    ? '等朋友入座'
+    : !connected
+      ? '正在恢复连接'
+      : left === 0
+        ? '等待服务器结算'
+        : myTurn
+          ? '轮到你'
+          : v.toAct === null
+            ? '发牌中'
+            : actorName(v.toAct) + (thinking ? '正在思考' : '行动中');
+  const focus = useRef<HTMLDivElement>(null);
+  const seen = useRef<number | null>(null);
+  useEffect(() => {
+    if (
+      !myTurn ||
+      seen.current === v.positionRevision ||
+      document.querySelector('dialog[open]')
+    )
+      return;
+    seen.current = v.positionRevision;
+    const deck = focus.current;
+    if (deck && deck.getBoundingClientRect().bottom > window.innerHeight)
+      deck.scrollIntoView({
+        block: 'nearest',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
+  }, [myTurn, v.positionRevision]);
   return (
-    <div className="pt-felt ph-felt">
+    <div className="pt-felt ph-felt" data-turn={myTurn}>
       <div className="ph-others">
         {others.map((i) => (
-          <Seat key={i} s={v.seats[i]} i={i} v={v} names={names} left={left} />
+          <Seat key={i} s={v.seats[i]} i={i} v={v} names={names} />
         ))}
       </div>
-      <div className="pt-center ph-center" aria-live="polite">
-        {!v.started ? (
-          <span>等待队友入座…</span>
-        ) : (
+      <div className="pt-center ph-center">
+        {v.started && (
           <>
-            <div className="ph-board">
+            <div className="ph-midline">
+              <span>
+                {v.street ? STREETS[v.street] : ''} · 底池{' '}
+                <strong className="ph-pot">{v.pot.toLocaleString()}</strong>
+              </span>
+              {combo && (
+                <button
+                  type="button"
+                  aria-pressed={highlight}
+                  onClick={() => show(!highlight)}
+                >
+                  <Layers size={15} />
+                  {combo.rank.label} · {highlight ? '取消标记' : '看五张'}
+                </button>
+              )}
+            </div>
+            <div className="ph-board" aria-label="公共牌">
               {[0, 1, 2, 3, 4].map((k) =>
-                v.board[k] !== undefined ? (
-                  <Card key={v.board[k]} n={v.board[k]} />
+                v.board[k] === undefined ? (
+                  <span key={k} className="poker-card-slot">
+                    <Anchor size={15} />
+                  </span>
                 ) : (
-                  <span key={k} className="ph-slot" />
+                  <PlayingCard
+                    key={v.hand + '-' + v.board[k]}
+                    card={v.board[k]}
+                    inHand={marked?.includes(v.board[k])}
+                  />
                 ),
               )}
             </div>
-            <span>
-              {v.street ? STREETS[v.street] : ''} · 底池{' '}
-              <strong className="ph-pot">{v.pot}</strong>
-            </span>
-            {v.log.length > 0 && !v.result && (
+          </>
+        )}
+        {v.result ? (
+          <div className="pt-outcome" aria-live="polite">
+            <strong>
+              {final}
+              {v.result.winners.length > 1 ? ' 分别赢得底池' : ' 赢下底池'}
+            </strong>
+            <span>{v.result.reason === 'fold' ? '其他人弃牌' : '摊牌'}</span>
+            <button
+              type="button"
+              className="kit-primary"
+              data-shortcut="n"
+              disabled={!live || v.you === null || v.ready[v.you]}
+              onClick={() => act({ type: 'next' })}
+            >
+              {v.you !== null && v.ready[v.you] ? '已准备' : '下一手'}
+              {left !== null ? '（' + left + 's）' : ''}
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="pt-clockline">
+              <output>{status}</output>
+              {!thinking && <TableTimer left={left} />}
+            </div>
+            {v.log.length > 0 && (
               <small className="pt-log">
                 {v.log
                   .slice(-3)
-                  .map(
-                    (l) =>
-                      `${v.seats[l.seat].kind === 'ai' ? v.seats[l.seat].name : l.seat === v.me ? '你' : '队友'} ${l.text}`,
-                  )
+                  .map((line) => actorName(line.seat) + ' ' + line.text)
                   .join(' · ')}
               </small>
-            )}
-            {v.result && (
-              <div className="pt-outcome">
-                <strong>
-                  {v.result.winners.length > 1
-                    ? `${v.result.winners.map((w) => (w === me ? '你' : v.seats[w].kind === 'ai' ? v.seats[w].name : '队友')).join('、')} 分别赢得底池`
-                    : v.result.winners.includes(me)
-                      ? '你赢下底池'
-                      : v.result.winners.some(
-                            (w) => v.seats[w].kind === 'human',
-                          )
-                        ? '队友赢下底池'
-                        : `${v.result.winners.map((w) => v.seats[w].name).join('、')} 赢下底池`}
-                </strong>
-                <span>
-                  {v.result.reason === 'fold' ? '其他人弃牌' : '摊牌'}
-                </span>
-                <button
-                  type="button"
-                  className="kit-primary"
-                  data-shortcut="n"
-                  disabled={v.you === null || v.ready[v.you]}
-                  onClick={() => act({ type: 'next' })}
-                >
-                  {v.you !== null && v.ready[v.you]
-                    ? '等队友…'
-                    : `下一手${nextIn !== null ? `（${nextIn}s）` : ''}`}
-                </button>
-              </div>
             )}
           </>
         )}
       </div>
       {v.me !== null && (
-        <Seat s={v.seats[me]} i={me} v={v} names={names} left={left} />
+        <Seat s={v.seats[me]} i={me} v={v} names={names} marked={marked} />
       )}
-      <Actions v={v} act={act} />
+      {v.started && !v.result && (
+        <div ref={focus} className="ph-dock">
+          <Actions
+            key={v.positionRevision + '-' + live}
+            v={v}
+            act={act}
+            live={live}
+            left={left}
+          />
+        </div>
+      )}
+      {v.started && !v.result && (
+        <div className="pt-footnote">
+          每步 30 秒。掉线或查看说明时继续计时，超时自动过牌或弃牌。
+        </div>
+      )}
     </div>
   );
 }
@@ -302,18 +416,36 @@ function Table({
 function Actions({
   v,
   act,
+  live,
+  left,
 }: {
   v: HoldemOnlineView;
   act: (a: Record<string, unknown>) => void;
+  live: boolean;
+  left: number | null;
 }) {
-  const l = v.legal;
+  const l = live ? v.legal : null;
   const [to, setTo] = useState<number | null>(null);
+  const [pending, confirm] = useState<{
+    choice: PokerAction;
+    cost: number;
+  } | null>(null);
+  const paid = v.me === null ? 0 : v.seats[v.me].bet;
   const raiseTo = l ? Math.min(l.maxTo, Math.max(l.minTo, to ?? l.minTo)) : 0;
-  const send = (a: Record<string, unknown>) => {
+  const preview = l?.canRaise
+    ? wagerPreview(l, paid, { type: 'raise', to: raiseTo })
+    : null;
+  const send = (a: PokerAction, accepted = false) => {
+    if (!l) return;
+    const { cost, allIn } = wagerPreview(l, paid, a);
+    if (allIn && !accepted) {
+      confirm({ choice: a, cost });
+      return;
+    }
+    confirm(null);
     setTo(null);
-    act(a);
+    act({ ...a });
   };
-  const size = (x: number) => setTo(Math.round(x));
   return (
     <div className="ph-actions" role="toolbar" aria-label="行动">
       <div className="kit-row pt-actions">
@@ -333,7 +465,7 @@ function Actions({
             send(l?.canCheck ? { type: 'check' } : { type: 'call' })
           }
         >
-          {l && !l.canCheck ? `跟注 ${l.call}` : '过牌'}
+          {l && !l.canCheck ? '跟注 ' + l.call : '过牌'}
         </button>
         <button
           type="button"
@@ -342,34 +474,64 @@ function Actions({
           disabled={!l?.canRaise}
           onClick={() => send({ type: 'raise', to: raiseTo })}
         >
-          {raiseTo >= (l?.maxTo ?? Infinity) ? '全下' : '加注到'}{' '}
+          {preview?.allIn
+            ? '全下至'
+            : paid === 0 && !l?.call
+              ? '下注'
+              : '加注到'}{' '}
           {l?.canRaise ? raiseTo : ''}
         </button>
       </div>
-      {l?.canRaise && (
+      {l?.canRaise && preview ? (
         <div className="ph-sizer">
-          <input
-            type="range"
-            min={Math.min(l.minTo, l.maxTo)}
-            max={l.maxTo}
-            step={1}
-            value={raiseTo}
-            aria-label="加注额"
-            onChange={(e) => setTo(Number(e.target.value))}
-          />
-          <button type="button" onClick={() => size(l.minTo)}>
-            最小
-          </button>
-          <button type="button" onClick={() => size(l.call + l.pot / 2)}>
-            ½ 池
-          </button>
-          <button type="button" onClick={() => size(l.call + l.pot)}>
-            1 池
-          </button>
-          <button type="button" onClick={() => size(l.maxTo)}>
-            全下
-          </button>
+          <label>
+            本轮总额
+            <input
+              type="range"
+              min={Math.min(l.minTo, l.maxTo)}
+              max={l.maxTo}
+              step={1}
+              value={raiseTo}
+              aria-label="加注额"
+              onChange={(e) => setTo(Number(e.target.value))}
+            />
+            <b>{raiseTo}</b>
+          </label>
+          <div>
+            <button type="button" onClick={() => setTo(l.minTo)}>
+              最小
+            </button>
+            <button
+              type="button"
+              onClick={() => setTo(potRaiseTo(l, paid, 0.5))}
+            >
+              ½ 池
+            </button>
+            <button type="button" onClick={() => setTo(potRaiseTo(l, paid, 1))}>
+              1 池
+            </button>
+            <button type="button" onClick={() => setTo(l.maxTo)}>
+              全下
+            </button>
+          </div>
+          <output>
+            本轮已投 {paid} · 需再投 <b>{preview.cost}</b> · 余{' '}
+            <b>{preview.left}</b>
+          </output>
         </div>
+      ) : l && !l.canCheck ? (
+        <output>
+          跟注需再投 {l.call} · 余 {l.maxTo - paid - l.call}
+        </output>
+      ) : null}
+      {pending && (
+        <WagerCheck
+          call={pending.choice.type === 'call'}
+          cost={pending.cost}
+          seconds={left}
+          confirm={() => send(pending.choice, true)}
+          cancel={() => confirm(null)}
+        />
       )}
     </div>
   );

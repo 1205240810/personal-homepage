@@ -71,11 +71,13 @@ export function PlayingCard({
 export function WagerCheck({
   call,
   cost,
+  seconds,
   confirm,
   cancel,
 }: {
   call: boolean;
   cost: number;
+  seconds?: number | null;
   confirm: () => void;
   cancel: () => void;
 }) {
@@ -95,6 +97,7 @@ export function WagerCheck({
         再投入 <b>{cost.toLocaleString()}</b> 枚虚拟筹码，本手剩余
         0。后续发牌时无需再行动。
       </p>
+      {seconds != null && <strong>计时继续，还剩 {seconds} 秒</strong>}
       <div>
         <button type="button" onClick={cancel}>
           取消

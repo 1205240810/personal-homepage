@@ -21,6 +21,7 @@ async function exercise(
   const result = { base, path, width, theme, errors };
   const seats = new Map();
   const states = new Map();
+  const sockets = new Map();
   async function open(phone, color, url) {
     const ctx = await browserPage
       .context()
@@ -46,13 +47,17 @@ async function exercise(
       if (e.type() === 'error') errors.push(e.text());
     });
     p.on('websocket', (ws) => {
-      if (ws.url().endsWith('/play/ws'))
-        ws.on('framereceived', ({ payload }) => {
-          const m = JSON.parse(payload);
-          if (m.t === 'joined') seats.set(p, m.seat);
-          if (m.t === 'state') states.set(p, m);
-          if (m.t === 'error') errors.push(m.message);
-        });
+      if (!ws.url().endsWith('/play/ws')) return;
+      sockets.set(p, ws);
+      ws.on('framereceived', ({ payload }) => {
+        // Old sockets can deliver an action during reload. Keep the state and
+        // joined seat from the same connection, just as the client does.
+        if (sockets.get(p) !== ws) return;
+        const m = JSON.parse(payload);
+        if (m.t === 'joined') seats.set(p, m.seat);
+        if (m.t === 'state') states.set(p, m);
+        if (m.t === 'error') errors.push(m.message);
+      });
     });
     const response = await p.goto(url, { timeout: 45000 });
     check(response?.ok(), 'HTTP ' + response?.status());
@@ -603,11 +608,12 @@ async function exercise(
     await Promise.all(players.map(layout));
     result.synchronized = true;
     const seat = seats.get(a);
+    sockets.delete(a);
     seats.delete(a);
     states.delete(a);
     await a.reload();
     await wait(
-      () => states.get(a)?.seats.every((s) => s.online),
+      () => seats.has(a) && states.get(a)?.seats.every((s) => s.online),
       'same-seat refresh',
     );
     check(seats.get(a) === seat, 'seat changed after reload');

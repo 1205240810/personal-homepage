@@ -51,7 +51,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'holdem-lab',
     title: '德州扑克练习桌',
     description:
-      '坐进完整牌桌，自定 2–9 人、盲注与筹码；挑战不同 AI 性格，再拆开每个选择的思路。',
+      '登上远洋邮轮，挑战 24 道最佳五张练习，或在 2–9 人桌和 AI 对局，逐手回看决策。',
     href: '/games/holdem-lab',
     category: '策略练习',
     controls: '鼠标或触控选择行动',
@@ -93,8 +93,7 @@ export const GAMES: readonly GameDefinition[] = [
   {
     id: 'yahtzee',
     title: '快艇骰子',
-    description:
-      '沿八段航程与蓝调 AI 对弈十三轮，也能单独挑战 16 道留骰练习。',
+    description: '沿八段航程与蓝调 AI 对弈十三轮，也能单独挑战 16 道留骰练习。',
     href: '/games/yahtzee',
     category: '骰子策略',
     controls: '点击骰子保留，选择分栏后确认计分',
@@ -103,8 +102,7 @@ export const GAMES: readonly GameDefinition[] = [
   {
     id: 'stud',
     title: '绯夜五张梭哈',
-    description:
-      '看明牌、猜暗牌。跟夜莺交手十手，或从 16 道读牌练习开始。',
+    description: '看明牌、猜暗牌。跟夜莺交手十手，或从 16 道读牌练习开始。',
     href: '/games/stud',
     category: '牌桌推演',
     controls: '鼠标或触控选择下注；C 过牌或跟注，F 弃牌',
