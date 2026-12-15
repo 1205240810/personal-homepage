@@ -104,7 +104,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'stud',
     title: '绯夜五张梭哈',
     description:
-      '一暗四明，读牌也读下注。与夜莺 AI 练习十手，再从赛后建议里拆解自己的选择。',
+      '看明牌、猜暗牌。跟夜莺交手十手，或从 16 道读牌练习开始。',
     href: '/games/stud',
     category: '牌桌推演',
     controls: '鼠标或触控选择下注；C 过牌或跟注，F 弃牌',

@@ -62,7 +62,7 @@ const shelves: Record<GameId, [Exclude<Group, '全部'>, string, string?]> = {
   ],
   sudoku: ['解谜', '240 道唯一解，记下候选数，逐格推理。'],
   yahtzee: ['牌桌与骰子', '五颗骰子，十三轮对弈，另有 16 道留骰练习。'],
-  stud: ['牌桌与骰子', '一暗四明，读懂对手的牌与下注。'],
+  stud: ['牌桌与骰子', '先从 16 道读牌题热身，再与夜莺交手。'],
   'signal-pulse': ['解谜', '一按牵动相邻的灯，用更少的步数全部熄灭。'],
   'circuit-repair': ['解谜', '旋转线路，让每个节点重新通电。'],
   'mech-sweeper': ['解谜', '读懂相邻读数，标记藏在舱内的故障。', 'minesweeper'],

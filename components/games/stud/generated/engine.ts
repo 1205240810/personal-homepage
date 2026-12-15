@@ -194,12 +194,12 @@ export function limits(g: Game, seat: Seat = g.turn) {
     min: current + g.minRaise,
   };
 }
-function first(g: Game): Seat {
+function first(g: Game) {
   const c = compare(
     evaluate(g.cards[0].slice(1), true),
     evaluate(g.cards[1].slice(1), true),
   );
-  return c > 0 ? 0 : c < 0 ? 1 : g.dealer;
+  return { seat: c > 0 ? 0 : c < 0 ? 1 : g.dealer, tied: c === 0 } as const;
 }
 function draw(g: Game) {
   g.cards[0].push(g.deck.pop()!);
@@ -210,9 +210,10 @@ function openStreet(g: Game) {
   g.paid = [0, 0];
   g.acted = [false, false];
   g.minRaise = 10;
-  g.turn = first(g);
+  const lead = first(g);
+  g.turn = lead.seat;
   g.phase = 'betting';
-  g.message = `第 ${g.street} 轮 · ${g.turn === 0 ? '你' : '对手'}的明牌领先，先行动`;
+  g.message = `第 ${g.street} 轮 · ${lead.tied ? '明牌打平，庄位' : ''}${g.turn === 0 ? '你' : '夜莺'}${lead.tied ? '先行动' : '的明牌领先，先行动'}`;
 }
 export function startHand(state: Game, rng: () => number = random): Game {
   if (!['ready', 'complete'].includes(state.phase) || finished(state))
@@ -423,4 +424,10 @@ export function equity(
   }
   return wins / samples;
 }
-export { decide, analyzeDecision, PERSONALITIES, isPersonality, type Personality } from './strategy';
+export {
+  decide,
+  analyzeDecision,
+  PERSONALITIES,
+  isPersonality,
+  type Personality,
+} from './strategy';
