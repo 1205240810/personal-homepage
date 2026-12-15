@@ -1,5 +1,15 @@
 import { GameRoom } from '@/components/games/game-room';
 
+// Register before the router's window listeners. Otherwise a delayed fetch
+// for a previous filter can cancel the next game navigation on WebKit.
+// Only the mounted directory may claim a history entry it created.
+const filterTraversal = `window.addEventListener('popstate', function (e) {
+  if (e.state?.arcadeFilters === location.href &&
+      !window.dispatchEvent(new Event('arcade:traverse', {cancelable: true}))) {
+    e.stopImmediatePropagation();
+  }
+});`;
+
 export const metadata = {
   title: '游戏室 · 徒手拆机甲',
   description:
@@ -18,11 +28,14 @@ export default async function GamesPage({
 }) {
   const { from, mode, group, q } = await searchParams;
   return (
-    <GameRoom
-      fromExplore={from === 'explore'}
-      mode={mode}
-      group={group}
-      query={typeof q === 'string' ? q : ''}
-    />
+    <>
+      <script dangerouslySetInnerHTML={{ __html: filterTraversal }} />
+      <GameRoom
+        fromExplore={from === 'explore'}
+        mode={mode}
+        group={group}
+        query={typeof q === 'string' ? q : ''}
+      />
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { preload } from 'react-dom';
 import { RecentGameMark } from '@/components/games/recent-games';
 import { StandaloneGameRoom } from '@/components/games/standalone-game-room';
 
@@ -12,6 +13,7 @@ export default async function YahtzeePage({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { from } = await searchParams;
+  preload('/art/arcade/atlas/regatta.webp', { as: 'image' });
   return (
     <>
       <RecentGameMark gameId="yahtzee" />
