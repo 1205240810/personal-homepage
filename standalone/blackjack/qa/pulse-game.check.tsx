@@ -10,6 +10,7 @@ import {
 import { renderToString } from 'react-dom/server';
 import { hydrateRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SKY_KEY } from '../../../lib/pulse-sky';
 import { PulseGame } from '../../../components/home/pulse-game';
 import { PulseDaily } from '../../../components/home/pulse-daily';
 import {
@@ -86,6 +87,29 @@ afterEach(() => {
 });
 
 describe('Signal Pulse browser-local sessions', () => {
+  it('restores 36 lights separately from the 30 classic puzzles, including hints, undo and best stars', () => {
+    const first = mountGame('room');
+    fireEvent.click(boardButtons()[1]);
+    const fixed = localStorage.getItem(PULSE_PROGRESS_KEY);
+    fireEvent.click(screen.getByText('星图 12 关'));
+    const cells = boardButtons();
+    expect(cells).toHaveLength(36);
+    fireEvent.click(cells[35]);
+    fireEvent.click(screen.getByText('撤回'));
+    fireEvent.click(screen.getByText('提示'));
+    first.unmount();
+    mountGame('room');
+    expect(boardButtons()[14].classList.contains('is-hint')).toBe(true);
+    const lights = boardButtons();
+    for (const cell of [14, 15, 20, 21]) fireEvent.click(lights[cell]);
+    expect(screen.getByText(/达成最短解/)).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem(SKY_KEY)!).best[0]).toBe(4);
+    fireEvent.click(screen.getByText('下一幅星图'));
+    expect(screen.getByText(/02 · 双峰/)).toBeTruthy();
+    fireEvent.click(screen.getByText('返回闯关'));
+    expect(boardButtons()).toHaveLength(16);
+    expect(localStorage.getItem(PULSE_PROGRESS_KEY)).toEqual(fixed);
+  });
   it('restores a real remounted board, undo history and active hint without charging it twice', () => {
     const writes = vi.spyOn(Storage.prototype, 'setItem');
     const first = mountGame();

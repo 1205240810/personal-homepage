@@ -7,7 +7,7 @@ import '@/components/games/signal-pulse.css';
 
 export const metadata = {
   title: '信号接力 · 游戏室 · 徒手拆机甲',
-  description: `每日生成的 4 × 4 至 6 × 6 灯阵挑战与 ${PULSE_LEVELS.length} 道关卡，按步数评一至三星，让所有信号归零。支持本机存档与刷新续玩。`,
+  description: `每日生成的 4 × 4 至 6 × 6 灯阵挑战与 ${PULSE_LEVELS.length} 道关卡，另有 12 道 6 × 6 星图。按步数评一至三星，让所有信号归零。支持本机存档与刷新续玩。`,
 };
 
 export default async function SignalPulsePage({
