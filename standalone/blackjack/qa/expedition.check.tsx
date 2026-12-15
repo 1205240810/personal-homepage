@@ -98,6 +98,30 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('丝路远行交互', () => {
+  it('plans two roads, undoes a missed stop and keeps AI matches separate', () => {
+    render(<ExpeditionGame />);
+    const press = (name: string) =>
+      fireEvent.click(screen.getByRole('button', { name }));
+    press('商队委托');
+    press('长安10');
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: '长安8，已错过' })
+        .disabled,
+    ).toBe(true);
+    press('撤回');
+    press('长安8');
+    press('长安10');
+    expect(screen.getByRole('status').textContent).toContain('委托达成');
+    expect(localStorage.getItem('tscjj:expedition:study:v1')).toEqual('[0]');
+    press('下一题');
+    expect(screen.getByLabelText<HTMLSelectElement>('商队委托题目').value).toBe(
+      '1',
+    );
+    expect(WorkerStub.all).toHaveLength(0);
+    start();
+    expect(hand()).toHaveLength(8);
+    expect(screen.queryByLabelText('商队委托题目')).toBeNull();
+  });
   it('prices the eighth route card after two contracts and removes the bonus when rewinding', () => {
     render(<ExpeditionGame />);
     const calc = document.querySelector('.ex-journal')!;

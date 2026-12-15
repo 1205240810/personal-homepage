@@ -19,6 +19,7 @@ import { GameResult } from '../result';
 import { useLocalRecords } from '../kit';
 import '../kit.css';
 import { useCue } from '../atlas/sound';
+import { CaravanPractice } from './practice';
 import { Postcards } from './art';
 import { ExpeditionTable } from './table';
 // Vite provides the default URL export for this worker asset.
@@ -170,7 +171,9 @@ export function ExpeditionGame({
   }, [aiTurn, state, level, retry]);
 
   const cue = useCue();
+  const [studying, study] = useState(false);
   const start = () => {
+    study(false);
     cue('deal');
     setMatchId((n) => n + 1);
     setAiError(false);
@@ -263,6 +266,19 @@ export function ExpeditionGame({
         >
           {state ? '重新开局' : '开局'}
         </button>
+        {!state && (
+          <button
+            type="button"
+            className="study-open"
+            aria-pressed={studying}
+            onClick={() => {
+              cue('open');
+              study(!studying);
+            }}
+          >
+            {studying ? '返回介绍' : '商队委托'}
+          </button>
+        )}
         {aiError && (
           <button
             type="button"
@@ -320,13 +336,17 @@ export function ExpeditionGame({
             ) : null
           }
         />
+      ) : studying ? (
+        <CaravanPractice />
       ) : (
         <Postcards />
       )}
-      <p className="kit-help">
-        每回合两步：先把一张手牌出到自己的商路（面值必须比这条路上的牌大，投契只能在开路前出），或弃到同色驿站；再从牌堆或任一驿站顶上摸一张（不能摸回刚弃的那张）。牌堆摸完本轮结束。快捷键：P
-        出牌、X 弃牌、D 摸牌堆。
-      </p>
+      {!studying && (
+        <p className="kit-help">
+          每回合两步：先把一张手牌出到自己的商路（面值必须比这条路上的牌大，投契只能在开路前出），或弃到同色驿站；再从牌堆或任一驿站顶上摸一张（不能摸回刚弃的那张）。牌堆摸完本轮结束。快捷键：P
+          出牌、X 弃牌、D 摸牌堆。
+        </p>
+      )}
     </div>
   );
 }
