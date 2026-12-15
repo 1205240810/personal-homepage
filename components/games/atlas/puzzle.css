@@ -1,0 +1,177 @@
+/* A fixed work area keeps gestures on the same coordinates as the status
+   changes. Compact screens put the board before the secondary options. */
+.game-stage .kit.puzzle-workshop {
+  width: 100%;
+  max-width: 1040px;
+  grid-template-columns: minmax(290px, 32%) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px clamp(22px, 3.3vw, 48px);
+}
+.puzzle-wing {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 14px;
+}
+.puzzle-plate {
+  aspect-ratio: 2.28;
+  background: var(--desk-art) center 48%/cover;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #131b2c14;
+}
+.puzzle-workshop .puzzle-wing .kit-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.puzzle-workshop .puzzle-wing .kit-head h2 {
+  font-size: 20px;
+}
+.puzzle-workshop .puzzle-wing .kit-kicker {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.puzzle-workshop .puzzle-choices > fieldset {
+  width: 100%;
+  gap: 5px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.game-page .puzzle-workshop .puzzle-wing .kit-row > button {
+  justify-content: center;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding-inline: 7px;
+  gap: 4px;
+}
+.game-page .puzzle-workshop .puzzle-choices fieldset button {
+  padding-inline: 2px;
+  font-size: 13px;
+}
+.game-page
+  .puzzle-workshop
+  .puzzle-choices
+  fieldset
+  button[aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--desk-color);
+  border-color: var(--desk-color);
+}
+.puzzle-wing .atlas-track-picker {
+  padding-block: 10px;
+  border-block: 1px solid var(--line);
+  justify-content: space-between;
+}
+.puzzle-wing .atlas-track-picker label {
+  flex: 1 1 138px;
+}
+.game-page .puzzle-wing .atlas-track-picker select {
+  flex: auto;
+  width: 100%;
+}
+.puzzle-workshop .puzzle-actions {
+  gap: 7px;
+}
+.puzzle-actions .kit-stats {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  gap: 6px 10px;
+  line-height: 1.55;
+  padding-bottom: 6px;
+}
+.puzzle-actions .kit-stats strong {
+  color: var(--desk-color);
+  font-size: 15px;
+}
+.puzzle-bench {
+  min-width: 0;
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  padding: 18px clamp(12px, 2.8vw, 36px);
+  gap: 14px;
+  align-items: center;
+}
+.puzzle-bench > .game-result {
+  width: 100%;
+}
+.puzzle-workshop > .kit-help {
+  grid-column: 1/-1;
+  margin: 0;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+@media (min-width: 801px) and (max-width: 930px) {
+  .puzzle-bench {
+    padding: 12px;
+  }
+  .game-stage .kit.puzzle-workshop {
+    grid-template-columns: 260px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .game-stage .kit.puzzle-workshop {
+    max-width: 620px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .puzzle-plate {
+    display: none;
+  }
+  .puzzle-wing {
+    display: contents;
+  }
+  .puzzle-workshop .puzzle-actions {
+    order: 1;
+    justify-content: center;
+  }
+  .puzzle-bench {
+    order: 2;
+    padding: 0;
+    border: 0;
+    background: none;
+    gap: 9px;
+  }
+  .puzzle-workshop .puzzle-wing .kit-head {
+    order: 3;
+    padding-top: 6px;
+  }
+  .puzzle-wing .atlas-track-picker {
+    order: 4;
+  }
+  .puzzle-workshop > .kit-help {
+    order: 6;
+    border: 0;
+    padding-top: 3px;
+  }
+  .puzzle-actions .kit-stats {
+    padding: 0;
+    justify-content: space-between;
+  }
+  .puzzle-workshop .puzzle-choices {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .puzzle-workshop .puzzle-choices > fieldset {
+    grid-auto-columns: minmax(36px, 1fr);
+  }
+  .game-page .puzzle-workshop .puzzle-choices > button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .puzzle-workshop .puzzle-choices {
+    display: flex;
+  }
+  .puzzle-choices > button {
+    order: 1;
+  }
+}

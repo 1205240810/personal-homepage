@@ -1,0 +1,349 @@
+.diag-desk {
+  color: var(--ink);
+  max-width: 1030px;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.diag-console {
+  display: grid;
+  grid-template-columns: minmax(290px, 33%) minmax(0, 1fr);
+  gap: clamp(20px, 3.4vw, 50px);
+  align-items: start;
+}
+.diag-desk button {
+  appearance: none;
+  cursor: pointer;
+  margin: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+.diag-desk button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+.diag-desk button[aria-disabled='true'] {
+  cursor: default;
+}
+.diag-desk fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.diag-wing,
+.diag-play {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.diag-plate {
+  aspect-ratio: 2;
+  background: var(--desk-art) center center/cover;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+.diag-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.diag-heading svg {
+  color: var(--desk-color);
+  flex: none;
+}
+.diag-heading span {
+  color: var(--desk-color);
+  font-size: 13px;
+  font-weight: 560;
+}
+.diag-heading h2 {
+  font-size: 20px;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+  margin: 4px 0 0;
+  font-weight: 650;
+}
+.diag-wing p,
+.diag-storage,
+.diag-progress,
+.diag-switch,
+.diag-feedback,
+.diag-stats,
+.diag-levels small {
+  color: var(--ink-soft);
+  line-height: 1.65;
+  font-size: 13px;
+}
+.diag-wing p {
+  margin: -6px 0 0;
+  font-size: 14px;
+}
+.diag-desk .diag-levels {
+  width: 100%;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.diag-levels button,
+.diag-switch button,
+.diag-actions button,
+.diag-stats button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 540;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  min-height: 42px;
+  padding: 6px 10px;
+  color: var(--ink);
+  line-height: 1.45;
+  transition:
+    background-color 0.16s,
+    border-color 0.16s,
+    transform 0.16s;
+}
+.diag-desk .diag-levels button {
+  height: auto;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 1px;
+  gap: 2px;
+  white-space: nowrap;
+}
+.diag-levels small {
+  font-size: 11px;
+}
+.diag-desk
+  :is(.diag-switch, .diag-actions, .diag-levels, .diag-stats)
+  button:hover:not(:disabled) {
+  border-color: var(--desk-color);
+  color: var(--desk-color);
+}
+.diag-desk
+  :is(.diag-switch, .diag-actions, .diag-levels, .diag-stats)
+  button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.diag-levels button[data-pressed],
+.diag-actions button[aria-pressed='true'],
+.diag-stats button[aria-pressed='true'] {
+  color: var(--desk-color);
+  background: var(--desk-tint);
+  border-color: var(--desk-color);
+  box-shadow: inset 0 0 0 0.5px var(--desk-color);
+  font-weight: 680;
+}
+.diag-levels button[data-pressed] small {
+  color: inherit;
+}
+.diag-switch,
+.diag-switch > div,
+.diag-switch > span,
+.diag-stats,
+.diag-stats > span,
+.diag-progress,
+.diag-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.diag-switch,
+.diag-stats,
+.diag-progress {
+  justify-content: space-between;
+}
+.diag-switch > span {
+  line-height: 1.6;
+}
+.diag-switch button,
+.diag-stats button {
+  font-size: 13px;
+  min-height: 39px;
+}
+.diag-wing .atlas-track-picker {
+  padding-block: 11px;
+  border-block: 1px solid var(--line);
+  justify-content: space-between;
+}
+.diag-wing .atlas-track-picker label {
+  flex: 1 1 154px;
+}
+.game-page .diag-wing .atlas-track-picker select {
+  width: 100%;
+}
+.diag-play {
+  padding: 16px clamp(15px, 3.2vw, 50px);
+  gap: 12px;
+  align-items: center;
+  border-radius: 14px;
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  --max: 502px;
+}
+.diag-play > * {
+  width: min(100%, var(--max));
+  max-width: 100%;
+}
+.diag-stats {
+  min-height: 34px;
+  line-height: 1.35;
+}
+.diag-stats strong {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--desk-color);
+  font-family: var(--font-mono);
+}
+.diag-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+.diag-actions button {
+  min-height: 44px;
+  padding-inline: 6px;
+}
+.diag-feedback {
+  font-size: 14px;
+  color: var(--ink);
+  text-wrap: pretty;
+  justify-content: center;
+  min-height: 32px;
+}
+.diag-play:is(.is-solved, .is-won) .diag-feedback {
+  color: var(--desk-color);
+  font-weight: 650;
+}
+.diag-feedback svg {
+  flex: none;
+}
+.diag-progress {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.diag-storage {
+  display: block;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-size: 12px;
+  margin-top: 18px;
+}
+@media (max-width: 880px) {
+  .diag-console {
+    grid-template-columns: 268px minmax(0, 1fr);
+    gap: 18px;
+  }
+  .diag-heading h2 {
+    font-size: 18px;
+  }
+  .diag-play {
+    padding-inline: 12px;
+  }
+  .diag-wing .atlas-track-picker label {
+    flex-basis: 128px;
+  }
+}
+@media (max-width: 760px) {
+  .diag-console {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .diag-console > *,
+  .diag-wing > * {
+    width: 100%;
+    margin-inline: auto;
+    max-width: 540px;
+  }
+  .diag-wing {
+    display: contents;
+  }
+  .diag-play {
+    order: -2;
+    background: none;
+    padding: 0;
+    border: 0;
+    gap: 10px;
+  }
+  .diag-switch {
+    order: -1;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .diag-plate,
+  .diag-heading {
+    display: none;
+  }
+  .diag-wing p {
+    order: 2;
+    font-size: 13px;
+    margin-top: 0;
+  }
+  .diag-feedback {
+    font-size: 13px;
+  }
+  .diag-stats {
+    font-size: 12px;
+  }
+  .diag-stats strong {
+    font-size: 15px;
+  }
+  .diag-switch button,
+  .diag-stats button {
+    min-height: 44px;
+  }
+  .diag-actions button {
+    font-size: 13px;
+  }
+  .diag-wing .atlas-track-picker label {
+    flex-basis: 150px;
+  }
+  .diag-storage {
+    max-width: 540px;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 370px) {
+  .diag-actions {
+    gap: 4px;
+  }
+  .diag-actions button,
+  .diag-stats button {
+    padding-inline: 4px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .diag-actions button svg {
+    width: 13px;
+  }
+  .diag-stats {
+    font-size: 11px;
+  }
+  .diag-stats > span {
+    gap: 3px;
+  }
+  .diag-stats strong {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .diag-desk *,
+  .diag-desk *::before,
+  .diag-desk *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -47,7 +47,7 @@ describe('online game return navigation', () => {
     ['junqi', JunqiPage],
   ] as const) {
     for (const fromExplore of [false, true]) {
-      it(`${game} ${fromExplore ? 'preserves the explore return path' : 'keeps direct visits untagged'}`, async () => {
+      it(`${game} ${fromExplore ? 'preserves the explore return path' : 'returns to the online list without a source tag'}`, async () => {
         const page = await Page({
           searchParams: Promise.resolve({
             from: fromExplore ? 'explore' : undefined,
@@ -60,7 +60,11 @@ describe('online game return navigation', () => {
         ).toBe(`/games/${game}${query}`);
         expect(
           screen.getByRole('link', { name: '返回游戏室' }).getAttribute('href'),
-        ).toBe(`/games${query}`);
+        ).toBe(
+          fromExplore
+            ? '/games?from=explore&mode=online'
+            : '/games?mode=online',
+        );
         expect(
           screen
             .getByRole('link', { name: fromExplore ? '返回机甲' : '进入机甲' })

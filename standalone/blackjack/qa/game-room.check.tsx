@@ -180,15 +180,15 @@ describe('game room shortcuts', () => {
     const daily = screen.getByRole('region', { name: '今日挑战' });
     const links = within(daily).getAllByRole('link');
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
-      '/games/signal-pulse?from=explore',
-      '/games/circuit-repair?from=explore',
-      '/games/mech-sweeper?from=explore',
-      '/games/fault-finder?from=explore',
-      '/games/life?from=explore',
-      '/games/laser?from=explore',
-      '/games/flow?from=explore',
-      '/games/hashi?from=explore',
-      '/games/maze?from=explore',
+      '/games/signal-pulse?from=explore&mode=daily',
+      '/games/circuit-repair?from=explore&mode=daily',
+      '/games/mech-sweeper?from=explore&mode=daily',
+      '/games/fault-finder?from=explore&mode=daily',
+      '/games/life?from=explore&mode=daily',
+      '/games/laser?from=explore&mode=daily',
+      '/games/flow?from=explore&mode=daily',
+      '/games/hashi?from=explore&mode=daily',
+      '/games/maze?from=explore&mode=daily',
     ]);
   });
 

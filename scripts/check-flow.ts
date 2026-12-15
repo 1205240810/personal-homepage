@@ -7,6 +7,7 @@ import {
   dailyFlow,
   emptyPaths,
   extendPath,
+  extendStroke,
   flowStatus,
   generateFlow,
   hamiltonianPath,
@@ -70,6 +71,10 @@ void test('画线：从端点开始、回退截断、穿过别人的线会剪断
   const s = startPath(p, paths, 0)!;
   assert.equal(s.colour, 0);
   paths = s.paths;
+  assert.deepEqual(extendStroke(p, paths, 0, 4)?.[0], [0, 1, 2, 3, 4]);
+  assert.deepEqual(extendStroke(p, paths, 0, 20)?.[0], [0, 5]);
+  assert.equal(extendStroke(p, paths, 0, 6), null);
+  assert.equal(extendStroke(p, paths, 0, 25), null);
   for (const c of [1, 2, 3, 4]) paths = extendPath(p, paths, 0, c)!;
   assert.equal(flowStatus(p, paths).connected, 1);
   // A finished path does not grow further.

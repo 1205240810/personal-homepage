@@ -1,0 +1,201 @@
+.atlas-learn svg {
+  color: var(--desk-color, var(--accent));
+}
+.atlas-lesson {
+  --practice: var(--desk-color, var(--accent));
+}
+.atlas-pop.atlas-lesson {
+  max-width: min(490px, calc(100vw - 20px));
+}
+.atlas-diagram {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  min-height: 108px;
+  border-radius: 10px;
+  padding: 16px 2px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--practice) 10%, var(--surface));
+}
+.atlas-diagram div,
+.atlas-options,
+.atlas-options button,
+.atlas-lesson-end div,
+.atlas-lesson-end button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.atlas-diagram b {
+  display: grid;
+  place-items: center;
+  font: 650 clamp(13px, 4vw, 18px)/1.1 var(--font-sans);
+  min-width: min(8vw, 39px);
+  aspect-ratio: 1/1;
+  padding: 2px;
+  min-height: 30px;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--line-strong);
+}
+.atlas-diagram[data-example='yahtzee'] b {
+  font: 400 35px/1 serif;
+  background: none;
+  box-shadow: none;
+  min-width: 1em;
+}
+.atlas-diagram[data-example='sudoku'] div {
+  gap: 1px;
+}
+.atlas-diagram[data-example='sudoku'] b {
+  min-width: min(8vw, 36px);
+  border-radius: 1px;
+}
+.atlas-diagram[data-example='chess'] b {
+  min-width: 28px;
+  min-height: 28px;
+}
+.atlas-diagram b[data-mark='warm'] {
+  color: #c42c21;
+  background: #fff5e0;
+}
+.atlas-diagram b[data-mark='dark'],
+.atlas-diagram b[data-mark='light'] {
+  background: #212936;
+  color: #212936;
+  border-radius: 50%;
+  box-shadow:
+    inset -3px -4px 5px #0003,
+    0 3px 3px #0c202a36;
+}
+.atlas-diagram b[data-mark='light'] {
+  color: white;
+  background: white;
+}
+.atlas-diagram b[data-mark='empty'] {
+  color: var(--ink-faint);
+  background: none;
+  box-shadow: none;
+}
+.atlas-diagram b[data-mark='target'] {
+  background: var(--practice);
+  color: var(--paper);
+}
+.atlas-lesson p {
+  margin: 0;
+}
+.atlas-lesson .atlas-question {
+  margin: 16px 0 12px;
+  line-height: 1.72;
+  font-weight: 600;
+}
+.atlas-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.atlas-lesson .atlas-options button {
+  min-height: 48px;
+  height: 100%;
+  padding: 5px 6px;
+  font-size: 14px;
+  line-height: 1.55;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  text-wrap: balance;
+}
+.atlas-lesson .atlas-options button:hover {
+  border-color: var(--practice);
+}
+.atlas-options button[data-reply='yes'] {
+  background: #d5f4e6;
+  color: #10472f;
+  border-color: #4f9777;
+}
+.atlas-options button[data-reply='no'] {
+  background: #fae7e1;
+  color: #7c261c;
+  border-color: #c5857a;
+}
+.atlas-lesson .atlas-options svg {
+  flex: none;
+}
+.atlas-verdict,
+.atlas-lesson-end,
+.atlas-lesson p.atlas-online-tip {
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.atlas-lesson p.atlas-online-tip {
+  margin-bottom: 12px;
+}
+.atlas-verdict {
+  margin: 12px 0;
+  min-height: 1.7em;
+}
+.atlas-verdict strong {
+  color: var(--practice);
+}
+.atlas-lesson-end {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.atlas-lesson-end div {
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+.atlas-lesson-end button {
+  min-height: 44px;
+  font-weight: 600;
+}
+.atlas-lesson-end button:last-child {
+  margin-left: auto;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0 18px;
+  border-radius: 7px;
+}
+.standalone-room .game-rules-bar,
+.poker-immersive .game-rules-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.standalone-room .game-rules-bar .game-rules,
+.poker-immersive .game-rules-bar .game-rules {
+  display: contents;
+}
+.standalone-room .game-rules-bar .game-rules-panel,
+.poker-immersive .game-rules-bar .game-rules-panel {
+  order: 3;
+  flex-basis: 100%;
+}
+.standalone-room .game-rules-trigger,
+.blackjack-room-shell .game-rules-trigger {
+  background: var(--paper);
+  border-radius: 8px;
+  font-weight: 540;
+}
+@media (max-width: 640px) {
+  .atlas-learn > span {
+    display: none;
+  }
+  .atlas-learn.atlas-utility {
+    min-width: 42px;
+    padding-inline: 8px;
+  }
+  .atlas-options {
+    gap: 5px;
+  }
+  .atlas-lesson .atlas-options button {
+    font-size: 13px;
+    padding: 5px 2px;
+  }
+  .atlas-lesson .atlas-options svg {
+    width: 13px;
+  }
+}

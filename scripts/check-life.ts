@@ -79,6 +79,10 @@ void test('图案库：周期、飞船与长寿种子都符合说明', () => {
       Math.floor((h - size.height) / 2),
     );
   };
+  for (const id of ['boat', 'tub', 'pond', 'loaf', 'clover'] as const)
+    assert.equal(oscillatorPeriod(big(id), false, 1), 1, id);
+  assert.equal(oscillatorPeriod(big('four-beacons'), false, 2), 2);
+  assert.equal(spaceshipPeriod(big('twin-gliders'), false, 4), 4);
   assert.equal(oscillatorPeriod(big('pulsar'), false, 5), 3);
   assert.equal(oscillatorPeriod(big('pentadecathlon'), false, 20), 15);
   assert.equal(oscillatorPeriod(big('toad'), false, 4), 2);
@@ -140,6 +144,13 @@ const known: Record<string, [string, string[]]> = {
   'period-3': ['pulsar', getPattern('pulsar').rows],
   'still-10': ['beehive + block', ['.OO.....', 'O..O..OO', '.OO...OO']],
   ship: ['glider', getPattern('glider').rows],
+  blink: ['blinker', getPattern('blinker').rows],
+  pond: ['pond', getPattern('pond').rows],
+  swift: ['lwss', getPattern('lwss').rows],
+  synchronized: ['twin-gliders', getPattern('twin-gliders').rows],
+  clock: ['pentadecathlon', getPattern('pentadecathlon').rows],
+  'still-garden': ['clover', getPattern('clover').rows],
+  'last-light': ['diehard', getPattern('diehard').rows],
 };
 const seedFor = (c: Challenge, rows: string[]) => {
   const z = challengeZone(c);
@@ -158,6 +169,14 @@ void test('每个挑战都有已知解法，常见错误会给出原因', () => 
     assert.ok(rows, c.id);
     const result = evaluateChallenge(c, seedFor(c, rows));
     assert.ok(result.ok, `${c.id}: ${JSON.stringify(result)}`);
+  }
+  for (const id of ['swift', 'synchronized', 'last-light']) {
+    const c = CHALLENGES.find((g) => g.id === id)!;
+    assert.equal(
+      evaluateChallenge(c, seedFor(c, getPattern('glider').rows)).ok,
+      false,
+      id,
+    );
   }
   const fuse = CHALLENGES[0];
   const empty = createBoard(CHALLENGE_BOARD.width, CHALLENGE_BOARD.height);

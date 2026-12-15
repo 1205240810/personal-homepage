@@ -1,0 +1,67 @@
+.game-page .atlas-track-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: var(--ink-soft);
+  min-width: 0;
+}
+.game-page .atlas-track-picker label,
+.game-page .atlas-track-picker span,
+.game-page .atlas-track-picker button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.game-page .atlas-track-picker label {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+}
+.game-page .atlas-track-picker label svg {
+  position: absolute;
+  left: 9px;
+  color: var(--desk-color);
+  pointer-events: none;
+}
+.game-page .atlas-track-picker select {
+  border: 1px solid var(--line-strong);
+  padding: 5px 3px 5px 30px;
+  min-height: 39px;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  font: 550 13px/1.5 var(--font-sans);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+}
+.game-page .atlas-track-picker button {
+  border: 0;
+  color: var(--desk-color);
+  background: none;
+  font: 600 13px/1.5 var(--font-sans);
+  min-height: 40px;
+  padding: 0 2px;
+  box-shadow: none;
+  cursor: pointer;
+}
+.game-page .atlas-track-picker button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.game-page .atlas-track-picker span {
+  font-size: 12px;
+}
+.game-page .atlas-track-picker small {
+  color: var(--ink-soft);
+  font-size: 12px;
+  width: 100%;
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .game-page .atlas-track-picker :is(button, select) {
+    min-height: 44px;
+  }
+}

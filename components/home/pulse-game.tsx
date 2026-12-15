@@ -15,6 +15,8 @@ import {
   savePulseProgress,
   type PulseProgress,
 } from '@/lib/pulse-progress';
+import { useCue } from '@/components/games/atlas/sound';
+import { PulsePad } from './pulse-view';
 import './pulse-game.css';
 
 const subscribeHydration = () => () => {};
@@ -33,6 +35,7 @@ export function PulseGame() {
 }
 
 function PulseGameSession({ ready }: { ready: boolean }) {
+  const cue = useCue();
   const [loaded] = useState(() => (ready ? loadPulseProgress() : null));
   const [progress, setProgress] = useState(
     () => loaded?.progress ?? createPulseProgress(),
@@ -52,7 +55,7 @@ function PulseGameSession({ ready }: { ready: boolean }) {
   >(loaded?.status === 'unavailable' ? 'unavailable' : 'saved');
   const { history, hint, hintsUsed, results } = progress;
   const level = PULSE_LEVELS.findIndex((item) => item.id === progress.levelId);
-  const firstCell = useRef<HTMLButtonElement>(null);
+  const consoleRef = useRef<HTMLDivElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
   const resetButton = useRef<HTMLButtonElement>(null);
   const focusTarget = useRef<'board' | 'finish' | null>(null);
@@ -74,7 +77,10 @@ function PulseGameSession({ ready }: { ready: boolean }) {
   };
 
   useEffect(() => {
-    if (focusTarget.current === 'board') firstCell.current?.focus();
+    if (focusTarget.current === 'board')
+      consoleRef.current
+        ?.querySelector<HTMLButtonElement>('.pulse-cell')
+        ?.focus();
     if (focusTarget.current === 'finish')
       (nextButton.current || resetButton.current)?.focus();
     focusTarget.current = null;
@@ -92,6 +98,7 @@ function PulseGameSession({ ready }: { ready: boolean }) {
       next >= PULSE_LEVELS.length
     )
       return;
+    cue('reset');
     updateProgress({
       ...createPulseProgress(PULSE_LEVELS[next].id),
       results,
@@ -101,6 +108,10 @@ function PulseGameSession({ ready }: { ready: boolean }) {
   const press = (cell: number) => {
     if (!ready || won) return;
     const next = pressPulse(board, cell, current.size);
+    cue(
+      next === 0 ? 'win' : board & (1 << cell) ? 'flip' : 'open',
+      cell % current.size,
+    );
     const best = results[current.id];
     const improved =
       next === 0 &&
@@ -120,6 +131,7 @@ function PulseGameSession({ ready }: { ready: boolean }) {
   };
   return (
     <section
+      id="signal-journey"
       className={`pulse-game ${won ? 'is-solved' : ''}`}
       aria-labelledby="pulse-title"
     >
@@ -130,10 +142,13 @@ function PulseGameSession({ ready }: { ready: boolean }) {
         </div>
         <Lightbulb size={20} strokeWidth={1.5} aria-hidden="true" />
       </header>
+      <a className="pulse-jump" href="#daily-lights">
+        回到今日挑战 ↑
+      </a>
       <p id="pulse-rule">
         按一下，自己和上下左右的灯一起翻转。让它们全部熄灭。
       </p>
-      <div className="pulse-console" aria-busy={!ready}>
+      <div ref={consoleRef} className="pulse-console" aria-busy={!ready}>
         {restored && (
           <div className="pulse-resume">
             <output>
@@ -230,31 +245,14 @@ function PulseGameSession({ ready }: { ready: boolean }) {
           <strong>{current.name}</strong>
           <span>最短 {current.par} 步</span>
         </div>
-        <fieldset
-          className="pulse-board"
-          data-size={current.size}
-          aria-label={`${current.size} × ${current.size} 灯阵`}
-          aria-describedby="pulse-rule"
+        <PulsePad
           key={current.id}
-        >
-          {Array.from({ length: current.size * current.size }, (_, i) => {
-            const on = Boolean(board & (1 << i));
-            return (
-              <button
-                key={i}
-                ref={i === 0 ? firstCell : undefined}
-                type="button"
-                className={`pulse-cell ${on ? 'is-on' : ''} ${hint === i ? 'is-hint' : ''}`}
-                aria-label={`第 ${Math.floor(i / current.size) + 1} 行第 ${(i % current.size) + 1} 列，${on ? '亮' : '灭'}${hint === i ? '，建议按这里' : ''}`}
-                aria-pressed={on}
-                disabled={!ready || won}
-                onClick={() => press(i)}
-              >
-                <span aria-hidden="true" />
-              </button>
-            );
-          })}
-        </fieldset>
+          size={current.size}
+          lit={(i) => !!(board & (1 << i))}
+          hint={hint}
+          disabled={!ready || won}
+          press={press}
+        />
         <output className="pulse-feedback" aria-live="polite">
           {won ? (
             <>
@@ -277,6 +275,7 @@ function PulseGameSession({ ready }: { ready: boolean }) {
             aria-label="撤回灯阵上一步"
             disabled={!ready || moves === 0}
             onClick={() => {
+              cue('undo');
               updateProgress({
                 ...progress,
                 history: history.slice(0, -1),
@@ -302,6 +301,7 @@ function PulseGameSession({ ready }: { ready: boolean }) {
             type="button"
             disabled={!ready || won}
             onClick={() => {
+              cue('hint');
               const solution = solvePulse(board, current.size);
               if (solution !== null && solution !== 0) {
                 updateProgress({

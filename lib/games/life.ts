@@ -83,7 +83,14 @@ export type PatternId =
   | 'r-pentomino'
   | 'acorn'
   | 'diehard'
-  | 'gosper-gun';
+  | 'gosper-gun'
+  | 'boat'
+  | 'tub'
+  | 'pond'
+  | 'loaf'
+  | 'twin-gliders'
+  | 'four-beacons'
+  | 'clover';
 export type Pattern = {
   id: PatternId;
   name: string;
@@ -189,6 +196,79 @@ export const PATTERNS: readonly Pattern[] = [
     kind: '长寿种子',
     note: '130 代后全部消失',
     rows: ['......O.', 'OO......', '.O...OOO'],
+  },
+  {
+    id: 'boat',
+    name: '小舟',
+    kind: '静物',
+    note: '五格稳态',
+    rows: ['OO.', 'O.O', '.O.'],
+  },
+  {
+    id: 'tub',
+    name: '小池',
+    kind: '静物',
+    note: '中间始终留空',
+    rows: ['.O.', 'O.O', '.O.'],
+  },
+  {
+    id: 'pond',
+    name: '方塘',
+    kind: '静物',
+    note: '八格围成一圈',
+    rows: ['.OO.', 'O..O', 'O..O', '.OO.'],
+  },
+  {
+    id: 'loaf',
+    name: '面包',
+    kind: '静物',
+    note: '七格稳态',
+    rows: ['.OO.', 'O..O', '.O.O', '..O.'],
+  },
+  {
+    id: 'twin-gliders',
+    name: '双飞',
+    kind: '飞船',
+    note: '并列向右下移动',
+    rows: ['.O......O.', '..O......O', 'OOO....OOO'],
+  },
+  {
+    id: 'four-beacons',
+    name: '四角信标',
+    kind: '振荡器',
+    note: '周期 2，四角同时闪烁',
+    rows: [
+      'OO.........OO',
+      'OO.........OO',
+      '..OO.....OO..',
+      '..OO.....OO..',
+      '.............',
+      '.............',
+      '.............',
+      '.............',
+      '.............',
+      '..OO.....OO..',
+      '..OO.....OO..',
+      'OO.........OO',
+      'OO.........OO',
+    ],
+  },
+  {
+    id: 'clover',
+    name: '四叶花',
+    kind: '静物',
+    note: '四座池塘并排',
+    rows: [
+      '.O.....O.',
+      'O.O...O.O',
+      '.O.....O.',
+      '.........',
+      '.........',
+      '.........',
+      '.O.....O.',
+      'O.O...O.O',
+      '.O.....O.',
+    ],
   },
   {
     id: 'gosper-gun',
@@ -343,7 +423,13 @@ export type ChallengeGoal =
   | { type: 'population'; target: number; within: number }
   | { type: 'oscillator'; period: number }
   | { type: 'still'; minCells: number }
-  | { type: 'spaceship'; maxPeriod: number };
+  | { type: 'fade'; generations: number }
+  | {
+      type: 'spaceship';
+      maxPeriod: number;
+      minStride?: number;
+      minCells?: number;
+    };
 export type Challenge = {
   id: string;
   title: string;
@@ -397,6 +483,62 @@ export const CHALLENGES: readonly Challenge[] = [
     budget: 9,
     zone: { width: 7, height: 7 },
     goal: { type: 'spaceship', maxPeriod: 4 },
+  },
+  {
+    id: 'blink',
+    title: '双拍节奏',
+    brief: '只用 3 个细胞，做一个两代回到原形的振荡器。',
+    budget: 3,
+    zone: { width: 3, height: 3 },
+    goal: { type: 'oscillator', period: 2 },
+  },
+  {
+    id: 'pond',
+    title: '留白',
+    brief: '在 4 × 4 内摆一个恰好 8 格的静物。',
+    budget: 8,
+    zone: { width: 4, height: 4 },
+    goal: { type: 'still', minCells: 8 },
+  },
+  {
+    id: 'swift',
+    title: '快艇',
+    brief: '让整幅图在 4 代内平移，至少沿一个方向走 2 格。',
+    budget: 10,
+    zone: { width: 6, height: 6 },
+    goal: { type: 'spaceship', maxPeriod: 4, minStride: 2 },
+  },
+  {
+    id: 'synchronized',
+    title: '双人舞',
+    brief: '刚好用 10 格造出一个整体移动的图案，周期不超过 4。',
+    budget: 10,
+    zone: { width: 11, height: 6 },
+    goal: { type: 'spaceship', maxPeriod: 4, minCells: 10 },
+  },
+  {
+    id: 'clock',
+    title: '一刻钟',
+    brief: '做一个不移动的振荡器，第 15 代第一次回到原样。',
+    budget: 16,
+    zone: { width: 12, height: 12 },
+    goal: { type: 'oscillator', period: 15 },
+  },
+  {
+    id: 'still-garden',
+    title: '庭院',
+    brief: '把 16 个细胞放在 9 × 9 内。下一代不能有任何变化。',
+    budget: 16,
+    zone: { width: 9, height: 9 },
+    goal: { type: 'still', minCells: 16 },
+  },
+  {
+    id: 'last-light',
+    title: '最后一盏灯',
+    brief: '用不超过 7 格造一道余晖。第 129 代仍有生命，第 130 代全部熄灭。',
+    budget: 7,
+    zone: { width: 9, height: 5 },
+    goal: { type: 'fade', generations: 130 },
   },
 ];
 export const getChallenge = (id: string) => CHALLENGES.find((c) => c.id === id);
@@ -479,7 +621,37 @@ export function evaluateChallenge(c: Challenge, seed: Board): ChallengeResult {
       ? { ok: true, cells, detail: `${cells} 个细胞的静物` }
       : { ok: false, cells, reason: '下一代就变了，还不是静物' };
   }
+  if (g.type === 'fade') {
+    let cur = seed;
+    for (let i = 1; i <= g.generations; i++) {
+      cur = step(cur, false);
+      if (!population(cur))
+        return i === g.generations
+          ? { ok: true, cells, detail: `恰好在第 ${i} 代全部消失` }
+          : {
+              ok: false,
+              cells,
+              reason: `在第 ${i} 代就消失了，还差 ${g.generations - i} 代`,
+            };
+    }
+    return {
+      ok: false,
+      cells,
+      reason: `第 ${g.generations} 代仍有 ${population(cur)} 个细胞`,
+    };
+  }
+  if (g.minCells && cells < g.minCells)
+    return { ok: false, cells, reason: `还要增加 ${g.minCells - cells} 格` };
   const p = spaceshipPeriod(seed, false, g.maxPeriod);
+  if (p && g.minStride) {
+    let cur = seed;
+    for (let i = 0; i < p; i++) cur = step(cur, false);
+    const a = liveBounds(seed)!,
+      b = liveBounds(cur)!;
+    const stride = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+    if (stride < g.minStride)
+      return { ok: false, cells, reason: `一个周期最多只移动了 ${stride} 格` };
+  }
   return p
     ? { ok: true, cells, detail: `每 ${p} 代原样前进` }
     : { ok: false, cells, reason: `${g.maxPeriod} 代内没有原样移动` };

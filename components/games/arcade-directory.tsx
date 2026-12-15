@@ -1,9 +1,16 @@
 'use client';
-/* oxlint-disable nextjs/no-img-element -- Local vector originals are already resolution-independent, with explicit aspect ratios. */
+/* oxlint-disable nextjs/no-img-element -- Responsive WebP sizes exported from our illustration sheets. */
 /* oxlint-disable nextjs/no-html-link-for-pages -- Games own timers and Workers, so each opens in a fresh document. */
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
+  Clock3,
+  PanelsTopLeft,
+  Dices,
+  ChessKnight,
+  Shapes,
+  Puzzle,
+  Orbit,
   CalendarDays,
   Search,
   Shuffle,
@@ -34,6 +41,14 @@ const groups = [
   '模拟',
 ] as const;
 type Group = (typeof groups)[number];
+const icons = {
+  全部: PanelsTopLeft,
+  牌桌与骰子: Dices,
+  棋类: ChessKnight,
+  策略桌游: Shapes,
+  解谜: Puzzle,
+  模拟: Orbit,
+};
 const shelves: Record<GameId, [Exclude<Group, '全部'>, string, string?]> = {
   'holdem-lab': [
     '牌桌与骰子',
@@ -81,9 +96,12 @@ const sunnyKeywords = normalize(
   [SUNNY.title, SUNNY.format, SUNNY.aliases, SUNNY.pitch].join(' '),
 );
 function destination(game: GameDefinition, mode: Mode, fromExplore: boolean) {
+  const params = new URLSearchParams();
+  if (fromExplore) params.set('from', 'explore');
+  if (mode === 'daily') params.set('mode', 'daily');
   return (
     (mode === 'online' ? game.online!.href : game.href) +
-    (fromExplore ? '?from=explore' : '')
+    (params.size ? '?' + params.toString() : '')
   );
 }
 
@@ -240,16 +258,18 @@ export function ArcadeDirectory({
       <header className="arcade-cover">
         <div className="arcade-title">
           <h1>游戏室</h1>
-          <ArcadeStick />
+          <span className="arcade-kicker">
+            徒手拆机甲 <i aria-hidden="true" /> ARCADE
+          </span>
         </div>
         <div className="arcade-actions">
-          <search className="arcade-search">
+          <div role="search" className="arcade-search">
             <Search size={18} aria-hidden="true" />
             <input
               ref={search}
               type="search"
               aria-label="搜索游戏"
-              placeholder="搜索游戏"
+              placeholder="搜索游戏或玩法"
               value={query}
               onChange={(e) => update({ ...filters, query: e.target.value })}
             />
@@ -265,7 +285,7 @@ export function ArcadeDirectory({
                 <X size={16} aria-hidden="true" />
               </button>
             )}
-          </search>
+          </div>
           <button
             type="button"
             className="arcade-shuffle"
@@ -316,27 +336,31 @@ export function ArcadeDirectory({
       <div className="arcade-collection">
         <div className="arcade-filters">
           <fieldset aria-label="游戏分类">
-            {options.map((g) => (
-              <button
-                key={g}
-                type="button"
-                aria-pressed={group === g}
-                onClick={() => {
-                  update({ ...filters, group: g });
-                  // Switching a sticky category should reveal the first result.
-                  const bar = modeBar.current;
-                  if (bar && bar.getBoundingClientRect().top < 0)
-                    bar.scrollIntoView({ block: 'start' });
-                }}
-              >
-                {g}
-                <span aria-hidden="true">
-                  {String(
-                    byGroup(g).length + Number(g === '全部' && sunnyMatch),
-                  ).padStart(2, '0')}
-                </span>
-              </button>
-            ))}
+            {options.map((g) => {
+              const Icon = icons[g];
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  aria-pressed={group === g}
+                  onClick={() => {
+                    update({ ...filters, group: g });
+                    // Switching a sticky category should reveal the first result.
+                    const bar = modeBar.current;
+                    if (bar && bar.getBoundingClientRect().top < 0)
+                      bar.scrollIntoView({ block: 'start' });
+                  }}
+                >
+                  <Icon size={17} aria-hidden="true" />
+                  {g}
+                  <span aria-hidden="true">
+                    {String(
+                      byGroup(g).length + Number(g === '全部' && sunnyMatch),
+                    ).padStart(2, '0')}
+                  </span>
+                </button>
+              );
+            })}
           </fieldset>
         </div>
         <section aria-label={modes[mode].name}>
@@ -344,7 +368,7 @@ export function ArcadeDirectory({
             <p className="arcade-help">
               {mode === 'online'
                 ? '选好游戏后创建房间，或用朋友发来的六位房间码加入。'
-                : '每天换新题。选一款游戏，在游戏内打开今日题。'}
+                : '选择一款游戏，直接开始今天的题目。每天零点按本地时间换题。'}
             </p>
           )}
           {cards.length ? (
@@ -354,10 +378,13 @@ export function ArcadeDirectory({
                   <article className="arcade-print">
                     <div className="arcade-picture">
                       <img
-                        src={'/art/arcade/' + game.id + '.svg'}
+                        src={'/art/arcade/atlas/' + game.id + '-sm.webp'}
+                        srcSet={`/art/arcade/atlas/${game.id}-sm.webp 384w, /art/arcade/atlas/${game.id}.webp 750w`}
+                        sizes="(max-width: 600px) 34vw, (max-width: 840px) 44vw, (max-width: 1040px) 29vw, (max-width: 1490px) 24vw, 335px"
                         alt=""
-                        width="400"
-                        height="220"
+                        decoding="async"
+                        width="750"
+                        height="500"
                         loading={i < 4 ? 'eager' : 'lazy'}
                       />
                     </div>
@@ -371,8 +398,10 @@ export function ArcadeDirectory({
                       <p>{game.pitch}</p>
                       <div className="arcade-meta">
                         <span>
-                          {game.id === SUNNY.id && (
+                          {game.id === SUNNY.id || mode === 'online' ? (
                             <Users size={14} aria-hidden="true" />
+                          ) : (
+                            <Clock3 size={14} aria-hidden="true" />
                           )}
                           {game.format}
                         </span>
@@ -387,10 +416,18 @@ export function ArcadeDirectory({
                           </a>
                         )}
                         {game.daily && (
-                          <span>
+                          <a
+                            className="arcade-online"
+                            aria-label={game.title + '，每日题'}
+                            href={
+                              game.href +
+                              (fromExplore ? '&' : '?') +
+                              'mode=daily'
+                            }
+                          >
                             <CalendarDays size={14} aria-hidden="true" />
                             每日题
-                          </span>
+                          </a>
                         )}
                       </div>
                     </div>
@@ -400,6 +437,7 @@ export function ArcadeDirectory({
             </ul>
           ) : (
             <div className="arcade-empty">
+              <ArcadeStick />
               <p>当前分类里没有匹配的游戏。</p>
               <button
                 type="button"

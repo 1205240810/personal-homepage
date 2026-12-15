@@ -16,12 +16,22 @@ import {
 } from '../lib/games/rulewords.ts';
 
 void test('关卡数量与编号唯一', () => {
-  assert.ok(LEVELS.length >= 10 && LEVELS.length <= 15);
+  assert.equal(LEVELS.length, 24);
   assert.equal(new Set(LEVELS.map((l) => l.id)).size, LEVELS.length);
 });
 
 void test('每一关的记录解法回放后都恰好在最后一步获胜', () => {
   for (const l of LEVELS) {
+    assert.ok(
+      l.rows.every((row) => row.length === l.rows[0].length),
+      l.id,
+    );
+    let board = start(l.rows);
+    for (const direction of l.solution) {
+      const result = step(board, direction as 'U' | 'D' | 'L' | 'R');
+      assert.ok(result.moved && !result.lost, l.id + ' 每一步都可操作');
+      board = result.board;
+    }
     const r = replay(l.rows, l.solution);
     assert.ok(r.won, `${l.id} 回放未获胜`);
     assert.equal(r.at, l.solution.length, `${l.id} 提前获胜`);

@@ -45,6 +45,10 @@ import {
   type ModuleMark,
   type Sensor,
 } from '@/lib/games/fault-finder';
+import { useCue } from './atlas/sound';
+import { TRACKS } from '@/lib/games/tracks';
+import { TrackPicker, useTrack } from './atlas/track';
+import './atlas/diagnostics.css';
 import './fault-finder.css';
 
 const subscribeHydration = () => () => {};
@@ -54,7 +58,12 @@ const serverSnapshot = () => false;
 const PREVIEW_SEED = 20_261_009;
 const DEFAULT_LEVEL: FaultLevelId = 'tech';
 
-type Board = { level: FaultLevelId; seed: number; daily: boolean };
+type Board = {
+  level: FaultLevelId;
+  seed: number;
+  daily: boolean;
+  stop?: number;
+};
 type Today = { year: number; month: number; day: number };
 
 function todayParts(): Today {
@@ -101,6 +110,8 @@ export function FaultFinder() {
 }
 
 function FaultDesk({ ready }: { ready: boolean }) {
+  const track = useTrack('fault-finder');
+  const cue = useCue();
   const [today] = useState(() => (ready ? todayParts() : null));
   const [loaded] = useState(() => (ready ? loadFaultRecords() : null));
   const [records, setRecords] = useState<FaultRecords>(
@@ -121,6 +132,7 @@ function FaultDesk({ ready }: { ready: boolean }) {
 
   const pickLevel = (level: FaultLevelId) => {
     if (!ready || !today) return;
+    cue('reset');
     setBoard(
       board.daily
         ? dailyBoard(level, today)
@@ -129,80 +141,91 @@ function FaultDesk({ ready }: { ready: boolean }) {
   };
 
   return (
-    <section className="fault-game" aria-labelledby="fault-title">
-      <header className="fault-heading">
-        <div>
-          <span className="fault-mono">DIAGNOSTIC PANEL / SENSOR LOGIC</span>
-          <h2 id="fault-title">读传感器，揪出故障模块。</h2>
-        </div>
-        <Stethoscope size={20} strokeWidth={1.5} aria-hidden="true" />
-      </header>
-      <p id="fault-rule">
-        每个传感器显示它连着的模块里有几个故障：右侧读整行总线，下方读整列支路，格点上的圆点读周围
-        2 × 2 节点。点模块在「故障 → 正常 →
-        未判断」之间切换，标出全部故障后提交诊断。每张题只有一个答案，不用猜。
-      </p>
-      <div className="fault-console" aria-busy={!ready}>
-        <ToggleGroup
-          disabled={!ready}
-          value={[board.level]}
-          onValueChange={(v) => {
-            if (v.length && isFaultLevelId(v[0])) pickLevel(v[0]);
-          }}
-          aria-label="选择排查难度"
-          className="fault-levels"
-        >
-          {FAULT_LEVELS.map((level) => (
-            <ToggleGroupItem value={level.id} key={level.id}>
-              <span>{level.label}</span>
-              <small>
-                {level.size}×{level.size} · {level.faults} 故障
-              </small>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <div className="fault-board-switch">
-          <span>
-            {board.daily ? (
-              <>
-                <CalendarDays size={13} aria-hidden="true" />
-                今日排查 · {today?.month} 月 {today?.day} 日
-                {todayKey && records.daily.includes(todayKey) ? (
-                  <b className="fault-daily-done">已完成</b>
-                ) : null}
-              </>
-            ) : (
-              <>工单编号 #{board.seed.toString(16).toUpperCase()}</>
-            )}
-          </span>
-          <div>
-            {!board.daily && (
+    <section className="fault-game diag-desk" aria-labelledby="fault-title">
+      <div className="fault-console diag-console" aria-busy={!ready}>
+        <div className="diag-wing">
+          <div className="diag-plate" aria-hidden="true" />
+          <header className="fault-heading diag-heading">
+            <div>
+              <span>驾驶舱 · 遥测面板</span>
+              <h2 id="fault-title">用读数交叉排查模块</h2>
+            </div>
+            <Stethoscope size={20} strokeWidth={1.5} aria-hidden="true" />
+          </header>
+          <p id="fault-rule">
+            右侧表头读整行，下方读整列，圆点读相邻四格。点模块在故障、正常、未判断间切换。全部故障标完后再提交。
+          </p>
+          <ToggleGroup
+            disabled={!ready}
+            value={[board.level]}
+            onValueChange={(v) => {
+              if (v.length && isFaultLevelId(v[0])) pickLevel(v[0]);
+            }}
+            aria-label="选择排查难度"
+            className="fault-levels diag-levels"
+          >
+            {FAULT_LEVELS.map((level) => (
+              <ToggleGroupItem value={level.id} key={level.id}>
+                <span>{level.label}</span>
+                <small>
+                  {level.size}×{level.size} · {level.faults} 故障
+                </small>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <div className="fault-board-switch diag-switch">
+            <span>
+              {board.daily ? (
+                <>
+                  <CalendarDays size={13} aria-hidden="true" />
+                  今日排查 · {today?.month} 月 {today?.day} 日
+                  {todayKey && records.daily.includes(todayKey) ? (
+                    <b className="fault-daily-done">已完成</b>
+                  ) : null}
+                </>
+              ) : (
+                <>工单编号 #{board.seed.toString(16).toUpperCase()}</>
+              )}
+            </span>
+            <div>
+              {!board.daily && (
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() =>
+                    today && setBoard(dailyBoard(board.level, today))
+                  }
+                >
+                  <CalendarDays size={14} aria-hidden="true" />
+                  回到今日
+                </button>
+              )}
               <button
                 type="button"
                 disabled={!ready}
                 onClick={() =>
-                  today && setBoard(dailyBoard(board.level, today))
+                  setBoard({
+                    level: board.level,
+                    seed: randomSeed(),
+                    daily: false,
+                  })
                 }
               >
-                <CalendarDays size={14} aria-hidden="true" />
-                回到今日
+                <Shuffle size={14} aria-hidden="true" />
+                换一张
               </button>
-            )}
-            <button
-              type="button"
-              disabled={!ready}
-              onClick={() =>
-                setBoard({
-                  level: board.level,
-                  seed: randomSeed(),
-                  daily: false,
-                })
-              }
-            >
-              <Shuffle size={14} aria-hidden="true" />
-              换一张
-            </button>
+            </div>
           </div>
+          <TrackPicker
+            id="fault-finder"
+            progress={track}
+            active={board.stop}
+            start={(stop) => {
+              const { option, seed } = TRACKS['fault-finder'].stops[stop];
+              cue('reset');
+              setBoard({ level: option, seed, stop, daily: false });
+            }}
+          />
         </div>
         <FaultSession
           key={`${puzzle.level}:${puzzle.seed}:${round}`}
@@ -211,6 +234,7 @@ function FaultDesk({ ready }: { ready: boolean }) {
           best={records.best[puzzle.level]}
           onRetry={() => setRound(round + 1)}
           onWin={(result) => {
+            track.finish(board.stop, result.seconds);
             const next = mergeFaultRecord(records, puzzle.level, {
               ...result,
               dailyKey: todayKey ?? undefined,
@@ -220,7 +244,7 @@ function FaultDesk({ ready }: { ready: boolean }) {
           }}
         />
       </div>
-      <output className="fault-storage">
+      <output className="fault-storage diag-storage">
         {!ready
           ? '正在接通诊断面板…'
           : storage === 'unavailable'
@@ -250,6 +274,7 @@ function FaultSession({
 }) {
   const level = getFaultLevel(puzzle.level);
   const { size } = puzzle;
+  const cue = useCue();
   const [marks, setMarks] = useState<ModuleMark[]>(() =>
     Array<ModuleMark>(size * size).fill(UNKNOWN),
   );
@@ -295,6 +320,16 @@ function FaultSession({
     clock: number,
   ) => {
     if (!ready || over) return;
+    const planned = change(marks[cell]);
+    if (planned !== marks[cell])
+      cue(
+        planned === MARK_FAULT
+          ? 'flag'
+          : planned === MARK_OK
+            ? 'connect'
+            : 'erase',
+        cell % 6,
+      );
     setMarks((prev) => {
       const mark = change(prev[cell]);
       if (prev[cell] === mark) return prev;
@@ -315,6 +350,7 @@ function FaultSession({
     const began = startedAt ?? clock;
     const seconds = Math.max(1, Math.round((clock - began) / 1000));
     if (result.correct) {
+      cue('win');
       setStatus('won');
       setFinished(seconds);
       setMessage(null);
@@ -322,6 +358,7 @@ function FaultSession({
       return;
     }
     const used = strikes + 1;
+    cue(used >= level.strikes ? 'lose' : 'block');
     setStrikes(used);
     if (used >= level.strikes) {
       setStatus('lost');
@@ -337,6 +374,7 @@ function FaultSession({
     if (!ready || over) return;
     const next = faultHint(puzzle, marks);
     if (!next) return;
+    cue('hint');
     setHint(next);
     setHints(hints + 1);
     setMessage(null);
@@ -415,9 +453,30 @@ function FaultSession({
         }
         aria-pressed={lit === i}
         aria-label={`${sensorName(sensor, size)}传感器，读数 ${reading}，已标故障 ${m}${state === 'conflict' ? '，与标记矛盾' : state === 'satisfied' ? '，已满足' : ''}`}
-        onClick={() => setLit(lit === i ? null : i)}
+        onClick={() => {
+          cue('select', reading);
+          setLit(lit === i ? null : i);
+        }}
       >
-        {reading}
+        {sensor.kind !== 'node' && (
+          <svg className="fault-dial" viewBox="0 0 46 46" aria-hidden="true">
+            <path
+              d="M9 34a18 18 0 1 1 28 0"
+              pathLength="10"
+              strokeDasharray=".35 .65"
+              strokeWidth="4"
+              fill="none"
+              stroke="currentColor"
+              opacity=".55"
+            />
+            <g
+              transform={`rotate(${(m / Math.max(reading, 1) - 0.5) * 246} 23 23)`}
+            >
+              <path d="M19 4h8l-4 6Z" fill="currentColor" />
+            </g>
+          </svg>
+        )}
+        <span>{reading}</span>
       </button>
     );
   };
@@ -437,8 +496,8 @@ function FaultSession({
         : `${pos(h.cell, size)}的${MODULE_NAMES[h.cell]}${h.fault ? '是故障模块' : '是正常的'}。`;
 
   return (
-    <div className={`fault-play is-${status}`}>
-      <div className="fault-stats">
+    <div className={`fault-play diag-play is-${status}`}>
+      <div className="fault-stats diag-stats">
         <span>
           <strong>
             {marked}/{puzzle.faults.length}
@@ -530,7 +589,40 @@ function FaultSession({
           )}
         </fieldset>
       </div>
-      <output className="fault-feedback" aria-live="polite">
+      <div className="fault-report" role="status">
+        {lit === null ? (
+          <>
+            <span>满足读数</span>
+            <b>
+              {states.filter((s) => s.state === 'satisfied').length} /{' '}
+              {states.length}
+            </b>
+            <span>点表头查看推理依据</span>
+          </>
+        ) : (
+          <>
+            <strong>{sensorName(puzzle.sensors[lit], size)}</strong>
+            <span>
+              已标 {states[lit].marked} / {puzzle.readings[lit]}
+            </span>
+            <span>
+              {states[lit].state === 'conflict'
+                ? '请核对这组标记'
+                : !states[lit].unknown
+                  ? '这组已标完'
+                  : states[lit].state === 'satisfied'
+                    ? '按当前标记，剩下的都正常'
+                    : states[lit].unknown + states[lit].marked ===
+                        puzzle.readings[lit]
+                      ? '按当前标记，剩下的都是故障'
+                      : '还缺 ' +
+                        (puzzle.readings[lit] - states[lit].marked) +
+                        ' 个故障'}
+            </span>
+          </>
+        )}
+      </div>
+      <output className="fault-feedback diag-feedback" aria-live="polite">
         {status === 'won' ? (
           <>
             <Check size={15} aria-hidden="true" />
@@ -549,11 +641,13 @@ function FaultSession({
           '有传感器和你的标记对不上（红色圆点），检查一下。'
         ) : marked === puzzle.faults.length ? (
           '故障数已标满，可以提交诊断。'
+        ) : marked > puzzle.faults.length ? (
+          '标记的故障过多，请核对已选模块。'
         ) : (
-          `点传感器可高亮它连着的模块。还要找出 ${puzzle.faults.length - marked} 个故障。`
+          `还要找出 ${puzzle.faults.length - marked} 个故障。点模块切换故障、正常和未判断。`
         )}
       </output>
-      <div className="fault-actions">
+      <div className="fault-actions diag-actions">
         <button
           type="button"
           className="fault-submit"
@@ -576,6 +670,7 @@ function FaultSession({
           aria-label={over ? '重试本张，故障位置不变' : '清空全部标记'}
           disabled={!ready || (!over && marks.every((m) => m === UNKNOWN))}
           onClick={() => {
+            cue('reset');
             if (over) {
               onRetry();
               return;
@@ -589,7 +684,7 @@ function FaultSession({
           {over ? '重试本张' : '清空'}
         </button>
       </div>
-      <div className="fault-progress">
+      <div className="fault-progress diag-progress">
         <span>
           {level.label} · {size}×{size} · {puzzle.faults.length} 个故障 ·{' '}
           {puzzle.sensors.length} 个传感器

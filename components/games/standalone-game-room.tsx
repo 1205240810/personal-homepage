@@ -4,6 +4,7 @@ import { SiteHeader } from '@/components/site/site-header';
 /* oxlint-disable nextjs/no-html-link-for-pages -- Full navigation releases each game's audio, listeners and AI calculations. */
 import { useEffect, useState, type ComponentType } from 'react';
 import { GameRules } from './game-rules';
+import { Lesson } from './atlas/lesson';
 import { IcpFilingLink } from '@/components/icp-filing-link';
 import { getGame, type GameId } from '@/lib/games/catalog';
 import './standalone-game-room.css';
@@ -77,6 +78,7 @@ export function StandaloneGameRoom({
       />
       <div className={`standalone-room standalone-room-${gameId}`}>
         <div className="game-rules-bar">
+          <Lesson id={gameId} />
           <GameRules gameId={gameId} />
         </div>
         {Game ? (

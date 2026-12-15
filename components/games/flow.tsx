@@ -6,7 +6,13 @@ import {
   type KeyboardEvent,
   type PointerEvent as RPointerEvent,
 } from 'react';
-import { CalendarDays, Lightbulb, RotateCcw, Shuffle } from 'lucide-react';
+import {
+  Undo2,
+  CalendarDays,
+  Lightbulb,
+  RotateCcw,
+  Shuffle,
+} from 'lucide-react';
 import { dailyKey, todayParts } from '@/lib/games/kit';
 import {
   FLOW_RECORDS_KEY,
@@ -15,7 +21,7 @@ import {
   emptyFlowRecords,
   emptyPaths,
   endpointColour,
-  extendPath,
+  extendStroke,
   flowStatus,
   generateFlow,
   isComplete,
@@ -27,28 +33,34 @@ import {
   type FlowPuzzle,
   type Paths,
 } from '@/lib/games/flow';
-import { useHydrated, useLocalRecords } from './kit';
+import { useDailyLaunch, useHydrated, useLocalRecords } from './kit';
 import './kit.css';
 import { focusResultBoard, GameResult } from './result';
+import { useCue } from './atlas/sound';
+import { TRACKS } from '@/lib/games/tracks';
+import { TrackPicker, useTrack } from './atlas/track';
+import './atlas/puzzle.css';
 import './flow.css';
 
 export const FLOW_COLOURS = [
-  '#e6194b',
-  '#3cb44b',
-  '#4363d8',
-  '#f58231',
-  '#911eb4',
-  '#2bb5c4',
-  '#f032e6',
-  '#9a9a00',
-  '#008080',
-  '#9a6324',
-  '#800000',
-  '#000075',
+  '#ff667f',
+  '#9ae584',
+  '#90a9ff',
+  '#ffae54',
+  '#c18aff',
+  '#4ddfef',
+  '#ff86cf',
+  '#f8e25c',
+  '#46c7a2',
+  '#ffbc96',
+  '#e88d8e',
+  '#afe0ff',
 ];
 const EMPTY = emptyFlowRecords();
 const clock = () => Date.now();
-type Pick = { kind: 'random'; size: number; seed: number } | { kind: 'daily' };
+type Pick =
+  | { kind: 'random'; size: number; seed: number; stop?: number }
+  | { kind: 'daily' };
 const fmt = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
@@ -58,8 +70,12 @@ function puzzleFor(pick: Pick, ready: boolean): FlowPuzzle {
   return generateFlow(7, 1);
 }
 
-export function FlowConnect() {
+export function FlowConnect({
+  initialDaily = false,
+}: { initialDaily?: boolean } = {}) {
   const ready = useHydrated();
+  const track = useTrack('flow');
+  const cue = useCue();
   const [records, saveRecords] = useLocalRecords(
     FLOW_RECORDS_KEY,
     validateFlowRecords,
@@ -81,9 +97,28 @@ export function FlowConnect() {
   const [doneIn, setDoneIn] = useState<number | null>(null);
   const [hints, setHints] = useState(0);
   const [announce, setAnnounce] = useState('');
-  const boardRef = useRef<HTMLFieldSetElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
+  const stop = pick.kind === 'random' ? pick.stop : undefined;
+  const [history, setHistory] = useState<Paths[]>([]);
+  function remember() {
+    setHistory((prev) => [...prev.slice(-59), paths]);
+  }
+  function undo() {
+    if (!history.length || doneIn !== null) return;
+    cue('undo');
+    const last = history[history.length - 1];
+    dragging.current = false;
+    setPaths(last);
+    setActive(null);
+    setHistory(history.slice(0, -1));
+    setAnnounce('已撤销上一笔');
+  }
+  function startStop(index: number) {
+    const { option, seed } = TRACKS.flow.stops[index];
+    load({ kind: 'random', size: option, seed, stop: index });
+  }
   const n = puzzle.size;
   const status = flowStatus(
     puzzle,
@@ -101,9 +136,13 @@ export function FlowConnect() {
     return () => clearInterval(id);
   }, [startedAt, doneIn]);
 
+  useDailyLaunch(initialDaily, ready, () => load({ kind: 'daily' }));
+
   function load(next: Pick, replay?: FlowPuzzle) {
     focusResultBoard(boardRef.current?.querySelector<HTMLElement>('button'));
     const p = replay ?? puzzleFor(next, ready);
+    cue('reset');
+    setHistory([]);
     setPick(next);
     setPuzzle(p);
     dragging.current = false;
@@ -127,6 +166,7 @@ export function FlowConnect() {
       );
       setDoneIn(secs);
       setActive(null);
+      track.finish(stop, secs);
       saveRecords(
         mergeFlowRecord(
           records,
@@ -142,6 +182,7 @@ export function FlowConnect() {
     ) {
       setActive(null);
       dragging.current = false;
+      cue('connect', colour);
       setAnnounce(
         `颜色 ${colour + 1} 连通。已连 ${st.connected}/${puzzle.pairs.length}，填满 ${st.filled}/${st.total}`,
       );
@@ -151,15 +192,24 @@ export function FlowConnect() {
     if (doneIn !== null) return false;
     const s = startPath(puzzle, paths, cell);
     if (!s) return false;
+    remember();
+    cue('select', s.colour);
+    setFocus(cell);
     setActive(s.colour);
     apply(s.paths, s.colour);
     setAnnounce(`开始画颜色 ${s.colour + 1}`);
     return true;
   }
   function moveTo(cell: number) {
-    if (active === null) return;
-    const next = extendPath(puzzle, paths, active, cell);
-    if (next) apply(next, active);
+    if (active === null || doneIn !== null) return;
+    const next = extendStroke(puzzle, paths, active, cell);
+    if (!next || next === paths) return;
+    if (!isComplete(puzzle, next[active], active))
+      cue(
+        next[active].length < paths[active].length ? 'erase' : 'move',
+        next[active].length % 8,
+      );
+    apply(next, active);
   }
   function cellAt(e: { clientX: number; clientY: number }) {
     const el = document.elementFromPoint?.(
@@ -170,18 +220,25 @@ export function FlowConnect() {
     return v === undefined ? null : Number(v);
   }
   function onDown(e: RPointerEvent<HTMLButtonElement>, cell: number) {
+    if (!e.isPrimary || e.button !== 0) return;
     if (begin(cell)) {
       dragging.current = true;
       boardRef.current?.setPointerCapture?.(e.pointerId);
     }
   }
-  function onMove(e: RPointerEvent<HTMLFieldSetElement>) {
-    if (!dragging.current) return;
+  function onMove(e: RPointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary || !dragging.current) return;
     const c = cellAt(e);
     if (c !== null) moveTo(c);
   }
-  function onUp() {
+  function onUp(e: RPointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary) return;
+    if (dragging.current && e.type === 'pointerup') {
+      const cell = cellAt(e);
+      if (cell !== null) moveTo(cell);
+    }
     dragging.current = false;
+    setActive(null);
   }
   function hint() {
     if (doneIn !== null) return;
@@ -204,6 +261,8 @@ export function FlowConnect() {
     next = next.map((p) =>
       p.length === 1 && endpointColour(puzzle, p[0]) < 0 ? [] : p,
     );
+    cue('hint');
+    remember();
     setHints(hints + 1);
     setActive(null);
     apply(next, colour);
@@ -257,172 +316,260 @@ export function FlowConnect() {
   };
 
   return (
-    <div className="kit flow">
-      <header className="kit-head">
-        <div>
-          <p className="kit-kicker">
-            FLOW · {n}×{n} · {puzzle.pairs.length} COLOURS
-          </p>
-          <h2 className="kit-sr">连线解谜</h2>
-        </div>
-        <div className="kit-row">
+    <div className="kit puzzle-workshop flow">
+      <div className="puzzle-wing">
+        <div className="puzzle-plate" aria-hidden="true" />
+        <header className="kit-head">
+          <div>
+            <p className="kit-kicker">
+              FLOW · {n}×{n} · {puzzle.pairs.length} COLOURS
+            </p>
+            <h2 className="kit-sr">连线解谜</h2>
+          </div>
+          <div className="kit-row puzzle-choices">
+            <button
+              type="button"
+              aria-pressed={pick.kind === 'daily'}
+              disabled={!ready}
+              onClick={() => load({ kind: 'daily' })}
+            >
+              <CalendarDays size={15} aria-hidden="true" /> 今日连线
+              {dailyDone ? ' ✓' : ''}
+            </button>
+            <fieldset className="kit-row" aria-label="尺寸">
+              {FLOW_SIZES.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={pick.kind === 'random' && n === s}
+                  onClick={() =>
+                    load({
+                      kind: 'random',
+                      size: s,
+                      seed: Math.floor(Math.random() * 1e9),
+                    })
+                  }
+                >
+                  {s}×{s}
+                </button>
+              ))}
+            </fieldset>
+          </div>
+        </header>
+        <TrackPicker
+          id="flow"
+          progress={track}
+          active={stop}
+          start={startStop}
+        />
+
+        <div className="kit-row puzzle-actions">
+          <span className="kit-stats">
+            <span>
+              连通{' '}
+              <strong data-testid="flow-connected">{status.connected}</strong>/
+              {puzzle.pairs.length}
+            </span>
+            <span>
+              填满{' '}
+              <strong>
+                {Math.round((status.filled / status.total) * 100)}%
+              </strong>
+            </span>
+            <span>
+              用时{' '}
+              <strong className="kit-mono">{fmt(doneIn ?? elapsed)}</strong>
+            </span>
+            {records.best[String(n)] && (
+              <span>本机最快 {fmt(records.best[String(n)])}</span>
+            )}
+          </span>
           <button
             type="button"
-            aria-pressed={pick.kind === 'daily'}
-            disabled={!ready}
-            onClick={() => load({ kind: 'daily' })}
+            disabled={!history.length || doneIn !== null}
+            onClick={undo}
+            title="撤销上一笔"
+            aria-label="撤销上一笔"
           >
-            <CalendarDays size={15} aria-hidden="true" /> 今日连线
-            {dailyDone ? ' ✓' : ''}
+            <Undo2 size={16} aria-hidden="true" />
           </button>
-          <fieldset className="kit-row" aria-label="尺寸">
-            {FLOW_SIZES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={pick.kind === 'random' && n === s}
-                onClick={() =>
-                  load({
-                    kind: 'random',
-                    size: s,
-                    seed: Math.floor(Math.random() * 1e9),
-                  })
+          <button type="button" onClick={hint} disabled={doneIn !== null}>
+            <Lightbulb size={15} aria-hidden="true" /> 提示 (H)
+          </button>
+          <button
+            type="button"
+            onClick={() => load(pick, puzzle)}
+            aria-label="重来"
+            title="重来 (R)"
+            data-shortcut="r"
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+          </button>
+          {pick.kind === 'random' && (
+            <button
+              type="button"
+              onClick={() =>
+                load({
+                  kind: 'random',
+                  size: n,
+                  seed: Math.floor(Math.random() * 1e9),
+                })
+              }
+            >
+              <Shuffle size={15} aria-hidden="true" /> 换一题
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="puzzle-bench">
+        {doneIn !== null && (
+          <GameResult
+            tone="win"
+            title={`完成！用时 ${fmt(doneIn)}`}
+            actions={[
+              { label: '再玩一次', onClick: () => load(pick, puzzle) },
+              ...(pick.kind === 'random'
+                ? [
+                    {
+                      label: '换一题',
+                      primary: true,
+                      onClick: () =>
+                        load({
+                          kind: 'random' as const,
+                          size: n,
+                          seed: Math.floor(Math.random() * 1e9),
+                        }),
+                    },
+                  ]
+                : []),
+            ]}
+          >
+            {hints ? `用了 ${hints} 次提示` : '没用提示'}
+          </GameResult>
+        )}
+
+        <div className="flow-deck">
+          <span>
+            {status.solved
+              ? '所有线路已点亮'
+              : status.connected === puzzle.pairs.length
+                ? '还有 ' +
+                  (status.total - status.filled) +
+                  ' 格空位，试试绕远一点。'
+                : active === null
+                  ? '从数字拖到相同数字，填满所有格子。'
+                  : '正在连接 ' + (active + 1) + ' 号线'}
+          </span>
+          <div aria-label="各线路进度" className="flow-lamps">
+            {puzzle.pairs.map(([a], c) => (
+              <b
+                key={a}
+                style={
+                  {
+                    '--c': FLOW_COLOURS[c % FLOW_COLOURS.length],
+                  } as React.CSSProperties
+                }
+                className={
+                  isComplete(puzzle, paths[c], c)
+                    ? 'is-lit'
+                    : c === active
+                      ? 'is-drawing'
+                      : ''
+                }
+                aria-label={
+                  String(c + 1) +
+                  (isComplete(puzzle, paths[c], c) ? ' 已连通' : ' 未连通')
                 }
               >
-                {s}×{s}
-              </button>
+                {c + 1}
+              </b>
             ))}
-          </fieldset>
+          </div>
         </div>
-      </header>
-
-      <div className="kit-row">
-        <span className="kit-stats">
-          <span>
-            连通{' '}
-            <strong data-testid="flow-connected">{status.connected}</strong>/
-            {puzzle.pairs.length}
-          </span>
-          <span>
-            填满{' '}
-            <strong>{Math.round((status.filled / status.total) * 100)}%</strong>
-          </span>
-          <span>
-            用时 <strong className="kit-mono">{fmt(doneIn ?? elapsed)}</strong>
-          </span>
-          {records.best[String(n)] && (
-            <span>本机最快 {fmt(records.best[String(n)])}</span>
-          )}
-        </span>
-        <button type="button" onClick={hint} disabled={doneIn !== null}>
-          <Lightbulb size={15} aria-hidden="true" /> 提示 (H)
-        </button>
-        <button
-          type="button"
-          onClick={() => load(pick, puzzle)}
-          aria-label="重来"
-          title="重来 (R)"
-          data-shortcut="r"
+        <div
+          role="group"
+          ref={boardRef}
+          className="flow-board"
+          aria-label={`连线棋盘 ${n}×${n}`}
+          style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+          onLostPointerCapture={() => {
+            dragging.current = false;
+          }}
         >
-          <RotateCcw size={15} aria-hidden="true" />
-        </button>
-        {pick.kind === 'random' && (
-          <button
-            type="button"
-            onClick={() =>
-              load({
-                kind: 'random',
-                size: n,
-                seed: Math.floor(Math.random() * 1e9),
-              })
-            }
+          <svg
+            className="flow-svg"
+            viewBox={`0 0 ${n} ${n}`}
+            aria-hidden="true"
           >
-            <Shuffle size={15} aria-hidden="true" /> 换一题
-          </button>
-        )}
+            {paths.map((path, c) =>
+              path.length > 1 ? (
+                <polyline
+                  key={c}
+                  points={path
+                    .map(
+                      (cell) =>
+                        `${(cell % n) + 0.5},${Math.floor(cell / n) + 0.5}`,
+                    )
+                    .join(' ')}
+                  style={{ color: FLOW_COLOURS[c % FLOW_COLOURS.length] }}
+                  stroke="currentColor"
+                  className={active === c ? 'is-active' : ''}
+                />
+              ) : null,
+            )}
+          </svg>
+          {Array.from({ length: n * n }, (_, cell) => {
+            const end = endpointColour(puzzle, cell);
+            const owner = ownerOf(paths, cell);
+            const colour = end >= 0 ? end : owner;
+            return (
+              <button
+                key={cell}
+                type="button"
+                data-cell={cell}
+                tabIndex={cell === focus ? 0 : -1}
+                aria-label={label(cell)}
+                className={
+                  end >= 0
+                    ? 'is-end' +
+                      (isComplete(puzzle, paths[end], end)
+                        ? ' is-lit'
+                        : end === active
+                          ? ' is-drawing'
+                          : '')
+                    : ''
+                }
+                style={
+                  colour >= 0
+                    ? ({
+                        '--c': FLOW_COLOURS[colour % FLOW_COLOURS.length],
+                      } as React.CSSProperties)
+                    : undefined
+                }
+                data-filled={owner >= 0 ? '' : undefined}
+                onPointerDown={(e) => onDown(e, cell)}
+                onFocus={() => setFocus(cell)}
+                onKeyDown={(e) => onKey(e, cell)}
+              >
+                {end >= 0 && <span>{end + 1}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flow-gauge">
+          <progress
+            aria-label="棋盘覆盖"
+            max={status.total}
+            value={status.filled}
+          />
+          <span>
+            {status.filled} / {status.total} 格
+          </span>
+        </div>
       </div>
-      {doneIn !== null && (
-        <GameResult
-          tone="win"
-          title={`完成！用时 ${fmt(doneIn)}`}
-          actions={[
-            { label: '再玩一次', onClick: () => load(pick, puzzle) },
-            ...(pick.kind === 'random'
-              ? [
-                  {
-                    label: '换一题',
-                    primary: true,
-                    onClick: () =>
-                      load({
-                        kind: 'random' as const,
-                        size: n,
-                        seed: Math.floor(Math.random() * 1e9),
-                      }),
-                  },
-                ]
-              : []),
-          ]}
-        >
-          {hints ? `用了 ${hints} 次提示` : '没用提示'}
-        </GameResult>
-      )}
-
-      <fieldset
-        ref={boardRef}
-        className="flow-board"
-        aria-label={`连线棋盘 ${n}×${n}`}
-        style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-      >
-        <svg className="flow-svg" viewBox={`0 0 ${n} ${n}`} aria-hidden="true">
-          {paths.map((path, c) =>
-            path.length > 1 ? (
-              <polyline
-                key={c}
-                points={path
-                  .map(
-                    (cell) =>
-                      `${(cell % n) + 0.5},${Math.floor(cell / n) + 0.5}`,
-                  )
-                  .join(' ')}
-                stroke={FLOW_COLOURS[c % FLOW_COLOURS.length]}
-                className={active === c ? 'is-active' : ''}
-              />
-            ) : null,
-          )}
-        </svg>
-        {Array.from({ length: n * n }, (_, cell) => {
-          const end = endpointColour(puzzle, cell);
-          const owner = ownerOf(paths, cell);
-          const colour = end >= 0 ? end : owner;
-          return (
-            <button
-              key={cell}
-              type="button"
-              data-cell={cell}
-              tabIndex={cell === focus ? 0 : -1}
-              aria-label={label(cell)}
-              className={end >= 0 ? 'is-end' : ''}
-              style={
-                colour >= 0
-                  ? ({
-                      '--c': FLOW_COLOURS[colour % FLOW_COLOURS.length],
-                    } as React.CSSProperties)
-                  : undefined
-              }
-              data-filled={owner >= 0 ? '' : undefined}
-              onPointerDown={(e) => onDown(e, cell)}
-              onPointerEnter={(e) => e.buttons && moveTo(cell)}
-              onFocus={() => setFocus(cell)}
-              onKeyDown={(e) => onKey(e, cell)}
-            >
-              {end >= 0 && <span>{end + 1}</span>}
-            </button>
-          );
-        })}
-      </fieldset>
       <p className="kit-help">
         从同色圆点按住拖到另一个同色圆点，把整张棋盘铺满。拖回自己的线会回退，穿过别人的线会把它剪断。键盘：方向键移动，回车在圆点或线上开始画，再用方向键延伸，回车结束；H
         提示，R

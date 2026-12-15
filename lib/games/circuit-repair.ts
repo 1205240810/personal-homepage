@@ -131,6 +131,23 @@ export function tracePower(
   return powered;
 }
 
+/** Return the unmatched contacts as a bitmask for each tile. Connection
+ * guides use only visible edges, never the generator's reference wiring. */
+export function looseContacts(
+  size: number,
+  masks: readonly number[],
+): number[] {
+  return masks.map((mask, i) => {
+    let loose = 0;
+    for (const edge of EDGES) {
+      if (!(mask & edge.bit)) continue;
+      const next = neighbor(size, i, edge);
+      if (next < 0 || !(masks[next] & edge.opposite)) loose |= edge.bit;
+    }
+    return loose;
+  });
+}
+
 /** Solved when every tile is powered and no connector points at nothing. */
 export function isCircuitSolved(
   size: number,

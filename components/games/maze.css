@@ -1,0 +1,98 @@
+.game-page .maze .kit-canvas {
+  width: min(100%, 520px);
+  height: auto;
+  max-height: none;
+  aspect-ratio: 1;
+  cursor: grab;
+  user-select: none;
+  border: none;
+  border-radius: 11px;
+  box-shadow:
+    0 3px 0 #28192b66,
+    0 6px 12px -4px #38180240;
+}
+.maze .maze-pad {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(2, 42px);
+}
+.maze .maze-pad button {
+  touch-action: manipulation;
+  border-radius: 8px;
+}
+.maze .maze-pad button[data-open='true'] {
+  border-color: color-mix(in srgb, var(--desk-color) 55%, transparent);
+  background: var(--desk-tint);
+  color: var(--desk-color);
+}
+.maze .puzzle-wing .kit-head > button {
+  justify-content: center;
+  font-size: 14px;
+}
+.maze .maze-options {
+  display: grid;
+  grid-template-columns: 0.86fr 1.14fr;
+  gap: 8px;
+}
+.maze-options > select {
+  width: 100%;
+}
+.maze-options label {
+  white-space: nowrap;
+  accent-color: var(--desk-color);
+}
+.maze .maze-method {
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+  color: var(--ink-soft);
+}
+.maze .puzzle-bench {
+  gap: 10px;
+}
+.maze-instructions {
+  width: min(100%, 520px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  gap: 8px;
+  font-size: 13px;
+}
+.maze .maze-instructions button {
+  white-space: nowrap;
+  padding-inline: 10px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+@media (min-width: 801px) {
+  .maze .puzzle-bench {
+    padding-block: 12px;
+  }
+}
+@media (max-width: 800px) {
+  .maze .maze-options {
+    order: 3;
+  }
+  .maze .maze-method {
+    order: 5;
+  }
+  .maze .puzzle-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .maze .puzzle-actions .kit-stats {
+    justify-content: flex-start;
+  }
+  .maze .maze-pad {
+    grid-template-rows: repeat(2, 46px);
+    grid-template-columns: repeat(3, 60px);
+  }
+  .maze-instructions {
+    font-size: 12px;
+  }
+  .maze .maze-instructions button {
+    min-height: 44px;
+  }
+}

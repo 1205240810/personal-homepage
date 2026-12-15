@@ -60,11 +60,20 @@ void test('光路：镜子 / 与 \\ 的四个方向、分光镜分两路、墙�
 });
 
 void test('手工关卡：参考解能解、空盘不能解、道具数够用', () => {
-  assert.equal(HANDCRAFTED.length, 6);
-  for (const l of HANDCRAFTED) assertGood(l);
+  assert.equal(HANDCRAFTED.length, 18);
+  assert.equal(new Set(HANDCRAFTED.map((l) => l.id)).size, HANDCRAFTED.length);
+  for (const l of HANDCRAFTED) {
+    assertGood(l);
+    const sol = solutionPlacements(l);
+    for (const i of sol.keys()) {
+      const fewer = new Map(sol);
+      fewer.delete(i);
+      assert.ok(!trace(l, fewer).solved, l.id + ' 参考解存在多余的摆件 ' + i);
+    }
+  }
   assert.deepEqual(
     HANDCRAFTED.map((l) => l.par),
-    [1, 2, 1, 3, 2, 3],
+    [1, 2, 1, 3, 2, 3, 4, 4, 4, 4, 4, 4, 5, 4, 5, 6, 6, 6],
   );
 });
 

@@ -160,7 +160,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'life',
     title: '生命游戏沙盒',
     description:
-      '康威生命游戏：随手画细胞、盖上滑翔机枪，看它们自己繁衍。还有五道构造挑战：用最少的细胞撑过百代、造振荡器、放飞船。',
+      '画下细胞，观察它们繁衍。20 种图案、12 道构造挑战，试着造一艘会平移的飞船，或让整片星光在第 130 代熄灭。',
     href: '/games/life',
     category: '沙盒模拟',
     controls:
@@ -192,7 +192,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'laser',
     title: '光线反射',
     description:
-      '摆镜子、放分光镜，让一束激光点亮所有目标。6 道手工关卡，加上保证有解的随机关卡和今日光路，按用块数评星。',
+      '摆镜子、放分光镜，让一束激光点亮所有目标。18 道手工关卡，加上保证有解的随机关卡和今日光路，按用块数评星。',
     href: '/games/laser',
     category: '逻辑解谜',
     controls: '点格子放镜子、再点旋转，右键移除；方向键移动，回车放置',
@@ -236,7 +236,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'rulewords',
     title: '改写规则',
     description:
-      '规则就写在地上：推动字块拼出「机甲 是 你」「旗 是 赢」「水 是 沉」……拆掉一条规则，墙就不再挡路。12 个由浅入深的原创关卡，支持撤销与重来。',
+      '规则就写在地上：推动字块拼出「机甲 是 你」「旗 是 赢」「水 是 沉」……拆掉一条规则，墙就不再挡路。24 个由浅入深的原创关卡，支持撤销与重来。',
     href: '/games/rulewords',
     category: '逻辑解谜',
     controls: '方向键/WASD 移动推字，Z 撤销，R 重来；手机滑动',
@@ -246,7 +246,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'timeloop',
     title: '时间回溯',
     description:
-      '每一轮的操作都会被录下来。回溯之后，过去的你们按录像重演：一个踩住压力板，一个去开下一扇门，现在的你从中间穿过去。10 个手工关卡，支持撤销与重来。',
+      '每一轮的操作都会被录下来。回溯之后，过去的你们按录像重演：一个踩住压力板，一个去开下一扇门，现在的你从中间穿过去。20 个手工关卡，支持撤销与重来。',
     href: '/games/timeloop',
     category: '逻辑解谜',
     controls: '方向键/WASD 移动，空格等待，T 回溯，Z 撤销；手机滑动',

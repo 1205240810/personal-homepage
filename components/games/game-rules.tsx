@@ -110,6 +110,7 @@ export function GameRules({
         ref={trigger}
         type="button"
         className="game-rules-trigger"
+        aria-label="规则与玩法"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
@@ -118,7 +119,7 @@ export function GameRules({
         <span aria-hidden="true" className="game-rules-mark">
           ?
         </span>
-        规则与玩法
+        <span className="game-rules-label">规则与玩法</span>
       </button>
       {open && (
         <Panel

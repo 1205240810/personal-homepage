@@ -1,0 +1,313 @@
+.game-stage .theatre {
+  grid-template-columns: minmax(250px, 28%) minmax(0, 1fr);
+  align-items: start;
+  column-gap: clamp(18px, 2.4vw, 36px);
+  row-gap: 18px;
+}
+.theatre-wing {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.theatre-plate {
+  aspect-ratio: 2.22;
+  background: var(--desk-art) 50% 48% / cover;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px #1111;
+}
+.theatre .theatre-wing .kit-head {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.theatre-wing .kit-kicker {
+  margin-bottom: 3px;
+}
+.theatre .kit-head .kit-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.theatre .kit-head .kit-row > button {
+  justify-content: center;
+}
+.theatre .kit-stats {
+  width: 100%;
+  gap: 4px 12px;
+  padding: 0 0 5px;
+}
+.theatre .kit-brief {
+  margin: 0;
+  line-height: 1.65;
+  padding: 10px 13px;
+}
+.theatre .theatre-wing > .kit-row {
+  gap: 6px;
+}
+.theatre .theatre-wing > .kit-row button {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.theatre.timeloop .theatre-wing > .kit-row .kit-primary {
+  width: 100%;
+}
+.theatre-pit {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  align-items: center;
+  padding: clamp(14px, 2vw, 26px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.theatre .maze-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 50px);
+  grid-template-rows: repeat(2, 42px);
+  gap: 5px;
+}
+.theatre .maze-pad button {
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--line-strong);
+  color: var(--ink);
+  padding: 0;
+}
+.theatre .maze-pad button:active {
+  box-shadow: none;
+  transform: translateY(2px);
+}
+.theatre .kit-help,
+.theatre > .kit-sr {
+  grid-column: 1/-1;
+}
+.theatre > .kit-help {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.desk-route {
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.desk-route summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: var(--desk-color);
+  min-height: 44px;
+  font-weight: 600;
+  list-style: none;
+}
+.desk-route summary::-webkit-details-marker {
+  display: none;
+}
+.desk-route summary svg:last-child {
+  margin-left: auto;
+}
+.desk-route[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.desk-route p,
+.theatre-pit .tl-clock p {
+  margin: 0 0 7px;
+  line-height: 1.7;
+  font-size: 13px;
+}
+.route-strip {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.route-strip span {
+  min-width: 3.6em;
+  padding: 2px 0;
+  white-space: nowrap;
+  font-weight: 550;
+  color: var(--ink-soft);
+}
+.route-strip div {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.route-strip b {
+  display: grid;
+  place-items: center;
+  min-width: 1.32em;
+  height: 1.7em;
+  line-height: 1;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  color: var(--ink);
+  border-radius: 4px;
+  background: var(--surface-sunk);
+}
+.route-strip .is-read {
+  background: var(--desk-tint);
+  color: var(--desk-color);
+}
+.route-strip .is-next {
+  background: var(--desk-color);
+  color: var(--paper);
+}
+@media (min-width: 941px) {
+  .game-page:is([data-game='rulewords'], [data-game='timeloop'])
+    .desk-thumbnail {
+    display: none;
+  }
+  .theatre .theatre-wing .kit-head h2 {
+    font-size: 24px;
+  }
+}
+@media (max-width: 940px) {
+  .game-stage .theatre {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .theatre-plate {
+    display: none;
+  }
+  .theatre-wing {
+    gap: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .theatre .theatre-wing .kit-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    grid-column: 1/-1;
+  }
+  .theatre .kit-head select {
+    max-width: 160px;
+  }
+  .theatre .kit-stats {
+    width: auto;
+    padding: 0 5px 0 0;
+  }
+  .theatre .kit-brief {
+    grid-column: 1/-1;
+  }
+  .theatre .theatre-wing > .kit-row button {
+    flex: none;
+  }
+  .theatre.timeloop .theatre-wing > .kit-row .kit-primary {
+    width: auto;
+  }
+  .desk-route {
+    border: 0;
+    align-self: center;
+  }
+  .desk-route summary {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .desk-route[open] {
+    grid-column: 1/-1;
+  }
+  .desk-route[open] summary {
+    width: fit-content;
+  }
+  .theatre-pit {
+    padding: 12px;
+    gap: 12px;
+  }
+}
+@media (max-width: 650px) {
+  .theatre .theatre-wing {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .theatre .kit-head h2 {
+    font-size: 18px;
+  }
+  .theatre .kit-head select {
+    width: 103px;
+  }
+  .theatre .kit-head .kit-row {
+    gap: 3px;
+  }
+  .game-page .theatre .kit-head .kit-row button {
+    width: 38px;
+    padding: 0;
+  }
+  .game-page .theatre .kit-head .kit-row select {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .theatre .kit-brief {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+  .theatre .kit-stats {
+    display: flex;
+    width: 100%;
+    font-size: 13px;
+  }
+  .theatre .theatre-wing > .kit-row button {
+    flex: auto;
+  }
+  .theatre-wing .desk-route {
+    grid-row: 4;
+  }
+  .theatre .theatre-wing {
+    display: contents;
+  }
+  .theatre .theatre-wing > .kit-row {
+    grid-row: 3;
+  }
+  .theatre .theatre-pit {
+    grid-row: 4;
+  }
+  .theatre .theatre-wing .desk-route {
+    grid-row: 5;
+  }
+  .theatre-pit {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .theatre .maze-pad {
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(2, 44px);
+  }
+  .theatre .maze-pad button {
+    background: var(--surface);
+  }
+  .game-page .theatre .kit-head .kit-kicker {
+    font-size: 11px;
+  }
+  .game-page .theatre .theatre-wing > .kit-row button {
+    padding-inline: 6px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .theatre .theatre-wing > .kit-row {
+    gap: 5px;
+  }
+  .theatre .kit-head {
+    row-gap: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .theatre .kit-head select {
+    width: 98px;
+  }
+  .theatre .theatre-wing .kit-head {
+    flex-wrap: wrap;
+  }
+  .theatre .theatre-wing .kit-head h2 {
+    font-size: 16px;
+  }
+}

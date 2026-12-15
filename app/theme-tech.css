@@ -143,55 +143,6 @@ html[data-theme='tech'] .sg .sg-error-tag {
   color: #ffb0a3;
 }
 
-/* Mech sweeper: dark steel modules with cyan readouts. */
-html[data-theme='tech'] .sweeper-levels button {
-  border-color: var(--tech-rule-strong);
-  color: var(--tech-muted);
-}
-html[data-theme='tech'] .sweeper-levels button[data-pressed] {
-  background: var(--accent-soft);
-  border-color: var(--tech-accent);
-  color: var(--tech-ink);
-}
-html[data-theme='tech'] .sweeper-cell {
-  background: #2b435d;
-  box-shadow:
-    inset 0 1px rgb(218 219 222 / 0.28),
-    inset 0 -2px #06121c;
-  color: var(--tech-ink);
-}
-html[data-theme='tech'] .sweeper-cell:hover:not([aria-disabled]):not(.is-open) {
-  background: #395c78;
-}
-html[data-theme='tech'] .sweeper-cell.is-open {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px rgb(218 219 222 / 0.14);
-}
-html[data-theme='tech'] .sweeper-cell.is-start {
-  outline-color: var(--tech-accent);
-}
-html[data-theme='tech'] .sweeper-cell[data-n='1'] {
-  color: #6fd8ff;
-}
-html[data-theme='tech'] .sweeper-cell[data-n='2'] {
-  color: #7cf2c4;
-}
-/* Preserve the failure states above the generic closed/open module colours. */
-html[data-theme='tech'] .sweeper-cell.is-fault {
-  background: #3b2d25;
-}
-html[data-theme='tech'] .sweeper-cell.is-blown {
-  background: #5b3a26;
-  color: #ffd2a8;
-}
-html[data-theme='tech'] .sweeper-cell.is-boom {
-  background: #c4512f;
-}
-html[data-theme='tech'] .sweeper-cell.is-wrong {
-  background: #3a3a3a;
-  color: #b0b0b0;
-}
-
 /* 背景音乐播放器 */
 html[data-theme='tech'] .music-popover {
   background: var(--surface) !important;

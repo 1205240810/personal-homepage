@@ -176,7 +176,9 @@ describe('花街七席联机状态与导航', () => {
       ).toBe(`/games/hanami${fromExplore ? '?from=explore' : ''}`);
       expect(
         screen.getByRole('link', { name: '返回游戏室' }).getAttribute('href'),
-      ).toBe(`/games${fromExplore ? '?from=explore' : ''}`);
+      ).toBe(
+        fromExplore ? '/games?from=explore&mode=online' : '/games?mode=online',
+      );
       expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
         '花街七席联机',
       );

@@ -11,13 +11,14 @@ export const metadata = {
 export default async function MechSweeperPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; mode?: string }>;
 }) {
-  const { from } = await searchParams;
+  const { from, mode } = await searchParams;
   return (
     <GamePageFrame
       game={getGame('mech-sweeper')}
       fromExplore={from === 'explore'}
+      daily={mode === 'daily'}
     >
       <div className="sweeper-stage">
         <MechSweeper />

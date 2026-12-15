@@ -1,6 +1,7 @@
 'use client';
 
 import { GameRules } from './game-rules';
+import { Lesson } from './atlas/lesson';
 import {
   useCallback,
   useEffect,
@@ -2000,6 +2001,16 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
         </div>
       </header>
       <div className="game-rules-bar">
+        <Lesson
+          id="holdem-lab"
+          onActive={(opening) => {
+            if (opening) {
+              drawerPause.current = paused;
+              setPaused(true);
+            } else if (!drawerPause.current && !document.hidden)
+              setPaused(false);
+          }}
+        />
         <GameRules gameId="holdem-lab" />
       </div>
       <main className="poker-main">
@@ -2329,7 +2340,10 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
       </main>
       <footer className="poker-footer">
         <span>虚拟筹码 · 本地 AI</span>
-        <a className="poker-online-entry" href={`/games/holdem-lab/online${fromExplore ? '?from=explore' : ''}`}>
+        <a
+          className="poker-online-entry"
+          href={`/games/holdem-lab/online${fromExplore ? '?from=explore' : ''}`}
+        >
           和朋友联手打 AI →
         </a>
         <button

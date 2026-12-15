@@ -40,13 +40,19 @@ afterEach(() => {
 describe('线路检修', () => {
   it('跟随提示修好今日线路，并把最佳记录保存在本机', () => {
     mount();
-    expect(cells()).toHaveLength(25);
+    // The same 25 buttons stay mounted across turns. Resolve the labelled
+    // controls once so JSDOM does not walk every SVG for each hint.
+    const board = cells();
+    expect(board).toHaveLength(25);
+    const hint = screen.getByRole('button', { name: /提示/ });
     for (let guard = 0; guard < 30; guard += 1) {
       if (screen.queryByText(/全部接通/)) break;
-      fireEvent.click(screen.getByRole('button', { name: /提示/ }));
-      const target = cells().find((cell) =>
+      expect(hint.isConnected).toBe(true);
+      fireEvent.click(hint);
+      const target = board.find((cell) =>
         /建议顺时针转/.test(cell.getAttribute('aria-label') ?? ''),
       )!;
+      expect(target.isConnected).toBe(true);
       const turns = Number(
         /建议顺时针转 (\d) 次/.exec(target.getAttribute('aria-label')!)![1],
       );
