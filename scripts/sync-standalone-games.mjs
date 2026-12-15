@@ -14,6 +14,7 @@ const games = {
   ],
   yahtzee: [
     'YahtzeeGame.tsx',
+    'regatta.ts',
     'logic.ts',
     'ai.ts',
     'worker-source.ts',

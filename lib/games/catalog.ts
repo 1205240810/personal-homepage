@@ -94,7 +94,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'yahtzee',
     title: '快艇骰子',
     description:
-      '五颗骰子，十三个分栏。决定保留哪些点数，与蓝调 AI 比一场取舍。',
+      '沿八段航程与蓝调 AI 对弈十三轮，也能单独挑战 16 道留骰练习。',
     href: '/games/yahtzee',
     category: '骰子策略',
     controls: '点击骰子保留，选择分栏后确认计分',

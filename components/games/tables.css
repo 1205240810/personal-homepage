@@ -1,8 +1,9 @@
-/* Keep the physical table colours within the games. The surrounding
-   navigation, rules and footer follow the visitor’s theme. */
-.standalone-room .yd-game {
-  background:
-    radial-gradient(ellipse at 30% 0%, #1f2f3b 0%, transparent 60%), #0d1820;
+.standalone-room-yahtzee {
+  --yd-views: url('/art/arcade/atlas/regatta.webp');
+  --desk-color: #135e87;
+}
+html[data-theme='tech'] .standalone-room-yahtzee {
+  --desk-color: #9edffd;
 }
 .standalone-room .stud-game {
   background:
@@ -18,13 +19,4 @@
       rgb(255 240 220 / 0.025) 2px 3px
     ),
     radial-gradient(ellipse at center, #46282f 0, #36202a 50%, #281920 100%);
-}
-.standalone-room .yd-game .yd-felt {
-  background:
-    repeating-linear-gradient(
-      25deg,
-      transparent 0 2px,
-      rgb(220 240 255 / 0.025) 2px 3px
-    ),
-    radial-gradient(ellipse, #22394a, #142534);
 }

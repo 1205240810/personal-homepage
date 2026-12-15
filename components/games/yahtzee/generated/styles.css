@@ -1,939 +1,1299 @@
 /* Synced from standalone/yahtzee/src by scripts/sync-standalone-games.mjs. Edit the standalone source. */
 .yd-game {
-  --yd-navy: #111e30;
-  --yd-ink: #26374a;
-  --yd-brass: #d4b57a;
-  --yd-paper: #f4f0e6;
-  min-height: 100vh;
-  background: radial-gradient(ellipse at 30% 0%, #283e55 0%, #111e30 55%);
-  color: var(--yd-paper);
-  font-family: Inter, 'PingFang SC', 'Microsoft Yahei', sans-serif;
-  font-size: 14px;
-  padding: 38px 24px 22px;
+  --yd-bg: #f0f4f6;
+  --yd-paper: #fffcf4;
+  --yd-shade: #e2edf2;
+  --yd-ink: #102d45;
+  --yd-muted: #4e687c;
+  --yd-line: #bacad2;
+  --yd-tint: #19719d;
+  --yd-sky: #cfe5ed;
+  --yd-primary: #05567d;
+  --yd-on: #fff;
+  --yd-pennant: #fc7640;
+  --yd-warn: #a93510;
+  --yd-amber: #ffc169;
+  min-height: 100svh;
   box-sizing: border-box;
+  isolation: isolate;
+  background: var(--yd-bg);
+  color: var(--yd-ink);
+  padding: 17px 26px 24px;
+  font:
+    14px/1.5 system-ui,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
   outline: none;
 }
-.yd-game * {
+html[data-theme='tech'] .yd-game {
+  --yd-bg: #0b1b2d;
+  --yd-paper: #142b41;
+  --yd-shade: #1a364a;
+  --yd-ink: #f7f2e9;
+  --yd-muted: #aac5d5;
+  --yd-line: #34546a;
+  --yd-tint: #7cd3ef;
+  --yd-sky: #214961;
+  --yd-primary: #82d6ed;
+  --yd-on: #0a2133;
+  --yd-warn: #ffa277;
+  color-scheme: dark;
+}
+.yd-game *,
+.yd-game *::before,
+.yd-game *::after {
   box-sizing: border-box;
 }
-.yd-game button,
-.yd-game input,
-.yd-game select {
+.yd-game :is(p, h1, h2, h3) {
+  margin: 0;
+  line-height: 1.56;
+  text-wrap: pretty;
+  letter-spacing: normal;
+}
+.yd-game :is(button, input, select) {
   font: inherit;
-}
-.yd-game button {
-  cursor: pointer;
-  border: 1px solid #73818e66;
   color: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.yd-game button,
+.yd-game select {
+  border: 1px solid var(--yd-line);
   background: transparent;
+  padding: 7px 13px;
   border-radius: 7px;
-  padding: 10px 13px;
-  transition:
-    background 0.18s,
-    transform 0.18s;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 550;
 }
-.yd-game button:disabled {
+.yd-game :is(button, input, select):disabled {
   cursor: default;
-  opacity: 0.5;
+  opacity: 0.54;
 }
-.yd-game button:focus-visible,
-.yd-game summary:focus-visible,
-.yd-game a:focus-visible,
-.yd-game input:focus-visible,
-.yd-game select:focus-visible {
-  outline: 3px solid #d4b57a;
-  outline-offset: 4px;
+.yd-game :is(button, input, select, summary, a):focus-visible {
+  outline: 3px solid var(--yd-pennant);
+  outline-offset: 2px;
+  z-index: 3;
 }
-.yd-game button:not(:disabled):hover {
-  background: #ffffff13;
-  transform: translateY(-1px);
+.yd-game button:not(:disabled):active {
+  transform: translateY(1px);
+}
+.yd-game button[aria-pressed='true']:not(.yd-die),
+.yd-game .yd-training {
+  background: var(--yd-sky);
+  color: var(--yd-primary);
+  border-color: transparent;
 }
 .yd-game .yd-shell {
-  max-width: 1120px;
+  max-width: 1100px;
   margin: auto;
 }
-.yd-game .yd-header {
+.yd-game
+  :is(
+    .yd-header,
+    .yd-scoreline,
+    .yd-turn-label,
+    .yd-card-title,
+    .yd-bonus > div,
+    .yd-quick-head,
+    .yd-footer,
+    .yd-school-sub,
+    .yd-school-top,
+    .yd-proof
+  ) {
   display: flex;
-  justify-content: space-between;
-  gap: 20px;
   align-items: center;
-  margin-bottom: 34px;
+  justify-content: space-between;
+  gap: 12px;
 }
-.yd-game .yd-eyebrow {
-  font-size: 10px;
-  letter-spacing: 3px;
-  color: var(--yd-brass);
+.yd-game .yd-header {
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--yd-line);
+  margin-bottom: 18px;
 }
 .yd-game h1 {
-  font:
-    500 38px/1.3 Georgia,
-    'Songti SC',
-    serif;
-  letter-spacing: 3px;
-  margin: 13px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 26px;
+  font-weight: 760;
+}
+.yd-game h1 svg {
+  width: 39px;
+  color: var(--yd-primary);
 }
 .yd-game h1 span {
-  display: inline-block;
-  margin-left: 20px;
-  font: 12px sans-serif;
-  color: #a4b1bf;
-  letter-spacing: 2px;
+  font-size: 13px;
+  color: var(--yd-muted);
+  font-weight: 500;
+  margin: 4px 0 0 4px;
 }
-.yd-game .yd-header-actions {
+.yd-game .yd-header-actions,
+.yd-game .yd-radio {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 7px;
 }
 .yd-game .yd-header-actions button {
-  font-size: 12px;
+  font-size: 13px;
+  white-space: nowrap;
 }
-.yd-game .yd-scoreline {
-  display: grid;
-  grid-template-columns: 1fr 100px 1fr;
-  border-top: 1px solid #8f9aaa44;
-  border-bottom: 1px solid #8f9aaa44;
-  padding: 23px 6px;
-  margin-bottom: 26px;
+.yd-game .yd-training small {
+  margin-left: 5px;
+  font-weight: 600;
 }
-.yd-game .yd-scoreline > div {
-  display: flex;
-  align-items: baseline;
-  gap: 17px;
-  position: relative;
-}
-.yd-game .yd-scoreline > div:last-child {
-  justify-content: flex-end;
-}
-.yd-game .yd-scoreline span {
-  font-size: 11px;
-  letter-spacing: 1.4px;
-  color: #adbac7;
-}
-.yd-game .yd-scoreline strong {
-  font:
-    48px/1 Georgia,
-    serif;
-  font-variant-numeric: tabular-nums;
-}
-.yd-game .yd-scoreline small {
-  font-size: 10px;
-  color: #9aaabb;
-}
-.yd-game .yd-scoreline .active strong {
-  color: #e3c58e;
-}
-.yd-game .yd-scoreline .yd-round {
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  border-left: 1px solid #8f9aaa44;
-  border-right: 1px solid #8f9aaa44;
-}
-.yd-game .yd-round strong {
-  font-size: 25px;
-}
-.yd-game .yd-round span,
-.yd-game .yd-round small {
-  font-size: 9px;
+.yd-game .yd-restore-note,
+.yd-game [role='alert'] {
+  margin: 0 0 12px;
+  color: var(--yd-warn);
 }
 .yd-game .yd-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 365px;
-  gap: 27px;
+  grid-template-columns: minmax(0, 1.46fr) minmax(370px, 1fr);
+  align-items: start;
+  gap: clamp(22px, 3.5vw, 58px);
 }
 .yd-game .yd-layout > * {
   min-width: 0;
 }
-.yd-game .yd-turn-label {
+.yd-game .yd-scoreline {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  padding: 0 0 12px;
+}
+.yd-game .yd-scoreline > div {
   display: flex;
-  align-items: center;
-  gap: 9px;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--yd-muted);
+  font-size: 15px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.yd-game .yd-scoreline > div:last-child {
+  justify-content: flex-end;
+  flex-direction: row-reverse;
+}
+.yd-game .yd-scoreline strong {
+  font-size: clamp(26px, 2.65vw, 37px);
+  line-height: 1.1;
+  color: var(--yd-ink);
+  font-weight: 670;
+  letter-spacing: -0.035em;
+}
+.yd-game .yd-scoreline small {
   font-size: 12px;
-  color: #c4cdd5;
-  padding: 13px 4px 23px;
+  font-weight: 450;
+}
+.yd-game .yd-scoreline .active strong,
+.yd-game .yd-scoreline .active > span {
+  color: var(--yd-primary);
+}
+.yd-game .yd-scoreline .yd-round {
+  align-items: center;
+  justify-content: center;
+  padding-inline: 20px;
+  border-inline: 1px solid var(--yd-line);
+  gap: 6px;
+}
+.yd-game .yd-round strong {
+  font-size: 22px;
+}
+.yd-game .yd-round > span {
+  display: none;
+}
+.yd-game .yd-turn-label {
+  font-size: 13px;
+  gap: 7px;
+  color: var(--yd-muted);
+  margin: 4px 0 9px;
 }
 .yd-game .yd-status-dot {
-  width: 6px;
-  height: 6px;
-  background: #d4b57a;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  box-shadow: 0 0 12px #d4b57a66;
+  background: var(--yd-pennant);
 }
-.yd-game .yd-status-dot.thinking {
-  animation: yd-pulse 1s infinite;
+.yd-game .yd-turn-label span:nth-child(2) {
+  color: var(--yd-ink);
+  font-weight: 620;
 }
 .yd-game .yd-roll-count {
   margin-left: auto;
-  color: #94a6b5;
-  font-variant-numeric: tabular-nums;
 }
 .yd-game .yd-felt {
-  border: 1px solid #47647777;
-  border-radius: 18px;
-  background: radial-gradient(ellipse, #284459, #182e41);
-  box-shadow:
-    inset 0 0 0 8px #0c172533,
-    inset 0 0 50px #0c172560;
-  padding: 95px 22px 25px;
   position: relative;
   overflow: hidden;
-}
-.yd-game .yd-watermark {
-  position: absolute;
-  top: 34px;
+  isolation: isolate;
+  background: #0b3552;
+  color: #fffdfa;
   text-align: center;
-  width: 100%;
-  left: 0;
-  color: #7990a233;
-  font: 16px Georgia;
-  letter-spacing: 8px;
-}
-.yd-game .yd-dices {
-  display: flex;
-  justify-content: center;
-  gap: 13px;
-  min-height: 103px;
-}
-.yd-game .yd-die {
-  padding: 0;
-  border: 0;
-  border-radius: 11px;
-  width: 70px;
-  height: 70px;
-  position: relative;
-  background: linear-gradient(145deg, #fffdf5, #d4cdbc);
-  color: #23354b;
+  border-radius: 15px;
   box-shadow:
-    0 6px 0 #a29e91,
-    0 12px 18px #06101c77;
-  flex-shrink: 1;
-  opacity: 1;
-  transform: rotate(-3deg);
+    0 1px 0 #fff3 inset,
+    0 3px 0 #061e2d1a;
 }
-.yd-game .yd-die:nth-child(even) {
-  transform: rotate(4deg);
+.yd-game .yd-sea {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
 }
-.yd-game .yd-die:disabled {
-  opacity: 1;
-}
-.yd-game .yd-die:not(:disabled):hover {
-  background: #fff;
-  transform: translateY(-5px);
-}
-.yd-game .yd-die.is-held {
-  box-shadow:
-    0 0 0 3px #d4b57a,
-    0 6px 0 #9d8867,
-    0 12px 18px #06101c77;
-  transform: translateY(-9px);
-}
-.yd-game .yd-face {
-  padding: 13px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  width: 100%;
-  height: 100%;
-}
-.yd-game .yd-face i {
-  border-radius: 50%;
+.yd-game .yd-sea > div,
+.yd-game .yd-chart button > span {
+  background-image: var(--yd-views, linear-gradient(125deg, #196184, #dba667));
+  background-size: 400% 200%;
   aspect-ratio: 1;
 }
-.yd-game .yd-face .pip {
-  background: #24394e;
-  box-shadow: inset 0 1px 2px #0006;
-}
-.yd-game .yd-hold {
+.yd-game .yd-sea > div {
   position: absolute;
-  top: 84px;
-  left: 0;
   width: 100%;
-  font-size: 10px;
-  white-space: nowrap;
-  color: #9daeba;
+  inset: 0;
+  margin-block: auto;
+  top: 0;
 }
-.yd-game .is-held .yd-hold {
-  color: #e0c28e;
+.yd-game .yd-sea:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(120deg, #03172ac9, transparent 45%),
+    linear-gradient(
+      0deg,
+      #071f36 3%,
+      #062239f2 18%,
+      #062846a8 42%,
+      transparent 70%
+    );
 }
-.yd-game .yd-dice-hint {
-  font-size: 11px;
-  line-height: 1.8;
-  color: #a6b6c4;
-  text-align: center;
-  min-height: 40px;
-  margin: 24px 0 0;
-}
-.yd-game .yd-roll {
-  width: 100%;
-  margin-top: 18px;
-  background: #d4b57a;
-  color: #17283a;
-  border: 0;
-  padding: 17px 22px;
-  font-weight: 600;
-  letter-spacing: 1px;
-}
-.yd-game .yd-roll:not(:disabled):hover {
-  background: #e4c990;
-}
-.yd-game .yd-roll span {
-  float: right;
-  font-size: 9px;
-  border: 1px solid #17283a55;
-  padding: 2px 5px;
-  border-radius: 3px;
-  font-weight: 400;
-  letter-spacing: 1px;
-}
-.yd-game .yd-ai-note {
-  margin-top: 25px;
-  padding: 21px 22px;
-  border-left: 2px solid #d4b57a;
-  background: #ffffff04;
-  min-height: 100px;
-}
-.yd-game .yd-ai-note > span {
-  color: #d4b57a;
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-.yd-game .yd-ai-note p {
-  font-size: 12px;
-  line-height: 1.9;
-  color: #b9c7d2;
-  margin: 11px 0 0;
-}
-.yd-game .yd-card {
-  background: var(--yd-paper);
-  color: var(--yd-ink);
-  border-radius: 12px;
-  padding: 23px 21px;
-  box-shadow: 0 15px 30px #0002;
-}
-.yd-game .yd-card-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 9px;
-  margin-bottom: 20px;
-}
-.yd-game .yd-card-title h2 {
-  font:
-    24px Georgia,
-    'Songti SC',
-    serif;
-  margin: 0;
-}
-.yd-game .yd-card-title > span {
-  font-size: 9px;
-  color: #7c858a;
-}
-.yd-game .yd-columns,
-.yd-game .yd-score-row {
+.yd-game .yd-watermark {
+  text-align: left;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 61px 53px;
-  align-items: center;
-  gap: 8px;
+  align-content: start;
+  gap: 4px;
+  padding: 21px 26px 0;
+  min-height: clamp(120px, 16svh, 178px);
+  text-shadow: 0 1px 5px #0006;
 }
-.yd-game .yd-columns {
-  font-size: 10px;
-  color: #8c9599;
-  border-bottom: 1px solid #c4c7c555;
-  padding-bottom: 10px;
-}
-.yd-game .yd-columns > span:not(:first-child) {
-  text-align: center;
-}
-.yd-game .yd-score-row {
-  padding: 5px 0;
-  min-height: 44px;
-}
-.yd-game .yd-score-row.lower {
-  border-top: 1px solid #c5c8c5;
-  margin-top: 7px;
-  padding-top: 12px;
-}
-.yd-game .yd-score-row b {
+.yd-game .yd-watermark span {
   font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 1px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
 }
-.yd-game .yd-score-row small {
-  display: block;
-  font-size: 8px;
-  color: #90989a;
-  margin-top: 4px;
-  line-height: 1.3;
+.yd-game .yd-watermark strong {
+  font:
+    700 27px/1.2 'Songti SC',
+    serif;
+  letter-spacing: 0.08em;
 }
-.yd-game .yd-score-row button {
-  padding: 6px;
-  min-height: 33px;
-  border: 1px solid transparent;
-  font-family: Georgia, serif;
-  font-size: 18px;
+.yd-game .yd-watermark div {
+  display: flex;
+  gap: 3px;
+  margin-top: 7px;
+}
+.yd-game .yd-watermark i {
+  background: #fff5;
+  height: 3px;
+  width: 13px;
+  border-radius: 1px;
+}
+.yd-game .yd-watermark i[data-passed='true'] {
+  background: var(--yd-amber);
+}
+.yd-game .yd-dices {
+  --die: min(72px, 6.1vw);
+  display: flex;
+  align-items: start;
+  justify-content: center;
+  gap: clamp(10px, 1.55vw, 24px);
+  padding: 11px 16px 6px;
+}
+.yd-game button.yd-die:disabled {
   opacity: 1;
 }
-.yd-game .yd-score-row .preview {
-  border: 1px dashed #a28b5c;
-  color: #8a682c;
-  background: #e5d4af44;
+.yd-game .yd-die {
+  width: var(--die);
+  background: none;
+  padding: 0;
+  border: none;
+  opacity: 1;
+  min-height: unset;
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+  color: white;
 }
-.yd-game .yd-score-row .preview:not(:disabled):hover {
-  background: #d4b57a;
-  color: #17283a;
+.yd-game .yd-perspective {
+  width: var(--die);
+  height: var(--die);
+  display: block;
+  position: relative;
+  perspective: calc(9 * var(--die));
+  transform: rotate(-4deg);
 }
-.yd-game .yd-score-row .filled {
-  font-weight: bold;
+.yd-game .yd-die:nth-child(2n) .yd-perspective {
+  transform: rotate(4deg);
 }
-.yd-game .yd-ai-score {
-  text-align: center;
-  font: 18px Georgia;
-  color: #7c898e;
+.yd-game .yd-die:nth-child(3) .yd-perspective {
+  transform: rotate(1deg);
 }
-.yd-game .yd-bonus {
-  border-top: 1px solid #c5c8c5;
-  margin-top: 11px;
-  padding-top: 14px;
+.yd-game .yd-perspective:after {
+  content: '';
+  position: absolute;
+  inset: 4% 1% -2%;
+  box-shadow: 0 8px 14px #00152590;
+  border-radius: 20%;
+  background: linear-gradient(120deg, #f8efdc, #c1ad8f);
+  z-index: -1;
 }
-.yd-game .yd-bonus > div {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  margin-top: 10px;
+.yd-game .yd-die.is-held .yd-perspective:after {
+  background: #d79339;
 }
-.yd-game .yd-bonus b {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+.yd-game .yd-die:not(.is-rolling) .yd-face[data-front='false'] {
+  visibility: hidden;
 }
-.yd-game .yd-bonus progress {
-  appearance: none;
-  border: 0;
-  height: 4px;
+.yd-game .yd-cube {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--die)*-0.5)) rotateX(-7deg) rotateY(6deg)
+    rotateX(var(--rx)) rotateY(var(--ry));
   width: 100%;
-  margin-top: 9px;
-  border-radius: 4px;
-  background: #dcded7;
+  height: 100%;
+  display: block;
 }
-.yd-game .yd-bonus progress::-webkit-progress-bar {
-  background: #dcded7;
+.yd-game .yd-face {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  background: linear-gradient(140deg, #fff, #fff8e5 54%, #e4dcc7);
+  border-radius: 17%;
+  border: 1px solid #d5cdb9;
+  box-shadow:
+    inset 1px 2px 1px #fff8,
+    inset -1px -2px 1px #655e502b;
+  padding: 10%;
+  box-sizing: border-box;
+  place-items: center;
+  backface-visibility: hidden;
+  transform: rotateY(var(--y, 0deg)) rotateX(var(--x, 0deg))
+    translateZ(calc(var(--die)*0.48));
 }
-.yd-game .yd-bonus progress::-webkit-progress-value {
-  background: #ad8d50;
+.yd-game .yd-face[data-face='2'] {
+  --y: 90deg;
 }
-.yd-game .yd-bonus progress::-moz-progress-bar {
-  background: #ad8d50;
+.yd-game .yd-face[data-face='5'] {
+  --y: -90deg;
 }
-.yd-game .yd-bonus p {
+.yd-game .yd-face[data-face='3'] {
+  --x: -90deg;
+}
+.yd-game .yd-face[data-face='4'] {
+  --x: 90deg;
+}
+.yd-game .yd-face[data-face='6'] {
+  --y: 180deg;
+}
+.yd-game .yd-face i.pip {
+  width: 68%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(at 60% 75%, #29506b, #062037 72%);
+  box-shadow: 0 1px 1px white;
+}
+.yd-game .yd-face[data-face='1'] .pip {
+  background: radial-gradient(at 55% 80%, #ff6d32, #ae3211);
+  width: 98%;
+}
+.yd-game .yd-die.is-held .yd-perspective {
+  transform: translateY(-8px);
+}
+.yd-game .yd-die.is-held .yd-face {
+  background: linear-gradient(135deg, #ffefa1, #ffb348);
+  border-color: #f8a545;
+  box-shadow: 0 0 0 2px #fff7d4 inset;
+}
+.yd-game .yd-hold {
   font-size: 12px;
-  color: #8a682c;
+  line-height: 1.4;
+  border-radius: 4px;
+  padding: 3px 0;
+  min-height: 23px;
+  text-shadow: 0 1px 4px #001b32;
+  white-space: nowrap;
+  width: 100%;
 }
-.yd-game .yd-settings {
-  margin-top: 25px;
-  border-top: 1px solid #8f9aaa33;
-  padding-top: 18px;
-  color: #94a6b5;
-  font-size: 11px;
-  line-height: 1.9;
+.yd-game .is-held .yd-hold {
+  background: var(--yd-amber);
+  font-weight: 680;
+  color: #432810;
+  text-shadow: none;
 }
-.yd-game .yd-settings summary {
+.yd-game .yd-dice-hint {
+  min-height: 30px;
+  margin: 5px 0 0;
+  padding: 0 17px 17px;
+  color: #e2f4fe;
+  font-size: 13px;
+}
+.yd-game .yd-roll {
+  background: var(--yd-primary);
+  color: var(--yd-on);
+  border: none;
+  min-height: 51px;
+  position: relative;
+  width: 100%;
+  font-size: 17px;
+  letter-spacing: 0.03em;
+  border-radius: 9px;
+  font-weight: 660;
+  margin-top: 13px;
+}
+.yd-game .yd-roll:disabled {
+  opacity: 1;
+  color: var(--yd-muted);
+  background: var(--yd-shade);
+}
+.yd-game .yd-roll span {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 11px/1.4 monospace;
+  border: 1px solid currentColor;
+  opacity: 0.76;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.yd-game .yd-radio {
+  margin-block: 12px;
+  gap: 8px;
+}
+.yd-game .yd-radio button {
+  font-size: 13px;
+  font-weight: 530;
+  min-height: 38px;
+  padding: 6px 11px;
+}
+.yd-game .yd-radio button:last-child {
+  margin-left: auto;
+}
+.yd-game .yd-ai-note {
+  font-size: 14px;
+  line-height: 1.7;
+  background: var(--yd-shade);
+  border-radius: 8px;
+  padding: 14px 17px;
+  display: flex;
+  gap: 0 14px;
+  color: var(--yd-ink);
+}
+.yd-game .yd-ai-note span {
+  flex: none;
+  font-weight: 650;
+  color: var(--yd-primary);
+}
+.yd-game summary {
   cursor: pointer;
-  color: #c6d0d8;
-  letter-spacing: 1px;
+  padding: 12px 0;
+  min-height: 44px;
+  color: var(--yd-primary);
+  font-weight: 620;
+  font-size: 14px;
 }
-.yd-game .yd-settings a {
-  color: #d4b57a;
+.yd-game .yd-settings,
+.yd-game .yd-odds {
+  color: var(--yd-muted);
+  font-size: 13px;
+  margin-top: 6px;
+}
+.yd-game .yd-odds {
+  border-bottom: 1px solid var(--yd-line);
+  padding-bottom: 3px;
+}
+.yd-game .yd-odds > div {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.yd-game .yd-odds b {
+  font-size: 18px;
+  color: var(--yd-primary);
+}
+.yd-game .yd-odds small {
+  font-size: 13px;
+}
+.yd-game :is(.yd-settings, .yd-odds, .yd-result) p {
+  margin: 7px 0;
+  line-height: 1.72;
 }
 .yd-game .yd-controls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding: 18px 0;
+  gap: 9px 18px;
+  margin-bottom: 10px;
 }
 .yd-game .yd-controls label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  font-size: 14px;
+  min-height: 36px;
   flex-wrap: wrap;
-  min-width: 0;
-}
-.yd-game .yd-controls select {
-  background: #21384c;
-  color: #eef1ed;
-  border: 1px solid #566473;
-  border-radius: 5px;
-  padding: 6px;
-  min-width: 0;
-  max-width: 100%;
 }
 .yd-game .yd-controls input {
-  accent-color: #d4b57a;
-  min-width: 0;
-  max-width: 110px;
+  accent-color: var(--yd-primary);
+  width: 18px;
+  height: 18px;
 }
 .yd-game .yd-controls input[type='range'] {
-  width: 100%;
+  width: 100px;
+  height: 32px;
+  margin: 0;
 }
-.yd-game .yd-footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: #7d91a2;
-  padding: 28px 0 0;
+.yd-game select {
+  color: var(--yd-ink);
+  background: var(--yd-paper);
+  max-width: 100%;
 }
 .yd-game .yd-result {
-  border: 1px solid #b59a67;
+  padding: 18px;
+  border: 1px solid var(--yd-line);
   border-radius: 10px;
-  padding: 24px;
-  margin-top: 24px;
-  background: #d4b57a0a;
+  margin: 14px 0;
 }
 .yd-game .yd-result > span {
-  font-size: 11px;
-  color: #d4b57a;
-  letter-spacing: 2px;
+  font-size: 14px;
+  color: var(--yd-primary);
+  font-weight: 650;
 }
 .yd-game .yd-result h2 {
-  font:
-    26px Georgia,
-    'Songti SC',
-    serif;
+  font: 700 26px/1.5 serif;
+  margin-top: 4px;
 }
-.yd-game .yd-result p,
-.yd-game .yd-result li {
-  font-size: 11px;
-  line-height: 1.9;
-  color: #adbdc9;
-}
-.yd-game .yd-result details {
-  margin-top: 20px;
-}
-.yd-game .yd-result summary {
-  font-size: 12px;
-  cursor: pointer;
+.yd-game .yd-result button {
+  margin-top: 5px;
+  background: var(--yd-primary);
+  color: var(--yd-on);
 }
 .yd-game .yd-result ol {
-  padding-left: 20px;
+  padding-left: 1.5rem;
+  color: var(--yd-muted);
+  font-size: 13px;
+}
+.yd-game .yd-result li {
+  margin-bottom: 7px;
+}
+
+.yd-game .yd-card {
+  border: 1px solid var(--yd-line);
+  background: var(--yd-paper);
+  border-radius: 13px;
+  box-shadow: 0 4px 14px #0e25330b;
+  padding: 14px 19px;
+  min-width: 0;
+}
+.yd-game .yd-card-title {
+  margin: 0 0 7px;
+}
+.yd-game .yd-card-title h2 {
+  font:
+    680 20px/1.6 'Songti SC',
+    serif;
+}
+.yd-game .yd-card-title > span,
+.yd-game .yd-quick-head small {
+  font-size: 12px;
+  color: var(--yd-muted);
+}
+.yd-game .yd-columns,
+.yd-game .yd-score-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23% 15%;
+  align-items: center;
+  gap: 8px;
+}
+.yd-game .yd-columns {
+  border-block: 1px solid var(--yd-line);
+  font-size: 12px;
+  color: var(--yd-muted);
+  padding: 4px 0;
+}
+.yd-game .yd-columns > span:not(:first-child),
+.yd-game .yd-ai-score {
+  text-align: center;
+}
+.yd-game .yd-score-row {
+  min-height: 41px;
+  padding-block: 2px;
+  position: relative;
+}
+.yd-game .yd-score-row.lower {
+  border-top: 2px solid var(--yd-line);
+  padding-top: 5px;
+}
+.yd-game .yd-score-row + .yd-score-row:not(.lower) {
+  border-top: 1px solid color-mix(in srgb, var(--yd-line) 58%, transparent);
+}
+.yd-game .yd-score-row b {
+  font-size: 14px;
+  min-width: 36px;
+  display: inline-block;
+}
+.yd-game .yd-score-row small {
+  font-size: 12px;
+  color: var(--yd-muted);
+  font-weight: 450;
+}
+.yd-game .yd-score-row button {
+  padding: 2px 4px;
+  font-size: 15px;
+  min-height: 36px;
+  border-color: transparent;
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+}
+.yd-game .yd-score-row .preview {
+  color: var(--yd-primary);
+  font-weight: 700;
+  background: var(--yd-sky);
+  border: 1px dashed var(--yd-primary);
+  border-radius: 5px;
+}
+.yd-game .yd-score-row .preview small {
+  font-size: 11px;
+  color: inherit;
+}
+.yd-game .yd-score-row .filled {
+  font-weight: 750;
+  opacity: 1;
+}
+.yd-game .yd-score-row button.selected,
+.yd-game .yd-quick button.selected {
+  background: var(--yd-primary);
+  color: var(--yd-on);
+}
+.yd-game .yd-ai-score {
+  color: var(--yd-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.yd-game .yd-score-selection {
+  grid-column: 1/-1;
+  display: grid;
+  gap: 6px;
+  background: var(--yd-shade);
+  padding: 10px 12px 12px;
+  font-size: 13px;
+  border-radius: 9px;
+}
+.yd-game .yd-score-selection b {
+  min-width: 0;
+}
+.yd-game .yd-score-selection > div,
+.yd-game .yd-quick-confirm,
+.yd-game .yd-try,
+.yd-game .yd-dialog > div:not(.yd-school) {
+  display: grid;
+  grid-template-columns: 1fr 1.85fr;
+  gap: 8px;
+}
+.yd-game .yd-score-selection button {
+  font-size: 14px;
+  border-color: var(--yd-line);
+  min-height: 40px;
+}
+.yd-game .yd-score-selection button:last-child,
+.yd-game .yd-quick-confirm button:last-child,
+.yd-game .yd-dialog > div:not(.yd-school) > button:last-child {
+  background: var(--yd-primary);
+  color: var(--yd-on);
+  font-weight: 610;
+}
+.yd-game .yd-bonus {
+  border-top: 2px solid var(--yd-line);
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--yd-muted);
+}
+.yd-game .yd-bonus b {
+  color: var(--yd-ink);
+  font-size: 14px;
+}
+.yd-game .yd-bonus > div {
+  margin: 2px 0;
+}
+.yd-game .yd-bonus progress {
+  border: none;
+  border-radius: 4px;
+  overflow: hidden;
+  width: 100%;
+  background: var(--yd-shade);
+  height: 5px;
+  display: block;
+  margin: 7px 0;
+}
+.yd-game .yd-bonus progress::-webkit-progress-bar {
+  background: var(--yd-shade);
+}
+.yd-game .yd-bonus progress::-webkit-progress-value {
+  background: var(--yd-tint);
+}
+.yd-game .yd-bonus progress::-moz-progress-bar {
+  background: var(--yd-tint);
+}
+.yd-game .yd-bonus p {
+  color: var(--yd-warn);
+}
+.yd-game .yd-quick {
+  margin: 14px 0 5px;
+}
+.yd-game .yd-quick-head {
+  margin-bottom: 7px;
+}
+.yd-game .yd-quick-head span {
+  font-weight: 650;
+}
+.yd-game .yd-quick-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.yd-game .yd-quick-list button {
+  background: var(--yd-paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 3px;
+  font-size: 13px;
+  padding: 2px 7px;
+  min-height: 42px;
+}
+.yd-game .yd-quick-list b {
+  font-size: 16px;
+  color: var(--yd-primary);
+}
+.yd-game .yd-quick-list button.selected b,
+.yd-game .yd-quick-list button.zero b {
+  color: inherit;
+}
+.yd-game .yd-quick-list .zero {
+  color: var(--yd-muted);
+  background: transparent;
+}
+.yd-game .yd-quick-confirm {
+  margin-top: 8px;
+}
+.yd-game .yd-quick-confirm button {
+  min-height: 45px;
+}
+.yd-game .yd-footer {
+  font-size: 12px;
+  color: var(--yd-muted);
+  margin-top: 20px;
+  padding-top: 13px;
+  border-top: 1px solid var(--yd-line);
+  flex-wrap: wrap;
 }
 .yd-game .yd-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999;
-  background: #04101de0;
   display: grid;
   place-items: center;
-  padding: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  background: #071c2dc4;
   backdrop-filter: blur(6px);
+  z-index: 990;
+  padding: 14px;
 }
 .yd-game .yd-dialog {
-  background: #f4f0e6;
-  color: #24394e;
-  max-width: 420px;
+  padding: 23px;
+  background: var(--yd-paper);
+  color: var(--yd-ink);
   border-radius: 15px;
-  padding: 30px;
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: min(100%, 420px);
+  box-shadow: 0 8px 40px #00132b3d;
 }
 .yd-game .yd-dialog h2 {
-  font:
-    25px Georgia,
-    'Songti SC',
-    serif;
-  margin-top: 0;
+  font-size: 22px;
+  font-weight: 670;
 }
-.yd-game .yd-dialog p {
-  font-size: 13px;
-  line-height: 1.8;
-  color: #63707a;
+.yd-game .yd-dialog > p {
+  color: var(--yd-muted);
+  margin: 13px 0 18px;
 }
-.yd-game .yd-dialog > div {
-  display: flex;
-  gap: 10px;
-  margin-top: 24px;
+.yd-game .yd-dialog > div:not(.yd-school) {
+  grid-template-columns: 1fr 1fr;
 }
-.yd-game .yd-dialog button:last-child {
-  background: #24394e;
-  color: #f4f0e6;
+.yd-game .yd-dialog.yd-practice {
+  width: min(100%, 685px);
+  padding: 18px 23px 20px;
 }
-.yd-game .yd-die.is-rolling {
-  animation: yd-roll 0.38s ease-out;
+.yd-game .yd-school-top small {
+  font-size: 14px;
+  font-weight: 510;
+  margin-left: 5px;
+  color: var(--yd-muted);
 }
-@keyframes yd-roll {
-  0% {
-    transform: translateY(-10px) rotate(-20deg);
-  }
-  40% {
-    transform: translateY(8px) rotate(20deg);
-  }
-  70% {
-    transform: translateY(-5px) rotate(-10deg);
-  }
-  100% {
-    transform: rotate(0);
-  }
-}
-@keyframes yd-pulse {
-  50% {
-    opacity: 0.3;
-  }
-}
-@media (max-width: 850px) {
-  .yd-game .yd-layout {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 18px;
-  }
-  .yd-game {
-    padding: 25px 18px;
-  }
-  .yd-game .yd-dices {
-    gap: 10px;
-  }
-  .yd-game .yd-die {
-    height: 54px;
-    width: 54px;
-  }
-  .yd-game .yd-face {
-    padding: 10px;
-    gap: 4px;
-  }
-  .yd-game .yd-hold {
-    top: 70px;
-  }
-  .yd-game .yd-felt {
-    padding: 95px 14px 18px;
-  }
-  .yd-game .yd-scoreline strong {
-    font-size: 36px;
-  }
-  .yd-game .yd-scoreline > div {
-    gap: 10px;
-  }
-  .yd-game .yd-scoreline small {
-    display: none;
-  }
-}
-@media (max-width: 690px) {
-  .yd-game .yd-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .yd-game .yd-header {
-    margin-bottom: 24px;
-    align-items: flex-start;
-  }
-  .yd-game h1 {
-    font-size: 30px;
-  }
-  .yd-game h1 span {
-    display: block;
-    margin: 7px 0 0;
-    font-size: 10px;
-  }
-  .yd-game .yd-header-actions {
-    gap: 5px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    max-width: 160px;
-  }
-  .yd-game .yd-header-actions button {
-    padding: 8px;
-    font-size: 10px;
-  }
-  .yd-game .yd-eyebrow {
-    font-size: 8px;
-    letter-spacing: 1.8px;
-  }
-  .yd-game .yd-scoreline {
-    grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr);
-    padding: 18px 0;
-    margin-bottom: 12px;
-  }
-  .yd-game .yd-scoreline > div:not(.yd-round) {
-    flex-wrap: wrap;
-    gap: 8px;
-    align-content: center;
-  }
-  .yd-game .yd-scoreline span {
-    font-size: 9px;
-  }
-  .yd-game .yd-scoreline strong {
-    font-size: 33px;
-  }
-  .yd-game .yd-scoreline .yd-round strong {
-    font-size: 21px;
-  }
-  .yd-game .yd-felt {
-    padding-top: 77px;
-  }
-  .yd-game .yd-dices {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: clamp(6px, 2vw, 10px);
-    align-items: start;
-  }
-  .yd-game .yd-die {
-    height: auto;
-    width: min(58px, 100%);
-    min-width: 0;
-    aspect-ratio: 1;
-    justify-self: center;
-  }
-  .yd-game .yd-face {
-    padding: 11px;
-  }
-  .yd-game .yd-hold {
-    top: 74px;
-  }
-  .yd-game .yd-dice-hint {
-    margin-top: 10px;
-    min-height: 35px;
-  }
-  .yd-game .yd-ai-note {
-    margin-top: 19px;
-    min-height: 87px;
-  }
-  .yd-game .yd-card {
-    padding: 24px;
-  }
-  .yd-game .yd-score-row {
-    min-height: 47px;
-  }
-  .yd-game .yd-score-row small {
-    font-size: 9px;
-  }
-  .yd-game .yd-settings {
-    margin: 18px 0;
-  }
-  .yd-game .yd-footer {
-    font-size: 8px;
-  }
-  .yd-game .yd-card-title > span {
-    font-size: 10px;
-  }
-}
-@media (max-width: 380px) {
-  .yd-game {
-    padding: 22px 12px;
-  }
-  .yd-game .yd-dices {
-    gap: 6px;
-  }
-  .yd-game .yd-die {
-    width: min(44px, 100%);
-    border-radius: 8px;
-  }
-  .yd-game .yd-face {
-    padding: 8px;
-    gap: 3px;
-  }
-  .yd-game .yd-hold {
-    font-size: 8px;
-    top: 62px;
-  }
-  .yd-game .yd-dices {
-    min-height: 82px;
-  }
-  .yd-game .yd-card {
-    padding: 19px;
-  }
-  .yd-game .yd-scoreline > div:not(.yd-round) {
-    flex-direction: column;
-    gap: 8px;
-  }
-  .yd-game .yd-scoreline > div:last-child {
-    align-items: flex-end;
-  }
-  .yd-game h1 {
-    font-size: 27px;
-  }
-  .yd-game .yd-header-actions {
-    max-width: 118px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .yd-game * {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Deliberate scoring, explicit previews and comfortable touch targets. */
-.yd-game .yd-restore-note {
-  border: 1px solid #d4b57a88;
-  border-radius: 8px;
-  background: #d4b57a10;
-  padding: 14px 16px;
-  color: #e4cd9d;
-  line-height: 1.8;
-  font-size: 13px;
-  margin: 0 0 20px;
-}
-.yd-game .yd-score-row button {
-  min-height: 44px;
-}
-.yd-game .yd-score-row button small {
-  font: 9px/1.1 sans-serif;
-  display: block;
-  color: #80622d;
-  margin: 0 0 2px;
-  letter-spacing: 1px;
-}
-.yd-game .yd-score-row .filled {
-  color: #26374a;
-}
-.yd-game .yd-card-title {
-  flex-wrap: wrap;
-}
-.yd-game .yd-card-title > span {
-  font-size: 11px;
-  line-height: 1.5;
-}
-.yd-game .yd-dice-hint {
-  font-size: 12px;
-}
-.yd-game .yd-score-row small {
-  font-size: 10px;
-  color: #6b777b;
-}
-.yd-game .yd-header-actions button {
-  min-height: 44px;
-}
-.yd-game .yd-controls label {
-  min-height: 40px;
-}
-.yd-game .yd-settings summary {
-  padding: 8px 0;
-}
-.yd-game .yd-dialog button {
-  min-height: 44px;
-}
-.yd-game .yd-hold {
-  font-size: 11px;
-}
-@media (max-width: 380px) {
-  .yd-game .yd-hold {
-    font-size: 9px;
-  }
-  .yd-game .yd-card {
-    padding: 17px;
-  }
-  .yd-game .yd-dice-hint {
-    font-size: 11px;
-  }
-}
-
-.yd-game .yd-score-selection {
-  border: 1px solid #ad8d50;
-  background: #e5d4af44;
-  border-radius: 8px;
-  padding: 12px;
-  margin: 0 0 16px;
-}
-.yd-game .yd-score-selection p {
-  font-size: 12px;
-  line-height: 1.7;
-  margin: 0 0 9px;
-}
-.yd-game .yd-score-selection > div {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.yd-game .yd-score-selection button {
-  min-height: 44px;
-  font-size: 12px;
-}
-.yd-game .yd-score-selection button:last-child {
-  background: #24394e;
-  color: #fffdf5;
-}
-.yd-game .yd-score-row .selected {
-  border: 2px solid #80622d;
-  background: #e5d4af;
-}
-
-.yd-game .yd-score-selection {
-  grid-column: 1/-1;
-  margin: 4px 0 8px;
-}
-/* Quick score picker under the dice (phones / touch screens only). */
-.yd-game .yd-quick {
-  margin-top: 14px;
-  padding: 14px;
-  border: 1px solid #d4b57a44;
-  border-radius: 6px;
-  background: #ffffff06;
-}
-.yd-game .yd-quick-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.yd-game .yd-quick-head span {
-  color: var(--yd-brass);
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-.yd-game .yd-quick-head small {
-  color: #a6b6c4;
-  font-size: 10px;
-}
-.yd-game .yd-quick-list {
+.yd-game .yd-chart {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 6px;
-}
-.yd-game .yd-quick-list button {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 1px solid #d4b57a55;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--yd-paper);
-  font-size: 12px;
-}
-.yd-game .yd-quick-list button b {
-  color: var(--yd-brass);
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-}
-.yd-game .yd-quick-list button.zero {
-  opacity: 0.6;
-}
-.yd-game .yd-quick-list button.selected {
-  background: var(--yd-brass);
-  color: var(--yd-navy);
-  opacity: 1;
-}
-.yd-game .yd-quick-list button.selected b {
-  color: var(--yd-navy);
-}
-.yd-game .yd-quick-confirm {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
   margin-top: 10px;
 }
-.yd-game .yd-quick-confirm button {
-  min-height: 44px;
-  padding: 10px 14px;
-  border-radius: 5px;
-  border: 1px solid #d4b57a88;
-  background: transparent;
-  color: var(--yd-paper);
+.yd-game .yd-chart button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  line-height: 1.4;
+  padding: 4px;
+  font-size: 13px;
+  border-color: transparent;
+  min-height: 41px;
 }
-.yd-game .yd-quick-confirm button:last-child {
-  background: var(--yd-brass);
-  color: var(--yd-navy);
+.yd-game .yd-chart button > span {
+  width: 100%;
+  border-radius: 5px;
+}
+.yd-game .yd-chart b {
   font-weight: 600;
 }
-/* Touch screens have no space bar to press: hide the keyboard hint. */
+.yd-game .yd-chart small {
+  display: flex;
+  gap: 3px;
+}
+.yd-game .yd-chart small i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--yd-line);
+}
+.yd-game .yd-chart small i[data-lit='true'] {
+  background: var(--yd-primary);
+}
+.yd-game .yd-school-sub {
+  font-weight: 600;
+  color: var(--yd-primary);
+  padding: 10px 0;
+  gap: 6px;
+}
+.yd-game .yd-school-sub > span {
+  margin-right: auto;
+}
+.yd-game .yd-school-sub button {
+  font-size: 13px;
+  min-height: 36px;
+}
+.yd-game .yd-school .yd-felt {
+  padding: 20px 10px 0;
+}
+.yd-game .yd-school .yd-sea:after {
+  background: linear-gradient(#082641a6, #09233e78 38%, #09233eef);
+}
+.yd-game .yd-school h3 {
+  font-size: 22px;
+  text-shadow: 0 2px 9px #0c1122a6;
+  line-height: 1.35;
+  margin-bottom: 18px;
+  color: white;
+}
+.yd-game .yd-proof {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 13px 0;
+}
+.yd-game .yd-proof strong {
+  font-size: 15px;
+  color: var(--yd-primary);
+}
+.yd-game .yd-proof span,
+.yd-game .yd-proof p {
+  font-size: 13px;
+  color: var(--yd-muted);
+}
+.yd-game .yd-proof p {
+  width: 100%;
+}
+.yd-game .yd-try button {
+  margin: 0;
+  min-height: 45px;
+  font-size: 15px;
+}
+@media (hover: hover) {
+  .yd-game button:not(:disabled, .yd-die):hover {
+    border-color: var(--yd-primary);
+    box-shadow: inset 0 0 0 1px var(--yd-primary);
+  }
+  .yd-game .yd-die:not(:disabled, .is-held):hover .yd-perspective {
+    transform: translateY(-4px);
+  }
+  .yd-game .yd-roll:not(:disabled):hover {
+    box-shadow: 0 2px 0 0 var(--yd-ink);
+    filter: brightness(1.11);
+  }
+}
 @media (hover: none), (pointer: coarse) {
   .yd-game .yd-roll span {
     display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .yd-game .yd-perspective,
+  .yd-game .yd-chart button {
+    transition:
+      background-color 0.18s,
+      transform 0.16s;
+  }
+  .yd-game .yd-die.is-rolling .yd-cube {
+    animation: yd-roll 0.37s cubic-bezier(0.24, 0.52, 0.42, 0.98);
+  }
+  .yd-game .yd-score-selection,
+  .yd-game .yd-proof p,
+  .yd-game .yd-quick-confirm {
+    animation: yd-in 0.17s ease-out;
+  }
+  .yd-game .yd-status-dot.thinking {
+    animation: yd-thinking 1s ease-in-out infinite;
+  }
+  .yd-game .yd-sea > div {
+    animation: yd-in 0.62s ease-out;
+  }
+  @keyframes yd-roll {
+    0% {
+      transform: translate3d(var(--drift), -3%, calc(var(--die)*-0.5))
+        rotateX(115deg) rotateY(-95deg);
+    }
+    32% {
+      transform: translate3d(calc(var(--drift)*0.6), -50%, 0) rotateZ(13deg)
+        rotateX(calc(var(--rx) - 170deg)) rotateY(calc(var(--ry) + 120deg));
+    }
+    74% {
+      transform: translate3d(0, 3%, calc(var(--die)*-0.5))
+        rotateX(calc(var(--rx) - 45deg)) rotateY(calc(var(--ry) + 20deg));
+    }
+    87% {
+      transform: translate3d(0, -10%, calc(var(--die)*-0.5))
+        rotateX(calc(var(--rx) + 6deg)) rotateY(calc(var(--ry) - 5deg));
+    }
+  }
+  @keyframes yd-in {
+    from {
+      opacity: 0.4;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes yd-thinking {
+    50% {
+      opacity: 0.3;
+    }
+  }
+}
+@media (max-width: 935px) {
+  .yd-game {
+    padding: 14px 18px;
+  }
+  .yd-game .yd-layout {
+    grid-template-columns: minmax(0, 1.19fr) minmax(310px, 1fr);
+    gap: 18px;
+  }
+  .yd-game .yd-dices {
+    --die: 6.74vw;
+    gap: 1.52vw;
+  }
+  .yd-game .yd-scoreline > div {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .yd-game .yd-scoreline small {
+    font-size: 11px;
+  }
+  .yd-game .yd-scoreline .yd-round {
+    padding: 0 12px;
+  }
+  .yd-game .yd-card {
+    padding: 14px;
+  }
+  .yd-game .yd-score-row b {
+    min-width: 33px;
+  }
+  .yd-game .yd-score-row small {
+    font-size: 11px;
+  }
+  .yd-game .yd-ai-note {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .yd-game .yd-card-title > span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 760px) {
+  .yd-game {
+    padding: 10px 14px 15px;
+  }
+  .yd-game .yd-shell {
+    max-width: 536px;
+  }
+  .yd-game .yd-header {
+    margin-bottom: 13px;
+    padding-bottom: 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .yd-game .yd-header h1 {
+    font-size: 20px;
+    gap: 4px;
+  }
+  .yd-game h1 svg {
+    width: 29px;
+  }
+  .yd-game h1 span,
+  .yd-game .yd-training small {
+    display: none;
+  }
+  .yd-game .yd-header-actions {
+    gap: 5px;
+  }
+  .yd-game .yd-header-actions button {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  .yd-game .yd-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yd-game .yd-scoreline {
+    gap: 6px;
+    padding-bottom: 7px;
+  }
+  .yd-game .yd-scoreline > div {
+    font-size: 14px;
+    gap: 4px 7px;
+  }
+  .yd-game .yd-scoreline strong {
+    font-size: 25px;
+  }
+  .yd-game .yd-scoreline .yd-round {
+    padding-inline: 11px;
+    gap: 4px;
+  }
+  .yd-game .yd-round strong {
+    font-size: 19px;
+  }
+  .yd-game .yd-turn-label {
+    margin: 0 0 7px;
+  }
+  .yd-game .yd-dices {
+    --die: clamp(43px, 13vw, 68px);
+    gap: clamp(9px, 3.04vw, 17px);
+    padding: 9px 0 4px;
+  }
+  .yd-game .yd-felt {
+    border-radius: 12px;
+  }
+  .yd-game .yd-watermark {
+    min-height: 110px;
+    padding: 14px 17px 0;
+    gap: 3px;
+  }
+  .yd-game .yd-watermark strong {
+    font-size: 23px;
+  }
+  .yd-game .yd-watermark i {
+    width: 10px;
+  }
+  .yd-game .yd-die {
+    gap: 12px;
+  }
+  .yd-game .yd-hold {
+    font-size: 11px;
+    min-height: 20px;
+  }
+  .yd-game .yd-dice-hint {
+    font-size: 12px;
+    padding: 0 10px 12px;
+    margin-top: 1px;
+    min-height: 47px;
+    display: grid;
+    place-items: center;
+  }
+  .yd-game .yd-roll {
+    min-height: 46px;
+    margin-top: 10px;
+  }
+  .yd-game .yd-card {
+    padding: 14px 16px;
+  }
+  .yd-game .yd-score-row {
+    min-height: 49px;
+  }
+  .yd-game .yd-score-row button {
+    min-height: 44px;
+  }
+  .yd-game .yd-score-row small {
+    font-size: 12px;
+  }
+  .yd-game .yd-quick {
+    margin-top: 10px;
+  }
+  .yd-game .yd-quick-list button {
+    min-height: 42px;
+  }
+  .yd-game .yd-radio button {
+    padding-inline: 8px;
+  }
+  .yd-game .yd-controls {
+    gap: 8px;
+  }
+  .yd-game .yd-controls label,
+  .yd-game .yd-controls select {
+    font-size: 13px;
+  }
+  .yd-game .yd-footer {
+    gap: 6px;
+  }
+  .yd-game .yd-overlay {
+    padding: 9px;
+  }
+  .yd-game .yd-dialog.yd-practice {
+    padding: 13px;
+    max-height: calc(100dvh - 18px);
+  }
+  .yd-game .yd-dialog h2 {
+    font-size: 20px;
+  }
+  .yd-game .yd-chart {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px 3px;
+  }
+  .yd-game .yd-chart button {
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+    gap: 2px;
+    padding: 3px;
+    font-size: 12px;
+  }
+  .yd-game .yd-chart button > span {
+    width: clamp(22px, 8.4vw, 44px);
+    grid-row: 1/3;
+  }
+  .yd-game .yd-school-sub button {
+    padding: 5px 8px;
+  }
+  .yd-game .yd-school-sub {
+    font-size: 13px;
+  }
+  .yd-game .yd-school .yd-felt {
+    padding: 15px 3px 0;
+  }
+  .yd-game .yd-school h3 {
+    font-size: 18px;
+  }
+  .yd-game .yd-school .yd-dices {
+    --die: min(12.7vw, 66px);
+  }
+  .yd-game .yd-proof span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 405px) {
+  .yd-game .yd-scoreline > div:not(.yd-round) small {
+    display: block;
+    flex-basis: 100%;
+    line-height: 1.1;
+  }
+  .yd-game .yd-scoreline > div:last-child small {
+    text-align: right;
+  }
+  .yd-game .yd-header-actions button {
+    padding: 4px 6px;
+  }
+  .yd-game .yd-score-row small {
+    font-size: 11px;
+  }
+  .yd-game .yd-proof {
+    gap: 3px;
+  }
+}
+@media (max-width: 366px) {
+  .standalone-room
+    .yd-game
+    .yd-header-actions:has(button:nth-child(4))
+    button:nth-child(2) {
+    display: none;
+  }
+  .yd-game .yd-round {
+    flex-direction: column;
+  }
+  .yd-game .yd-scoreline .yd-round {
+    gap: 0;
+  }
+
+  .yd-game {
+    padding: 9px 10px 14px;
+  }
+  .yd-game .yd-header-actions {
+    gap: 3px;
+  }
+  .yd-game .yd-header-actions button {
+    font-size: 12px;
+    padding: 4px 5px;
+    min-height: 36px;
+  }
+  .yd-game .yd-header h1 {
+    font-size: 19px;
+  }
+  .yd-game h1 svg {
+    width: 24px;
+  }
+  .yd-game .yd-card {
+    padding: 10px;
+  }
+  .yd-game .yd-quick-list {
+    gap: 4px;
+  }
+  .yd-game .yd-quick-list button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .yd-game .yd-odds > div {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .yd-game .yd-radio button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .yd-game .yd-chart button {
+    display: flex;
+    flex-direction: column;
+    font-size: 11px;
+    align-items: center;
+    gap: 1px;
+  }
+  .yd-game .yd-chart button > span {
+    width: 100%;
+    height: 30px;
+    object-fit: cover;
+  }
+  .yd-game .yd-hold {
+    font-size: 10px;
+  }
+  .yd-game .yd-quick-confirm {
+    grid-template-columns: 1fr 2.5fr;
   }
 }
