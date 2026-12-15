@@ -144,3 +144,20 @@ describe('朗顿蚂蚁高速路', () => {
     ).toBeGreaterThan(9000);
   });
 });
+
+it('轨迹标本可以按一个周期推进，换到四只实验不会延续旧高速路', () => {
+  render(<LangtonAnt />);
+  fireEvent.click(screen.getByRole('button', { name: /高速路/ }));
+  expect(steps()).toBe('11,000');
+  fireEvent.click(screen.getByRole('button', { name: /走一个周期/ }));
+  expect(steps()).toBe('11,104');
+  fireEvent.click(screen.getByRole('button', { name: /四座岛/ }));
+  expect(steps()).toBe('2,800');
+  expect(ants()).toBe('4');
+  expect(screen.queryByTestId('langton-highway')).toBeNull();
+  press('n');
+  expect(steps()).toBe('2,801');
+  press('r');
+  expect(ants()).toBe('1');
+  expect(steps()).toBe('0');
+});

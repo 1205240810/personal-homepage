@@ -5,7 +5,25 @@ import {
   useState,
   type PointerEvent as RPointerEvent,
 } from 'react';
-import { Pause, Play, Save, FolderOpen, Trash2 } from 'lucide-react';
+import {
+  Pause,
+  Play,
+  Save,
+  FolderOpen,
+  Trash2,
+  SkipForward,
+  Undo2,
+  Eraser,
+  Hourglass,
+  Droplets,
+  BrickWall,
+  Flame,
+  Leaf,
+  Cloud,
+  Droplet,
+  MountainSnow,
+  RotateCcw,
+} from 'lucide-react';
 import { mulberry32 } from '@/lib/games/kit';
 import {
   ELEMENTS,
@@ -24,7 +42,6 @@ import {
   type SandSave,
 } from '@/lib/games/sand';
 import {
-  cssColors,
   useHydrated,
   useLocalRecords,
   useReducedMotion,
@@ -33,9 +50,18 @@ import {
 import './kit.css';
 import './sand.css';
 
-export const SAND_W = 240;
-export const SAND_H = 160;
-type Rgb = [number, number, number];
+import {
+  copySand,
+  growGarden,
+  SAND_W,
+  SAND_H,
+  GARDENS,
+  type GardenId,
+} from '@/lib/games/sand-gardens';
+export { SAND_W, SAND_H };
+import { useCue } from './atlas/sound';
+import { SandSky } from './atlas/sand-sky';
+import { sandPalette, paintSand } from './atlas/sand-render';
 type Stroke = { x: number; y: number; px: number; py: number; down: boolean };
 
 /** Commit the unpainted segment, including the last move before pointerup. */
@@ -61,83 +87,6 @@ function paintStroke(
     );
   p.px = p.x;
   p.py = p.y;
-}
-
-const BASE: Record<'default' | 'tech', Rgb[]> = {
-  // empty, sand, water, wall, fire, plant, smoke, oil
-  default: [
-    [0, 0, 0],
-    [214, 180, 112],
-    [64, 132, 208],
-    [96, 100, 94],
-    [236, 112, 40],
-    [72, 150, 64],
-    [150, 150, 150],
-    [92, 64, 40],
-  ],
-  tech: [
-    [0, 0, 0],
-    [240, 205, 120],
-    [61, 190, 255],
-    [70, 92, 112],
-    [255, 140, 60],
-    [80, 230, 140],
-    [120, 140, 160],
-    [170, 110, 255],
-  ],
-};
-function buildPalette(bg: Rgb, tech: boolean): Uint8Array {
-  // 8 elements × 32 shades × rgb.
-  const out = new Uint8Array(8 * 32 * 3);
-  const base = BASE[tech ? 'tech' : 'default'];
-  for (let e = 0; e < 8; e++)
-    for (let v = 0; v < 32; v++) {
-      const j = (e * 32 + v) * 3;
-      const c = e === 0 ? bg : base[e];
-      const k = e === 0 ? 0 : (v - 16) * (e === 4 ? 3 : 1.4);
-      out[j] = Math.max(0, Math.min(255, c[0] + k));
-      out[j + 1] = Math.max(0, Math.min(255, c[1] + k));
-      out[j + 2] = Math.max(0, Math.min(255, c[2] + k));
-    }
-  return out;
-}
-function paintImage(d: Uint8ClampedArray, s: Sand, pal: Uint8Array) {
-  const { cells, life } = s;
-  for (let i = 0; i < cells.length; i++) {
-    const p = (cells[i] * 32 + (life[i] & 31)) * 3;
-    const j = i * 4;
-    d[j] = pal[p];
-    d[j + 1] = pal[p + 1];
-    d[j + 2] = pal[p + 2];
-    d[j + 3] = 255;
-  }
-}
-function parseRgb(ctx: CanvasRenderingContext2D, color: string): Rgb {
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 1, 1);
-  const d = ctx.getImageData(0, 0, 1, 1).data;
-  return [d[0], d[1], d[2]];
-}
-function demoScene(): Sand {
-  const s = createSand(SAND_W, SAND_H);
-  const r = mulberry32(7);
-  const wall = (x0: number, y0: number, x1: number, y1: number) => {
-    for (let y = y0; y <= y1; y++)
-      for (let x = x0; x <= x1; x++) paint(s, x, y, 0, 3, r, true);
-  };
-  wall(20, 110, 110, 111);
-  wall(140, 140, 220, 141);
-  wall(140, 100, 141, 141);
-  wall(219, 100, 220, 141);
-  for (let y = 118; y < 140; y++)
-    for (let x = 142; x < 219; x++) paint(s, x, y, 0, 2, r, true);
-  for (let y = 112; y < 118; y++)
-    for (let x = 142; x < 219; x++) paint(s, x, y, 0, 7, r, true);
-  for (let y = 80; y < 110; y++)
-    for (let x = 25; x < 105; x++)
-      if (r() < 0.25) paint(s, x, y, 0, 5, r, true);
-  paint(s, 70, 30, 12, SAND, r, true);
-  return s;
 }
 
 export function FallingSand() {
@@ -166,8 +115,100 @@ export function FallingSand() {
   const running = runningPick ?? true;
   const speed = stepsPerFrame ?? (reduced ? 1 : 2);
 
+  const cue = useCue();
+  const history = useRef<{ scene: Sand; id: GardenId | null; step: number }[]>(
+    [],
+  );
+  const [depth, setDepth] = useState(0);
+  const [garden, setGarden] = useState<GardenId | null>('bay');
+  const [sky, setSky] = useState(true);
+  const [notice, setNotice] = useState('');
+  const [step, setStep] = useState(0);
+  const time = useRef(0);
+  const dirty = useRef(true);
+  const nib = useRef<HTMLSpanElement>(null);
+  const strokeId = useRef<number | null>(null);
+  const study = GARDENS.find((row) => row.id === garden);
+  const selected = ELEMENTS.find((e) => e.id === element)!;
+  function note(msg: string) {
+    setAnnounce(msg);
+    setNotice(msg);
+  }
+  function remember() {
+    const stack = history.current;
+    if (stack.length >= 12) stack.shift();
+    stack.push({ scene: copySand(sim()), id: garden, step: time.current });
+    setDepth(stack.length);
+  }
+  function install(s: Sand, id: GardenId | null, n = 0) {
+    pointer.current = null;
+    strokeId.current = null;
+    simRef.current = s;
+    time.current = n;
+    setStep(n);
+    setGarden(id);
+    setCounts(countElements(s));
+    dirty.current = true;
+  }
+  function undo() {
+    const last = history.current.pop();
+    if (!last) return;
+    install(last.scene, last.id, last.step);
+    setDepth(history.current.length);
+    setRunning(false);
+    cue('undo');
+    note('已回到操作前，画布暂停');
+  }
+  function experiment(item: (typeof GARDENS)[number]) {
+    remember();
+    install(growGarden(item.id), item.id);
+    setRunning(false);
+    setElement(item.brush);
+    setBrush(4);
+    setSky(true);
+    cue('open');
+    note('已载入' + item.title + '，点继续或单步观察');
+    if (window.innerWidth <= 780)
+      canvasRef.current?.closest('.sand-desk')?.scrollIntoView?.({
+        block: 'nearest',
+        behavior: reduced ? 'instant' : 'smooth',
+      });
+  }
+  function once() {
+    setRunning(false);
+    stepSand(sim(), rngRef.current);
+    setStep(++time.current);
+    setCounts(countElements(sim()));
+    dirty.current = true;
+    cue('tick');
+    setNotice('已推进一帧，画布暂停');
+  }
+  function toggleRun() {
+    if (running) {
+      setStep(time.current);
+      setCounts(countElements(sim()));
+    }
+    setRunning(!running);
+    cue(running ? 'pass' : 'ready');
+    setNotice('');
+  }
+  function choose(id: Element) {
+    setElement(id);
+    cue('select', id);
+    setNotice('');
+    setAnnounce('选择' + ELEMENTS.find((item) => item.id === id)?.name);
+  }
+  function preview(at: [number, number] | null) {
+    const tip = nib.current;
+    if (!tip) return;
+    tip.hidden = at === null;
+    if (at) {
+      tip.style.left = ((at[0] + 0.5) / SAND_W) * 100 + '%';
+      tip.style.top = ((at[1] + 0.5) / SAND_H) * 100 + '%';
+    }
+  }
   function sim() {
-    if (!simRef.current) simRef.current = demoScene();
+    if (!simRef.current) simRef.current = growGarden('bay');
     return simRef.current;
   }
   const live = useRef({ running, speed, element, brush });
@@ -184,12 +225,10 @@ export function FallingSand() {
     off.height = SAND_H;
     const octx = off.getContext('2d', { willReadFrequently: true });
     if (!octx) return;
-    if (!simRef.current) simRef.current = demoScene();
-    const bg = parseRgb(
-      octx,
-      cssColors(canvas, { 'games-paper': '#f6f5f1' })['games-paper'],
-    );
-    const pal = buildPalette(bg, theme === 'tech');
+    if (!simRef.current) simRef.current = growGarden('bay');
+    const pal = sandPalette(theme === 'tech');
+    dirty.current = true;
+    setCounts(countElements(simRef.current));
     const img = octx.createImageData(SAND_W, SAND_H);
     const r = rngRef.current;
     let raf = 0;
@@ -200,12 +239,24 @@ export function FallingSand() {
       const l = live.current;
       const p = pointer.current;
       if (p?.down) paintStroke(s, p, l.brush, l.element, r);
-      if (l.running) for (let k = 0; k < l.speed; k++) stepSand(s, r);
-      paintImage(img.data, s, pal);
-      octx.putImageData(img, 0, 0);
+      if (l.running) {
+        for (let k = 0; k < l.speed; k++) stepSand(s, r);
+        time.current += l.speed;
+      }
       const dpr = Math.min(devicePixelRatio || 1, 2);
       const cw = Math.round(canvas.clientWidth * dpr),
         ch = Math.round(canvas.clientHeight * dpr);
+      if (
+        !l.running &&
+        !p?.down &&
+        !dirty.current &&
+        cw === canvas.width &&
+        ch === canvas.height
+      )
+        return;
+      dirty.current = false;
+      paintSand(img.data, s, pal);
+      octx.putImageData(img, 0, 0);
       if (canvas.width !== cw || canvas.height !== ch) {
         canvas.width = cw;
         canvas.height = ch;
@@ -214,11 +265,13 @@ export function FallingSand() {
       const ox = (cw - SAND_W * scale) / 2,
         oy = (ch - SAND_H * scale) / 2;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = `rgb(${bg.join(',')})`;
-      ctx.fillRect(0, 0, cw, ch);
+      ctx.clearRect(0, 0, cw, ch);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(off, ox, oy, SAND_W * scale, SAND_H * scale);
-      if (++frames % 15 === 0) setCounts(countElements(s));
+      if (++frames % 15 === 0) {
+        setCounts(countElements(s));
+        setStep(time.current);
+      }
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -236,29 +289,59 @@ export function FallingSand() {
     ];
   }
   function onDown(e: RPointerEvent<HTMLCanvasElement>) {
+    if (strokeId.current !== null || e.button !== 0) return;
+    strokeId.current = e.pointerId;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const [x, y] = toGrid(e);
+    remember();
+    setNotice('');
+    preview([x, y]);
     pointer.current = { x, y, px: x, py: y, down: true };
     paint(sim(), x, y, brush, element, rngRef.current);
+    dirty.current = true;
+    cue(element === EMPTY ? 'erase' : 'place', element);
   }
   function onMove(e: RPointerEvent<HTMLCanvasElement>) {
+    if (strokeId.current !== null && strokeId.current !== e.pointerId) return;
+    const [x, y] = toGrid(e);
+    preview([x, y]);
     const p = pointer.current;
     if (!p?.down) return;
-    const [x, y] = toGrid(e);
     p.x = x;
     p.y = y;
+    if (!running) {
+      paintStroke(sim(), p, brush, element, rngRef.current);
+      dirty.current = true;
+    }
   }
-  function onUp() {
+  function finish() {
     const p = pointer.current;
-    if (p?.down) paintStroke(sim(), p, brush, element, rngRef.current);
+    if (!p) return;
+    if (p.down) paintStroke(sim(), p, brush, element, rngRef.current);
     pointer.current = null;
+    strokeId.current = null;
+    dirty.current = true;
+    setCursor([
+      Math.max(0, Math.min(SAND_W - 1, p.x)),
+      Math.max(0, Math.min(SAND_H - 1, p.y)),
+    ]);
     setCounts(countElements(sim()));
   }
-
+  function onUp(e: RPointerEvent<HTMLCanvasElement>) {
+    if (e.pointerId !== strokeId.current) return;
+    if (e.type === 'pointerup' && pointer.current) {
+      const [x, y] = toGrid(e);
+      pointer.current.x = x;
+      pointer.current.y = y;
+    }
+    finish();
+    if (e.pointerType !== 'mouse') preview(null);
+  }
   function clear() {
-    simRef.current = createSand(SAND_W, SAND_H);
-    setCounts(Array.from({ length: 8 }, () => 0));
-    setAnnounce('已清空');
+    remember();
+    install(createSand(SAND_W, SAND_H), null);
+    note('已清空');
+    cue('reset');
   }
   function saveScene() {
     const r = writeSave({
@@ -267,18 +350,24 @@ export function FallingSand() {
       rle: encodeScene(sim()),
       savedAt: new Date().toISOString(),
     });
-    setAnnounce(r === 'saved' ? '场景已存到本机' : '本机存储不可用');
+    note(r === 'saved' ? '场景已存到本机' : '本机存储不可用');
+    cue(r === 'saved' ? 'connect' : 'block');
   }
   function loadScene() {
     if (!save) return;
     const s = decodeScene(save.rle, save.width, save.height);
     if (s && s.width === SAND_W && s.height === SAND_H) {
-      simRef.current = s;
-      setCounts(countElements(s));
-      setAnnounce('已读取存档');
+      remember();
+      install(s, null);
+      note('已读取存档');
+      cue('open');
     }
   }
   function stampCursor(x: number, y: number) {
+    remember();
+    dirty.current = true;
+    preview([x, y]);
+    cue(element === EMPTY ? 'erase' : 'place', element);
     paint(sim(), x, y, brush, element, rngRef.current);
     setCounts(countElements(sim()));
   }
@@ -314,6 +403,7 @@ export function FallingSand() {
           ),
         );
         setCursor([nx, ny]);
+        preview([nx, ny]);
         setAnnounce(`画笔在 (${nx}, ${ny})`);
         return;
       }
@@ -327,12 +417,13 @@ export function FallingSand() {
       }
       const el = ELEMENTS.find((x) => x.key === e.key);
       if (el) {
-        setElement(el.id);
-        setAnnounce(`选择${el.name}`);
+        choose(el.id);
         return;
       }
       const map: Record<string, () => void> = {
-        ' ': () => setRunning(!running),
+        ' ': toggleRun,
+        n: once,
+        z: undo,
         c: clear,
         '[': () => setBrush((b) => Math.max(0, b - 1)),
         ']': () => setBrush((b) => Math.min(12, b + 1)),
@@ -354,20 +445,28 @@ export function FallingSand() {
   }, []);
 
   const total = counts.reduce((a, b, i) => (i === EMPTY ? a : a + b), 0);
+  const icons = [
+    Eraser,
+    Hourglass,
+    Droplets,
+    BrickWall,
+    Flame,
+    Leaf,
+    Cloud,
+    Droplet,
+  ];
   return (
     <div className="kit sand" ref={rootRef}>
-      <header className="kit-head">
-        <div>
-          <p className="kit-kicker">
-            FALLING SAND · {SAND_W}×{SAND_H}
-          </p>
-          <h2 className="kit-sr">落沙模拟</h2>
-        </div>
-        <div className="kit-row" role="toolbar" aria-label="运行控制">
+      <div className="sand-desk">
+        <div
+          className="kit-row sand-tools"
+          role="toolbar"
+          aria-label="运行控制"
+        >
           <button
             type="button"
             className="kit-primary"
-            onClick={() => setRunning(!running)}
+            onClick={toggleRun}
             aria-label={running ? '暂停 (空格)' : '继续 (空格)'}
           >
             {running ? (
@@ -377,88 +476,197 @@ export function FallingSand() {
             )}
             {running ? '暂停' : '继续'}
           </button>
-          <button type="button" onClick={clear} aria-label="清空 (C)">
-            <Trash2 size={16} aria-hidden="true" />
+          <button
+            type="button"
+            onClick={once}
+            aria-label="单步 (N)"
+            title="暂停并前进一步"
+          >
+            <SkipForward size={16} />
+            单步
           </button>
-          <button type="button" onClick={saveScene} aria-label="存到本机 (S)">
-            <Save size={16} aria-hidden="true" />
+          <button
+            type="button"
+            onClick={undo}
+            disabled={!depth}
+            aria-label="撤回操作 (Z)"
+            title="回到操作前并暂停"
+          >
+            <Undo2 size={16} />
+            <span>撤回</span>
+          </button>
+          <button
+            type="button"
+            onClick={clear}
+            aria-label="清空 (C)"
+            title="清空"
+          >
+            <Trash2 size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSky(!sky)}
+            aria-pressed={sky}
+            aria-label="显示山景"
+            title="显示山景"
+          >
+            <MountainSnow size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={saveScene}
+            aria-label="存到本机 (S)"
+            title="存到本机"
+          >
+            <Save size={16} />
           </button>
           <button
             type="button"
             onClick={loadScene}
             disabled={!hydrated || !save}
             aria-label="读取存档 (L)"
+            title="读取存档"
           >
-            <FolderOpen size={16} aria-hidden="true" />
+            <FolderOpen size={16} />
           </button>
         </div>
-      </header>
-
-      <fieldset className="kit-row sand-elements" aria-label="元素">
-        {ELEMENTS.map((el) => (
-          <button
-            key={el.id}
-            type="button"
-            aria-pressed={element === el.id}
-            onClick={() => setElement(el.id)}
-            title={`${el.note}（${el.key}）`}
-          >
-            <i className={`sand-swatch is-${el.id}`} aria-hidden="true" />
-            {el.name}
-            <small className="kit-mono">{el.key}</small>
-          </button>
-        ))}
-      </fieldset>
-
-      <div className="kit-row">
-        <label>
-          笔刷
-          <input
-            type="range"
-            min={0}
-            max={12}
-            value={brush}
-            onChange={(e) => setBrush(Number(e.target.value))}
-            aria-valuetext={`半径 ${brush}`}
+        <div
+          className="sand-field"
+          data-running={running}
+          data-night={theme === 'tech'}
+        >
+          {sky && <SandSky night={theme === 'tech'} />}
+          <canvas
+            ref={canvasRef}
+            className="kit-canvas sand-canvas"
+            tabIndex={0}
+            aria-label="落沙画布。按住拖动撒元素，键盘用方向键移动画笔，回车放下"
+            onPointerDown={onDown}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+            onLostPointerCapture={() => finish()}
+            onPointerLeave={() => preview(null)}
+            onBlur={() => preview(null)}
+            onFocus={(e) => {
+              if (e.currentTarget.matches(':focus-visible')) preview(cursor);
+            }}
+            onContextMenu={(e) => e.preventDefault()}
           />
-          <span className="kit-mono">{brush * 2 + 1}px</span>
-        </label>
-        <label>
-          速度
-          <input
-            type="range"
-            min={1}
-            max={4}
-            value={speed}
-            onChange={(e) => setStepsPerFrame(Number(e.target.value))}
-            aria-valuetext={`每帧 ${speed} 步`}
+          <span
+            ref={nib}
+            className="sand-nib"
+            hidden
+            aria-hidden="true"
+            style={{ width: ((brush * 2 + 1) / SAND_W) * 100 + '%' }}
           />
-          <span className="kit-mono">×{speed}</span>
-        </label>
-        <span className="kit-stats">
+        </div>
+        <div className="sand-readouts">
           <span>
             颗粒 <strong data-testid="sand-total">{total}</strong>
           </span>
-        </span>
+          <span>
+            演化{' '}
+            <strong data-testid="sand-step">
+              {step.toLocaleString('en-US')}
+            </strong>{' '}
+            步
+          </span>
+          <span>{running ? '运行中' : '已暂停'}</span>
+        </div>
+        <fieldset className="sand-elements" aria-label="元素">
+          {ELEMENTS.map((el) => {
+            const Icon = icons[el.id];
+            return (
+              <button
+                key={el.id}
+                type="button"
+                aria-pressed={element === el.id}
+                onClick={() => choose(el.id)}
+                title={el.note + '（' + el.key + '）'}
+              >
+                <i className={'sand-swatch is-' + el.id} aria-hidden="true">
+                  <Icon size={19} />
+                </i>
+                {el.name}
+                <small className="kit-mono">{el.key}</small>
+              </button>
+            );
+          })}
+        </fieldset>
+        <div className="kit-row sand-knobs">
+          <label>
+            笔刷
+            <input
+              type="range"
+              min={0}
+              max={12}
+              value={brush}
+              onChange={(e) => setBrush(Number(e.target.value))}
+              aria-valuetext={'半径 ' + brush}
+            />
+            <strong className="kit-mono">{brush * 2 + 1}px</strong>
+          </label>
+          <label>
+            速度
+            <input
+              type="range"
+              min={1}
+              max={4}
+              value={speed}
+              onChange={(e) => setStepsPerFrame(Number(e.target.value))}
+              aria-valuetext={'每帧 ' + speed + ' 步'}
+            />
+            <strong className="kit-mono">×{speed}</strong>
+          </label>
+        </div>
+        <p className="sand-tip">
+          <b>{selected.name}</b> {selected.note}。
+          {notice || '按住拖动画笔，按单步可暂停观察。'}
+        </p>
       </div>
-
-      <canvas
-        ref={canvasRef}
-        className="kit-canvas sand-canvas"
-        tabIndex={0}
-        aria-label="落沙画布。按住拖动撒元素；键盘用方向键移动画笔，回车放下"
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-      />
-      <p className="kit-help">
-        {ELEMENTS.find((x) => x.id === element)?.note}。键盘：1–7 选元素、0
-        橡皮，[ ] 笔刷大小，空格暂停，C 清空，S 存档，L
-        读档；画布上方向键移动画笔（Shift 加速），回车放下。
-        {save && hydrated
-          ? ` 存档时间 ${new Date(save.savedAt).toLocaleString('zh-CN')}`
-          : ''}
+      <div className="sand-catalog">
+        <div className="sand-land" aria-hidden="true" />
+        <h2>微景观实验</h2>
+        <div className="sand-samples">
+          {GARDENS.map((row, i) => (
+            <button
+              type="button"
+              key={row.id}
+              onClick={() => experiment(row)}
+              aria-pressed={garden === row.id}
+            >
+              <small className="kit-mono">0{i + 1}</small>
+              {row.title}
+              {garden === row.id && <RotateCcw size={13} aria-hidden="true" />}
+            </button>
+          ))}
+        </div>
+        <div className="kit-brief">
+          <p>
+            {study?.task ??
+              '用墙围出一个池子，再倒入水。盖住墙的地方要先用橡皮擦开。'}
+          </p>
+        </div>
+        <div className="sand-counts">
+          {ELEMENTS.filter((row) => row.id !== EMPTY).map((row) => (
+            <span key={row.id}>
+              <i className={'sand-swatch is-' + row.id} aria-hidden="true" />
+              {row.name}
+              <strong>{counts[row.id]}</strong>
+            </span>
+          ))}
+        </div>
+        <p className="kit-help">
+          切换实验或清空前会留一份快照，可撤回最近 12 次操作。
+          {save && hydrated
+            ? '上次存档 ' + new Date(save.savedAt).toLocaleString('zh-CN')
+            : '点磁盘图标，保存一个场景到本机。'}
+        </p>
+      </div>
+      <p className="kit-help sand-keys">
+        1–7 选材料，0 橡皮，[ ] 调笔刷。空格暂停，N 单步，Z 撤回，C 清空，S
+        存档，L 读档。选中画布后用方向键移动画笔，Shift 加速，回车放下。
       </p>
       <p className="kit-sr" aria-live="polite">
         {announce}

@@ -1,0 +1,371 @@
+.game-page .kit.langton {
+  display: grid;
+  grid-template-columns: minmax(306px, 0.54fr) minmax(0, 1fr);
+  align-items: start;
+  column-gap: clamp(18px, 3.2vw, 52px);
+  row-gap: 22px;
+  max-width: 1040px;
+}
+.ant-settings,
+.ant-field {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 14px;
+}
+.ant-field {
+  grid-area: 1/2;
+}
+.ant-settings {
+  grid-area: 1/1;
+}
+.ant-land {
+  height: 136px;
+  border-radius: 10px;
+  background: var(--desk-tint) var(--desk-art) 50% 47%/cover;
+}
+.ant-settings .kit-head {
+  gap: 4px;
+  align-items: flex-start;
+}
+.ant-settings .kit-head > div,
+.ant-settings .kit-head fieldset,
+.ant-settings select {
+  min-width: 0;
+  width: 100%;
+}
+.ant-settings .kit-head .kit-kicker {
+  margin: 3px 0 6px;
+}
+.ant-settings .ant-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px;
+}
+.ant-settings .ant-form label {
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  gap: 7px;
+}
+.ant-settings .ant-form input[type='text'] {
+  width: 100%;
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  min-height: 40px;
+}
+.ant-settings .ant-form > span {
+  grid-column: 1/-1;
+}
+.ant-colors,
+.ant-reading,
+.ant-reading b,
+.ant-top .kit-stats,
+.ant-studies > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ant-colors {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ant-colors span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 35px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font:
+    600 14px ui-monospace,
+    monospace;
+}
+.ant-colors [data-current='true'] {
+  background: var(--desk-tint);
+  color: var(--desk-color);
+  border-color: currentColor;
+}
+.ant-colors i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #816f6d55;
+}
+.langton .ant-settings .kit-brief {
+  padding: 10px 14px;
+  line-height: 1.7;
+}
+.langton .kit-brief button {
+  margin-block: 5px;
+  font-weight: 600;
+  justify-content: center;
+}
+.ant-window {
+  overflow: hidden;
+  position: relative;
+  border-radius: 12px;
+  outline: 1px solid #b282512b;
+  outline-offset: -1px;
+}
+.ant-window .kit-canvas {
+  border: 0;
+  aspect-ratio: 1/1;
+  height: auto;
+  box-shadow: none;
+  background: #faf1db;
+}
+.ant-window .kit-canvas:focus-visible {
+  outline-offset: -3px;
+}
+.ant-window .kit-canvas[data-tool='pan'] {
+  cursor: grab;
+}
+.ant-window .kit-canvas[data-tool='pan']:active {
+  cursor: grabbing;
+}
+.ant-window:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 9px #8253163d,
+    inset 0 0 45px #9b764c1c;
+  border-radius: inherit;
+}
+html[data-theme='tech'] .ant-window:after {
+  box-shadow: inset 0 2px 16px #0005;
+}
+.ant-top {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 7px;
+}
+.ant-top .kit-stats {
+  justify-content: flex-start;
+  gap: 8px 15px;
+  font-size: 13px;
+}
+.ant-top .kit-stats strong,
+.ant-reading strong,
+.ant-reading b {
+  color: var(--desk-color);
+}
+.ant-top .kit-stats strong {
+  font-size: 17px;
+}
+.ant-reading {
+  color: var(--ink-soft);
+  font-size: 13px;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.ant-reading b {
+  font-weight: 600;
+  gap: 5px;
+}
+.ant-reading .kit-mono,
+.ant-top .kit-stats .kit-mono {
+  font-size: 12px;
+}
+.game-page .langton .ant-zoom {
+  display: grid;
+  grid-template-columns: auto 38px 38px 38px 1fr auto;
+  gap: 6px;
+}
+.game-page .kit.langton .ant-zoom button:not([class*='cell']) {
+  justify-content: center;
+  min-width: 0;
+  gap: 5px;
+  padding-inline: 8px;
+}
+.ant-run .kit-row {
+  gap: 6px;
+}
+.ant-run .kit-row .kit-primary {
+  justify-content: center;
+  min-width: 88px;
+}
+.ant-run .kit-row label {
+  flex: 1;
+  min-width: 157px;
+  justify-content: space-between;
+  min-height: 40px;
+}
+.ant-run .kit-row input {
+  flex: 1;
+  min-width: 46px;
+  width: 62px;
+}
+.ant-studies {
+  display: grid;
+  gap: 10px;
+}
+.ant-studies > div:first-child {
+  justify-content: space-between;
+}
+.ant-studies > div:first-child span {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.ant-studies > div + div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.langton .ant-studies button {
+  padding: 8px;
+  gap: 8px;
+  justify-content: flex-start;
+}
+.ant-studies span,
+.ant-studies small {
+  display: block;
+  text-align: start;
+  line-height: 1.45;
+}
+.ant-studies button span {
+  flex: 1;
+  font-weight: 600;
+  font-size: 14px;
+}
+.ant-studies small {
+  font-size: 11px;
+  font-weight: 450;
+  color: var(--ink-soft);
+}
+.ant-studies button svg:last-child {
+  color: var(--ink-soft);
+}
+.ant-stamp {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  background: #faf1db;
+  border-radius: 5px;
+}
+.ant-notes {
+  grid-column: 1/-1;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 1080px) {
+  .ant-top {
+    grid-template-columns: 1fr;
+  }
+  .ant-top .kit-stats,
+  .ant-reading {
+    justify-content: space-between;
+  }
+}
+@media (min-width: 781px) and (max-width: 930px) {
+  .ant-run .kit-row label {
+    order: 5;
+    flex-basis: 100%;
+  }
+  .ant-run .kit-row button {
+    flex: auto;
+    justify-content: center;
+  }
+}
+@media (max-width: 780px) {
+  .game-page .kit.langton {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
+    max-width: 600px;
+  }
+  .ant-field,
+  .ant-settings {
+    grid-area: auto;
+    gap: 10px;
+  }
+  .ant-land {
+    display: none;
+  }
+  .ant-settings {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  .ant-studies {
+    order: -1;
+    margin-bottom: 6px;
+  }
+  .ant-run {
+    grid-row: 3;
+  }
+  .ant-run .kit-row label {
+    order: 5;
+    flex-basis: 100%;
+    min-height: 35px;
+  }
+  .game-page .kit.langton .ant-run .kit-row button:not([class*='cell']) {
+    flex: auto;
+    justify-content: center;
+    padding-inline: 7px;
+  }
+  .game-page .kit.langton .ant-zoom {
+    grid-template-columns: auto 36px 36px 36px auto auto;
+    gap: 4px;
+  }
+  .game-page .kit.langton .ant-zoom button:not([class*='cell']) {
+    padding-inline: 3px;
+    gap: 2px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 389px) {
+  .ant-zoom button[aria-pressed] svg,
+  .ant-studies button svg:last-child {
+    display: none;
+  }
+  .ant-studies .ant-stamp {
+    width: 34px;
+    height: 34px;
+  }
+  .ant-top .kit-stats,
+  .ant-reading {
+    gap: 5px;
+  }
+  .ant-top .kit-stats .kit-mono {
+    font-size: 11px;
+  }
+  .ant-top .kit-stats strong {
+    font-size: 15px;
+  }
+}
+.ant-begin {
+  pointer-events: none;
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  inset: auto 5% 13%;
+  font-size: 12px;
+  color: #845338;
+  gap: 4px;
+}
+.ant-begin b {
+  font-size: 16px;
+}
+.ant-begin em {
+  font-style: normal;
+  letter-spacing: 0.03em;
+}
+html[data-theme='tech'] .ant-begin {
+  color: #c7dfdf;
+}
+@media (min-width: 781px) {
+  .ant-run {
+    grid-row: 2;
+  }
+  .ant-window .kit-canvas {
+    height: clamp(360px, 56svh, 558px);
+    aspect-ratio: auto;
+  }
+}
+.ant-zoom button {
+  font-variant-numeric: tabular-nums;
+}

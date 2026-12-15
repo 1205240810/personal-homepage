@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { growGarden, copySand, GARDENS } from '../lib/games/sand-gardens.ts';
 import { mulberry32 } from '../lib/games/kit.ts';
 import {
   EMPTY,
@@ -165,4 +166,50 @@ void test('性能：240×160 满屏混合颗粒 100 步 < 1.5 秒', () => {
   const t = performance.now();
   run(s, 100);
   assert.ok(performance.now() - t < 1500, `${performance.now() - t}ms`);
+});
+
+void test('六种景观由可编辑材料组成，快照独立，演化的方向和实验说明一致', () => {
+  const snapshots = new Set<string>();
+  for (const { id } of GARDENS) {
+    const scene = growGarden(id),
+      before = copySand(scene),
+      data = encodeScene(before);
+    assert.equal(data, encodeScene(growGarden(id)));
+    assert.ok(!snapshots.has(data));
+    snapshots.add(data);
+    assert.equal(encodeScene(decodeScene(data, 240, 160)!), data);
+    const start = countElements(before);
+    run(scene, 130);
+    const after = countElements(scene);
+    assert.equal(encodeScene(before), data);
+    assert.deepEqual(before.cells, growGarden(id).cells);
+    assert.deepEqual(before.life, growGarden(id).life);
+    assert.deepEqual(before.moved, growGarden(id).moved);
+    assert.equal(after[WALL], start[WALL]);
+    assert.notEqual(data, encodeScene(scene));
+    switch (id) {
+      case 'bay':
+        assert.ok(start[PLANT] && start[OIL] && start[WATER] && start[SAND]);
+        assert.equal(scene.cells.slice(0, 240 * 56).includes(SAND), false);
+        break;
+      case 'hour':
+        assert.equal(start[SAND], after[SAND]);
+        assert.ok(scene.cells.slice(240 * 90).includes(SAND));
+        break;
+      case 'cascade':
+        assert.equal(start[WATER], after[WATER]);
+        assert.ok(scene.cells.slice(240 * 65, 240 * 148).includes(WATER));
+        break;
+      case 'spring':
+        assert.ok(after[PLANT] > start[PLANT] && after[WATER] < start[WATER]);
+        break;
+      case 'layers':
+        assert.ok(scene.cells.indexOf(SAND) > scene.cells.indexOf(OIL));
+        assert.ok(scene.cells.indexOf(WATER) > scene.cells.indexOf(OIL));
+        break;
+      case 'embers':
+        assert.ok(after[SMOKE] > 0 && start[PLANT] > after[PLANT]);
+        break;
+    }
+  }
 });

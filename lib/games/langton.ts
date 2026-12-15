@@ -1,6 +1,6 @@
 // 朗顿蚂蚁：turmites on a toroidal grid. Each cell holds a state 0..n-1; an ant
 // on state s turns by rule[s], bumps the cell to s+1 (mod n) and moves forward.
-// Pure logic only; the screen is components/games/langton-ant.tsx.
+// Pure logic only; the screen is components/games/langton.tsx.
 import { isPlainObject, loadJson, saveJson } from './kit.ts';
 
 export type Turn = 'L' | 'R' | 'N' | 'U';
@@ -137,7 +137,12 @@ export const PRESETS: readonly Preset[] = [
     name: '经典蚂蚁',
     note: '约 1 万步混沌后修出周期 104 的高速路',
   },
-  { id: 'rlr', rule: 'RLR', name: '混沌三色', note: '一直混沌，长不出高速路' },
+  {
+    id: 'rlr',
+    rule: 'RLR',
+    name: '混沌三色',
+    note: '试着寻找混乱轨迹里的局部规律',
+  },
   { id: 'llrr', rule: 'LLRR', name: '对称生长', note: '图案左右对称地长大' },
   {
     id: 'lrrrrrllr',
@@ -159,6 +164,93 @@ export const PRESETS: readonly Preset[] = [
   },
   { id: 'rlr-n', rule: 'RNL', name: '直行一格', note: 'N 表示不转向' },
 ];
+
+/** These stops are actual simulations. Nothing is painted into the grid.
+ * Saving a stop id instead of a bitmap also makes the experiment repeatable. */
+export const ANT_SIZE = 256;
+export const ANT_STUDIES = [
+  {
+    title: '高速路',
+    rule: 'RL',
+    steps: 11000,
+    ants: 1,
+    note: '向前走 104 步。花纹重现时，蚂蚁离原来的格子有多远？',
+  },
+  {
+    title: '镜中花',
+    rule: 'LLRR',
+    steps: 12000,
+    ants: 1,
+    note: '先看两边的轮廓。继续演化，看它离开中轴后多久能回来。',
+  },
+  {
+    title: '三角洲',
+    rule: 'RRLLLRLLLRRR',
+    steps: 24000,
+    ants: 1,
+    note: '沿着三条边找重复的色带。变换方向后，哪条边还在向外生长？',
+  },
+  {
+    title: '向心涡',
+    rule: 'LLRRRLRLRLLR',
+    steps: 30000,
+    ants: 1,
+    note: '把速度调到每帧 10 步，跟随蚂蚁绕过中心。',
+  },
+  {
+    title: '双轨迹',
+    rule: 'RL',
+    steps: 5000,
+    ants: 2,
+    note: '两只蚂蚁从对角出发。它们第一次踏上彼此的痕迹后会怎样？',
+  },
+  {
+    title: '四座岛',
+    rule: 'LRRRRRLLR',
+    steps: 2800,
+    ants: 4,
+    note: '四只蚂蚁朝不同方向起步。加速到每帧 300 步，观察岛屿何时相接。',
+  },
+] as const;
+export type AntStudy = (typeof ANT_STUDIES)[number];
+export function simulateStudy(study: AntStudy): World {
+  const parsed = parseRule(study.rule);
+  if (!parsed.ok) throw Error(parsed.reason);
+  const w = createWorld(ANT_SIZE, ANT_SIZE, parsed.rule);
+  const mid = ANT_SIZE / 2;
+  for (let i = 0; i < study.ants; i++) {
+    const d = (i * 4) / study.ants;
+    addAnt(
+      w,
+      mid + (study.ants === 1 ? 0 : [-20, 20, 20, -20][d]),
+      mid + (study.ants === 1 ? 0 : [-20, -20, 20, 20][d]),
+      d,
+    );
+  }
+  stepWorld(w, study.steps);
+  return w;
+}
+export function antBounds(w: World) {
+  let left = w.width,
+    top = w.height,
+    right = 0,
+    bottom = 0;
+  const include = (x: number, y: number) => {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  };
+  for (let i = 0; i < w.cells.length; i++)
+    if (w.cells[i]) include(i % w.width, Math.floor(i / w.width));
+  for (const ant of w.ants) include(ant.x, ant.y);
+  if (left > right || top > bottom) include(w.width >> 1, w.height >> 1);
+  return {
+    x: (left + right + 1) / 2,
+    y: (top + bottom + 1) / 2,
+    size: Math.max(right - left + 1, bottom - top + 1),
+  };
+}
 
 // ---- records: per rule, the earliest step a highway was spotted and the
 // longest run watched.
