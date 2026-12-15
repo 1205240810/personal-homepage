@@ -14,7 +14,8 @@ import {
   type Move,
   type Side,
 } from '@/lib/games/expedition';
-import { RouteArt } from './art';
+import { useCue, useMoveCue } from '../atlas/sound';
+import { RouteArt, Account, signed } from './art';
 import './expedition.css';
 
 // CSS, inline SVG and text form a single illustrated card.
@@ -49,34 +50,58 @@ function Lane({
   side,
   label,
   glow,
+  r,
+  pending,
 }: {
+  r: number;
+  pending?: number;
   cards: number[];
   side: 'me' | 'opp';
   label: string;
   glow?: boolean;
 }) {
   const score = routeScore(cards);
+  const projected =
+    pending === undefined ? score : routeScore([...cards, pending]);
   return (
     <div
-      className={`ex-lane is-${side}${glow ? ' is-glow' : ''}`}
-      aria-label={label}
+      className={`ex-lane r${r} is-${side}${pending !== undefined ? ' is-planned' : ''}${glow ? ' is-glow' : ''}`}
+      aria-label={
+        label +
+        ' ' +
+        cards.map((c) => (isWager(c) ? '契' : valueOf(c))).join('、') +
+        '，' +
+        score +
+        ' 分'
+      }
     >
-      {cards.length ? (
-        <>
-          <span className="ex-stack">
-            {cards.map((c) => (
-              <Card key={c} c={c} small />
-            ))}
-          </span>
+      <span className={'ex-stack' + (cards.length ? '' : ' is-empty')}>
+        {cards.map((c) => (
           <span
-            key={score}
-            className={`ex-lane-score${score < 0 ? ' is-neg' : ''}`}
+            key={c}
+            className={'ex-waymark' + (isWager(c) ? ' is-wager' : '')}
+            title={cardName(c)}
           >
-            {score > 0 ? `+${score}` : score}
+            {isWager(c) ? '契' : valueOf(c)}
           </span>
-        </>
-      ) : (
-        <span className="ex-lane-empty" aria-hidden="true" />
+        ))}
+        {pending !== undefined && (
+          <span className="ex-waymark is-preview">
+            {isWager(pending) ? '契' : valueOf(pending)}
+          </span>
+        )}
+        {pending === undefined && !cards.length && (
+          <span className="ex-lane-empty" aria-hidden="true" />
+        )}
+      </span>
+      {(cards.length > 0 || pending !== undefined) && (
+        <span
+          key={score}
+          className={'ex-lane-score' + (projected < 0 ? ' is-neg' : '')}
+        >
+          {signed(score)}
+          {pending !== undefined ? ' → ' + signed(projected) : ''}
+        </span>
       )}
     </div>
   );
@@ -131,6 +156,15 @@ export function ExpeditionTable({
   }
   const { sel, sending, generation } = current;
   const submitted = useRef<number | null>(null);
+  const cue = useCue();
+  useMoveCue(
+    [v.round, v.phase, v.toPlay, v.deckCount].join('/'),
+    v.last?.move.t === 'discard'
+      ? 'erase'
+      : v.last?.move.t === 'draw'
+        ? 'deal'
+        : 'place',
+  );
   const myTurn =
     !disabled &&
     !sending &&
@@ -170,6 +204,7 @@ export function ExpeditionTable({
       <div className="ex-grid">
         {Array.from({ length: ROUTES }, (_, r) => (
           <Lane
+            r={r}
             key={`o${r}`}
             cards={v.routes[opp][r]}
             side="opp"
@@ -202,11 +237,19 @@ export function ExpeditionTable({
                     act({ t: 'discard', card: selected })
               }
             >
-              <span className="ex-post-name">{ROUTE_INFO[r].name}</span>
+              <span className="ex-view">
+                <RouteArt r={r} />
+              </span>
+              <span className="ex-post-name">
+                {ROUTE_INFO[r].name}
+                {canDrop ? ' · 弃' : canDraw ? ' · 摸' : ''}
+              </span>
               {top !== undefined ? (
-                <Card key={top} c={top} className="is-landed" />
+                <span key={top} className="ex-post-top">
+                  {isWager(top) ? '契' : valueOf(top)}
+                </span>
               ) : (
-                <span className="ex-post-empty">{ROUTE_INFO[r].glyph}</span>
+                <span className="ex-post-empty" aria-hidden="true" />
               )}
               {pile.length > 1 && (
                 <span className="ex-post-count">{pile.length}</span>
@@ -216,6 +259,12 @@ export function ExpeditionTable({
         })}
         {Array.from({ length: ROUTES }, (_, r) => (
           <Lane
+            r={r}
+            pending={
+              selected !== null && routeOf(selected) === r && playable
+                ? selected
+                : undefined
+            }
             key={`m${r}`}
             cards={v.routes[me][r]}
             side="me"
@@ -239,7 +288,15 @@ export function ExpeditionTable({
           <span>牌堆 {v.deckCount}</span>
         </button>
       </div>
-      {status && (
+      {selected !== null && playable && (
+        <Account
+          r={routeOf(selected)}
+          before={v.routes[me][routeOf(selected)]}
+          card={selected}
+          hand={v.hand}
+        />
+      )}
+      {status && (selected === null || !playable) && (
         <p className="ex-status" aria-live="polite">
           {status}
         </p>
@@ -255,11 +312,12 @@ export function ExpeditionTable({
               disabled={!playing}
               aria-pressed={selected === c}
               aria-label={cardName(c)}
-              onClick={() =>
-                setDraft({ ...current, sel: selected === c ? null : c })
-              }
+              onClick={() => {
+                cue(selected === c ? 'erase' : 'lift', routeOf(c));
+                setDraft({ ...current, sel: selected === c ? null : c });
+              }}
             >
-              <Card c={c} />
+              <Card c={c} className={playing && !can ? 'is-locked' : ''} />
             </button>
           );
         })}

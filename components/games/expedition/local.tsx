@@ -2,7 +2,6 @@
 
 import { useEffect, useEffectEvent, useState } from 'react';
 import {
-  ROUTE_INFO,
   apply,
   newGame,
   nextRound,
@@ -19,7 +18,9 @@ import {
 import { GameResult } from '../result';
 import { useLocalRecords } from '../kit';
 import '../kit.css';
-import { Card, ExpeditionTable } from './table';
+import { useCue } from '../atlas/sound';
+import { Postcards } from './art';
+import { ExpeditionTable } from './table';
 // Vite provides the default URL export for this worker asset.
 // oxlint-disable-next-line import/default
 import expeditionWorkerUrl from '../expedition-worker.ts?worker&url';
@@ -168,7 +169,9 @@ export function ExpeditionGame({
     };
   }, [aiTurn, state, level, retry]);
 
+  const cue = useCue();
   const start = () => {
+    cue('deal');
     setMatchId((n) => n + 1);
     setAiError(false);
     setError(null);
@@ -318,20 +321,7 @@ export function ExpeditionGame({
           }
         />
       ) : (
-        <div className="ex-intro">
-          <span className="ex-routes" aria-hidden="true">
-            {ROUTE_INFO.map((_, r) => (
-              <Card key={r} c={r * 12 + (r === 2 ? 0 : 3 + r * 2)} />
-            ))}
-          </span>
-          <p>
-            五条商路从长安通往波斯。每开辟一条路要先垫上 20
-            的盘缠，驿站牌只能越走越远；开路前押下「投契」，这条路的盈亏就翻倍。走得远才赚，半途而废就亏。
-          </p>
-          <button type="button" className="kit-primary" onClick={start}>
-            开局
-          </button>
-        </div>
+        <Postcards />
       )}
       <p className="kit-help">
         每回合两步：先把一张手牌出到自己的商路（面值必须比这条路上的牌大，投契只能在开路前出），或弃到同色驿站；再从牌堆或任一驿站顶上摸一张（不能摸回刚弃的那张）。牌堆摸完本轮结束。快捷键：P

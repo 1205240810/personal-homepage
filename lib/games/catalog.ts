@@ -347,7 +347,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'expedition',
     title: '丝路远行',
     description:
-      '两人卡牌对局：五条商路从长安到波斯，驿站牌只能越走越远；开路先付 20 盘缠，投契让盈亏翻倍。五档 AI，高档会推演多种牌局。',
+      '沿长安、敦煌、天山、于阗和波斯五条商路远行。先付 20 点盘缠，驿站牌依次递增。每张投契让盈亏多算一倍，满 8 张另加 20 分。',
     href: '/games/expedition',
     category: '卡牌策略',
     controls: '点手牌，出到商路或弃到驿站，再摸一张',
