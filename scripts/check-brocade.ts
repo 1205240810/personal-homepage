@@ -13,6 +13,12 @@ import {
   viewFor,
   type BrocadeState,
 } from '../lib/games/brocade.ts';
+import {
+  quote,
+  purse,
+  SAMPLES,
+  readSamples,
+} from '../lib/games/brocade-quotes.ts';
 import { chooseBrocadeMove, determinize } from '../lib/games/brocade-ai.ts';
 import { brocadeOnline as m } from '../lib/multiplayer/brocade-online.ts';
 
@@ -31,6 +37,45 @@ const cards = (s: BrocadeState) =>
   s.players[1].reserved.length;
 
 assert.equal(CARDS.length, 90);
+assert.equal(SAMPLES.length, 10);
+assert.deepEqual(readSamples([0, '1', 1, 0, 10, -1]), [0, 1]);
+for (const order of SAMPLES) {
+  const p = purse(order);
+  assert.ok(tokenCount(p) <= 10 && !p.cards.includes(order.card));
+  const q = quote(p, order.card);
+  assert.ok(q.pay);
+  assert.equal(q.short, 0);
+  assert.equal(q.gold, q.pay[5]);
+  assert.ok(q.pay.every((n, g) => n <= p.tokens[g]));
+  assert.equal(
+    q.net.reduce((a, b) => a + b),
+    q.pay.reduce((a, b) => a + b),
+  );
+}
+const withoutGold = purse(SAMPLES[7]);
+withoutGold.tokens = withoutGold.tokens.with(5, 1);
+assert.equal(quote(withoutGold, SAMPLES[7].card).short, 1);
+assert.equal(quote(withoutGold, SAMPLES[7].card).pay, null);
+const guestCase = quote(
+  { ...purse(SAMPLES[0]), cards: [1, 2, 3, 8, 9, 10, 11] },
+  6,
+  [0, 1, 2],
+);
+assert.equal(guestCase.guest, 0);
+assert.equal(guestCase.points, 3);
+for (const item of CARDS) {
+  const p = purse(SAMPLES[item.id % SAMPLES.length]);
+  const q = quote(p, item.id);
+  assert.equal(q.pay === null, q.short > 0);
+  assert.equal(
+    q.deficits.reduce((a, b) => a + b, 0),
+    q.gold + q.short,
+  );
+  assert.deepEqual(
+    q.net.map((n, g) => n + q.discount[g]),
+    item.cost,
+  );
+}
 assert.equal(NOBLES.length, 10);
 const s = newGame(rng, 0);
 assert.deepEqual(tokens(s), [4, 4, 4, 4, 4, 5]);

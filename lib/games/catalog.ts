@@ -395,7 +395,7 @@ export const GAMES: readonly GameDefinition[] = [
     id: 'brocade',
     title: '锦绣织造',
     description:
-      '两人织坊经营：收五色丝线、购入织品换来永久折扣，越买越便宜，攒够织品还能迎来贵客。有人达到 15 点后打完本轮，声望高者胜。五档 AI，也能联机。',
+      '用五色丝线买织品，积攒折扣邀贵客。先练 10 张订单，或直接挑战五档 AI 和联机对手。',
     href: '/games/brocade',
     category: '桌面策略',
     controls: '点丝线拿取，点织品购入或预订',

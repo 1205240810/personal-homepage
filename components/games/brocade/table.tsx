@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CARDS,
   GEMS,
@@ -20,7 +20,10 @@ import {
   type Player,
   type Side,
 } from '@/lib/games/brocade';
-import { Guest, ProductArt, Spool } from './art';
+import { MOTIF, Spool, Swatch } from './art';
+import { Check } from 'lucide-react';
+import { useCue, useMoveCue } from '../atlas/sound';
+import { quote, threadList } from '@/lib/games/brocade-quotes';
 import './brocade.css';
 
 const TIER = ['作坊', '绣庄', '名品'] as const;
@@ -62,6 +65,7 @@ export function CardFace({ id }: { id: number }) {
         className={`bc-card is-back t${-1 - id}`}
         aria-label={`暗订的${TIER[-1 - id]}`}
       >
+        <Swatch index={7} />
         <b>{TIER[-1 - id]}</b>
       </span>
     );
@@ -74,9 +78,9 @@ export function CardFace({ id }: { id: number }) {
         .filter(Boolean)
         .join(' ')}`}
     >
-      <ProductArt tier={c.tier} />
+      <Swatch index={c.color} />
       <span className="bc-card-top">
-        <b>{c.points || ''}</b>
+        <b>{c.points || null}</b>
         <Chip g={c.color} small />
       </span>
       <span className="bc-cost">
@@ -90,24 +94,35 @@ function Summary({
   p,
   name,
   active,
+  mine,
 }: {
   p: BrocadeView['players'][number];
   name: ReactNode;
   active?: boolean;
+  mine?: boolean;
 }) {
   const b = bonuses(p);
   return (
-    <div className={`bc-summary${active ? ' is-active' : ''}`}>
+    <div
+      className={`bc-summary${active ? ' is-active' : ''}${mine ? ' is-mine' : ' is-other'}`}
+    >
       <header>
         <strong>{name}</strong>
         <span key={points(p)} className="bc-pts">
-          {points(p)} 分
+          {points(p)} <small>/ 15 分</small>
         </span>
         <span className="kit-help">
           丝线 {tokenCount(p)}/10 · 预订 {p.reserved.length}/3
         </span>
       </header>
+      <div className="bc-progress" aria-hidden="true">
+        <span style={{ width: Math.min(100, (points(p) / 15) * 100) + '%' }} />
+      </div>
       <div className="bc-holdings">
+        <span className="bc-axis">
+          <span>折扣</span>
+          <span>丝线</span>
+        </span>
         {[0, 1, 2, 3, 4].map((g) => (
           <span
             key={g}
@@ -115,12 +130,13 @@ function Summary({
             title={`${GEMS[g].name}：加成 ${b[g]}，丝线 ${p.tokens[g]}`}
           >
             <span key={`b${b[g]}`} className={`bc-bonus g${g}`}>
-              {b[g]}
+              {GEMS[g].glyph} {b[g]}
             </span>
             <Chip key={`t${p.tokens[g]}`} g={g} n={p.tokens[g]} small />
           </span>
         ))}
         <span className="bc-hold">
+          <span className="bc-gold-name">金线</span>
           <Chip g={GOLD} n={p.tokens[GOLD]} small />
         </span>
       </div>
@@ -153,6 +169,20 @@ export function BrocadeTable({
   const live = !disabled && v.phase === 'play' && v.toPlay === me;
   const mine = v.players[me] as Player;
   const position = positionKey ?? v;
+  const cue = useCue();
+  useMoveCue(
+    v.phase + '/' + v.toPlay + '/' + (v.last?.move.t ?? ''),
+    v.last?.noble !== undefined
+      ? 'connect'
+      : v.last?.move.t === 'buy'
+        ? 'place'
+        : v.last?.move.t === 'reserve'
+          ? 'deal'
+          : v.last?.move.t === 'pass'
+            ? 'pass'
+            : 'chip',
+  );
+  const held = bonuses(mine);
   const empty = (generation: number) => ({
     position,
     live,
@@ -176,6 +206,10 @@ export function BrocadeTable({
   const setPending = (pending: Move | null) =>
     setDraft((d) => ({ ...d, pending }));
   const reset = () => setDraft(empty(current.generation));
+  const cancel = () => {
+    cue('erase');
+    reset();
+  };
   const send = (m: Move) => {
     if (!live || submitted.current === current.generation) return;
     submitted.current = current.generation;
@@ -203,6 +237,7 @@ export function BrocadeTable({
           ? 1
           : 0);
     if (m.t !== 'buy' && total > TOKEN_LIMIT) {
+      cue('hint');
       setPending(m);
       setRet([]);
       return;
@@ -219,6 +254,7 @@ export function BrocadeTable({
     if (!live || pending || submitted.current === current.generation) return;
     setSel(null);
     const count = gems.filter((x) => x === g).length;
+    cue(count && !(gems.length === 1 && v.bank[g] >= 4) ? 'erase' : 'lift', g);
     if (count) {
       // Second click on the same colour turns it into a pair when allowed.
       if (gems.length === 1 && v.bank[g] >= 4) setGems([g, g]);
@@ -229,49 +265,114 @@ export function BrocadeTable({
     if (gems.length < 3) setGems([...gems, g]);
   };
   const selCard = sel?.kind === 'card' ? sel.id : null;
-  const canBuy = selCard !== null && !!payment(mine, selCard);
+  const price = selCard === null ? null : quote(mine, selCard, v.nobles);
+  const canBuy = !!price?.pay;
+  const bonusId = selCard !== null ? CARDS[selCard].color : null;
+  const selectCard = (id: number) => {
+    if (!live || pending || submitted.current === current.generation) return;
+    cue(selCard === id ? 'erase' : 'flip', CARDS[id].color);
+    setGems([]);
+    setSel(selCard === id ? null : { kind: 'card', id });
+  };
+  const decision = useRef<HTMLDivElement>(null);
+  // On a narrow screen the top shelf can be a screenful away from the
+  // receipt. Reveal only the confirmation, never scroll between spool taps.
+  const reviewing = !!sel || !!pending || takeOk;
+  useEffect(() => {
+    const tray = decision.current;
+    if (!tray || !reviewing) return;
+    const box = tray.getBoundingClientRect();
+    if (box.bottom > window.innerHeight || box.top < 0)
+      tray.scrollIntoView?.({
+        block: 'nearest',
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')
+          .matches
+          ? 'instant'
+          : 'smooth',
+      });
+  }, [reviewing, sel, pending]);
+  const mineCanTake = !pending && gems.length > 0;
+  const newStock = {
+    ...mine,
+    tokens: mine.tokens.map((n, g) => n + gems.filter((x) => x === g).length),
+  };
+  const previewTake = !!(takeOk && tokenCount(newStock) <= TOKEN_LIMIT);
+  const affordable = (p: Player) =>
+    [...v.market.flat(), ...p.reserved].filter(
+      (id) => id != null && id >= 0 && payment(p, id),
+    ).length;
+  const nowBuy = affordable(mine);
+  const afterwards = previewTake ? affordable(newStock) : null;
+  const mainHint = mineCanTake
+    ? takeOk
+      ? afterwards === null
+        ? '手中会超过 10 枚，拿取后要退线。'
+        : '按当前牌面，拿取后可买 ' + afterwards + ' 件。下一回合才能购入。'
+      : '再选 ' +
+        (Math.min(3, avail) - gems.length) +
+        ' 种不同的颜色' +
+        (gems.length === 1 && v.bank[gems[0]] >= 4
+          ? '，或再点一次拿同色两枚。'
+          : '。')
+    : sel?.kind === 'deck'
+      ? '暗订后只有你能看到织品' +
+        (v.bank[GOLD] ? '，另得一枚金线。' : '。金线已取完。')
+      : null;
   const canReserve = mine.reserved.length < RESERVE_LIMIT;
   return (
     <div className="bc-table">
-      <div className="bc-loom" aria-hidden="true">
-        <i className="bc-shuttle" />
-      </div>
-      <Summary
-        p={v.players[opp]}
-        name={names[opp]}
-        active={v.toPlay === opp && v.phase === 'play'}
-      />
-      {v.players[opp].reserved.length > 0 && (
-        <div className="bc-reserved is-opp" aria-label="对方预订">
-          {v.players[opp].reserved.map((id, k) => (
-            <CardFace key={k} id={id} />
-          ))}
+      <div className="bc-gallery">
+        <Summary
+          p={v.players[opp]}
+          name={names[opp]}
+          active={v.toPlay === opp && v.phase === 'play'}
+        />
+        {v.players[opp].reserved.length > 0 && (
+          <div className="bc-reserved is-opp" aria-label="对方预订">
+            {v.players[opp].reserved.map((id, k) => (
+              <CardFace key={k} id={id} />
+            ))}
+          </div>
+        )}
+        <div className="bc-nobles" aria-label="宫廷贵客">
+          {v.nobles.map((id) => {
+            const goal = NOBLES[id].need;
+            const short = goal.reduce(
+              (sum, n, g) => sum + Math.max(0, n - held[g]),
+              0,
+            );
+            return (
+              <span
+                key={id}
+                className={
+                  'bc-noble' +
+                  (price?.pay && price.guest === id ? ' is-coming' : '')
+                }
+                aria-label={`贵客 3 分，需加成 ${NOBLES[id].need
+                  .map((n, g) => (n ? `${GEMS[g].name}${n}` : ''))
+                  .filter(Boolean)
+                  .join(' ')}`}
+              >
+                <Swatch index={6} />
+                <strong>
+                  {price?.pay && price.guest === id ? '登门 +3' : '贵客 +3'}
+                </strong>
+                <span className="bc-visit">
+                  {goal.map((n, g) =>
+                    n ? (
+                      <span key={g} className={'bc-bonus g' + g}>
+                        {GEMS[g].glyph}
+                        {n}
+                        {held[g] >= n && <Check size={10} />}
+                      </span>
+                    ) : null,
+                  )}
+                </span>
+                <small>{short ? '差 ' + short + ' 件' : '已达成'}</small>
+              </span>
+            );
+          })}
         </div>
-      )}
-      <div className="bc-nobles" aria-label="宫廷贵客">
-        {v.nobles.map((id) => (
-          <span
-            key={id}
-            className="bc-noble"
-            aria-label={`贵客 3 分，需加成 ${NOBLES[id].need
-              .map((n, g) => (n ? `${GEMS[g].name}${n}` : ''))
-              .filter(Boolean)
-              .join(' ')}`}
-          >
-            <Guest id={id} />
-            <b>3</b>
-            <i>贵客</i>
-            <span>
-              {NOBLES[id].need.map((n, g) =>
-                n ? (
-                  <span key={g} className={`bc-bonus g${g}`}>
-                    {n}
-                  </span>
-                ) : null,
-              )}
-            </span>
-          </span>
-        ))}
       </div>
       <div className="bc-market">
         {[2, 1, 0].map((t) => (
@@ -281,6 +382,7 @@ export function BrocadeTable({
               className={`bc-deck t${t}${sel?.kind === 'deck' && sel.tier === t ? ' is-selected' : ''}`}
               disabled={!live || !v.deckCounts[t] || !canReserve || !!pending}
               onClick={() => {
+                cue('flip', t);
                 setGems([]);
                 setSel(
                   sel?.kind === 'deck' && sel.tier === t
@@ -290,6 +392,7 @@ export function BrocadeTable({
               }}
               aria-label={`${TIER[t]}牌堆 ${v.deckCounts[t]} 张${live ? '：点选可暗订' : ''}`}
             >
+              <Swatch index={7} />
               <b>{TIER[t]}</b>
               <i>{v.deckCounts[t]}</i>
             </button>
@@ -303,10 +406,8 @@ export function BrocadeTable({
                   className={`bc-pick${selCard === id ? ' is-selected' : ''}${payment(mine, id) ? ' can-buy' : ''}`}
                   aria-label={cardLabel(id)}
                   disabled={!live || !!pending}
-                  onClick={() => {
-                    setGems([]);
-                    setSel(selCard === id ? null : { kind: 'card', id });
-                  }}
+                  aria-pressed={selCard === id}
+                  onClick={() => selectCard(id)}
                 >
                   <CardFace id={id} />
                 </button>
@@ -315,152 +416,219 @@ export function BrocadeTable({
           </div>
         ))}
       </div>
-      <div className="bc-bank" aria-label="丝线库">
-        {[0, 1, 2, 3, 4].map((g) => {
-          const n = gems.filter((x) => x === g).length;
-          return (
-            <button
-              key={g}
-              type="button"
-              className={`bc-bank-pile${n ? ' is-selected' : ''}`}
-              disabled={!live || !v.bank[g] || !!pending}
-              onClick={() => clickBank(g as Gem)}
-              aria-label={`${GEMS[g].name}，剩 ${v.bank[g]}${n ? `，已选 ${n}` : ''}`}
-            >
-              <Chip g={g} />
-              <i>{v.bank[g]}</i>
-              {n > 0 && <em>+{n}</em>}
-            </button>
-          );
-        })}
-        <span className="bc-bank-pile is-gold">
-          <Chip g={GOLD} />
-          <i>{v.bank[GOLD]}</i>
-        </span>
-      </div>
-      {status && (
-        <p className="bc-status" aria-live="polite">
-          {status}
-        </p>
-      )}
-      {live && !pending && (
-        <div className="kit-row bc-actions">
-          {!hasAction(v, me) && (
-            <button
-              type="button"
-              className="kit-primary"
-              onClick={() => submit({ t: 'pass' })}
-            >
-              无可执行行动：过牌
-            </button>
-          )}
-          {gems.length > 0 && (
-            <button
-              type="button"
-              className={takeOk ? 'kit-primary' : undefined}
-              disabled={!takeOk}
-              data-shortcut="t"
-              onClick={() => submit({ t: 'take', gems })}
-            >
-              拿取 {gems.map((g) => GEMS[g].glyph).join('')}
-            </button>
-          )}
-          {selCard !== null && (
-            <>
-              <button
-                type="button"
-                className={canBuy ? 'kit-primary' : undefined}
-                disabled={!canBuy}
-                data-shortcut="b"
-                onClick={() => submit({ t: 'buy', card: selCard })}
-              >
-                购入
-              </button>
-              {!mine.reserved.includes(selCard) && (
-                <button
-                  type="button"
-                  disabled={!canReserve}
-                  onClick={() => submit({ t: 'reserve', card: selCard })}
-                >
-                  预订{v.bank[GOLD] > 0 ? '（得金线）' : ''}
-                </button>
-              )}
-            </>
-          )}
-          {sel?.kind === 'deck' && (
-            <button
-              type="button"
-              className="kit-primary"
-              onClick={() =>
-                submit({ t: 'reserve', card: null, tier: sel.tier })
-              }
-            >
-              暗订一张{TIER[sel.tier]}
-            </button>
-          )}
-          {(gems.length > 0 || sel) && (
-            <button type="button" onClick={reset}>
-              取消
-            </button>
-          )}
-        </div>
-      )}
-      {live && pending && (
-        <fieldset className="bc-return" aria-label="退还丝线">
-          <span>
-            超过 10 枚，请点选退还 {over} 枚（已选 {ret.length}）：
-          </span>
-          {[0, 1, 2, 3, 4, 5].map((g) =>
-            after[g] > 0 ? (
+      <div className="bc-tray">
+        <Summary p={v.players[me]} name={names[me]} active={live} mine />
+        <div className="bc-bank" aria-label="丝线库">
+          {[0, 1, 2, 3, 4].map((g) => {
+            const n = gems.filter((x) => x === g).length;
+            return (
               <button
                 key={g}
                 type="button"
-                className="bc-pick"
-                aria-label={`退还${gemName(g)}（剩 ${after[g]} 枚）`}
-                disabled={ret.length >= over}
-                onClick={() => setRet([...ret, g])}
+                className={`bc-bank-pile${n ? ' is-selected' : ''}`}
+                disabled={!live || !v.bank[g] || !!pending}
+                onClick={() => clickBank(g as Gem)}
+                aria-label={`${GEMS[g].name}，剩 ${v.bank[g]}${n ? `，已选 ${n}` : ''}`}
               >
-                <Chip g={g} n={after[g]} />
+                <Chip g={g} />
+                <span>{GEMS[g].name}</span>
+                <i>{v.bank[g]}</i>
+                {n > 0 && <em>+{n}</em>}
               </button>
-            ) : null,
-          )}
-          <button
-            type="button"
-            className="kit-primary"
-            disabled={ret.length !== over}
-            onClick={() => {
-              const m = { ...pending, ret } as Move;
-              send(m);
-            }}
-          >
-            确认
-          </button>
-          <button type="button" onClick={reset}>
-            取消
-          </button>
-        </fieldset>
-      )}
-      <Summary p={v.players[me]} name={names[me]} active={live} />
-      {mine.reserved.length > 0 && (
-        <div className="bc-reserved" aria-label="你的预订">
-          {mine.reserved.map((id) => (
-            <button
-              key={id}
-              type="button"
-              className={`bc-pick${selCard === id ? ' is-selected' : ''}${payment(mine, id) ? ' can-buy' : ''}`}
-              aria-label={`你的预订：${cardLabel(id)}`}
-              disabled={!live || !!pending}
-              onClick={() => {
-                setGems([]);
-                setSel(selCard === id ? null : { kind: 'card', id });
-              }}
-            >
-              <CardFace id={id} />
-            </button>
-          ))}
+            );
+          })}
+          <span className="bc-bank-pile is-gold">
+            <Chip g={GOLD} />
+            <span>金线</span>
+            <i>{v.bank[GOLD]}</i>
+          </span>
         </div>
-      )}
-      {footer}
+        <div className="bc-decision" ref={decision}>
+          {v.phase === 'play' && v.players.some((p) => points(p) >= 15) && (
+            <strong>本轮最后一手，出手后结算。</strong>
+          )}
+          {live && !pending && price && bonusId !== null && selCard !== null ? (
+            <div className="bc-invoice" aria-live="polite">
+              <Swatch index={bonusId} />
+              <div>
+                <strong>
+                  {MOTIF[bonusId]} · {GEMS[bonusId].name}折扣 +1{' '}
+                  {price.points > 0 && ' · 声望 +' + price.points}
+                  {price.guest !== undefined && '（含贵客）'}
+                </strong>
+                <p>
+                  <span>标价 {threadList(CARDS[selCard].cost)}。</span>
+                  {threadList(price.discount)
+                    ? '抵扣 ' + threadList(price.discount) + '。'
+                    : ''}
+                  {price.pay ? (
+                    threadList(price.pay) ? (
+                      '实付 ' + threadList(price.pay) + '。'
+                    ) : (
+                      '无需付线。'
+                    )
+                  ) : (
+                    <>
+                      缺 {threadList(price.deficits)}。
+                      {price.gold ? '金线能补 ' + price.gold + ' 枚，' : ''}还差{' '}
+                      {price.short} 枚。
+                    </>
+                  )}
+                </p>
+                {!mine.reserved.includes(selCard) && !canReserve && (
+                  <p>预订已满，先购入预订中的织品。</p>
+                )}
+              </div>
+            </div>
+          ) : mainHint && !pending ? (
+            <output className="bc-status">{mainHint}</output>
+          ) : (
+            !pending &&
+            status && (
+              <p className="bc-status" aria-live="polite">
+                {status}
+                {live && (
+                  <small>
+                    {nowBuy
+                      ? '带绿标的 ' + nowBuy + ' 件可以买入。'
+                      : '点同色两次可取一对，需库存至少 4 枚。'}
+                  </small>
+                )}
+              </p>
+            )
+          )}
+          {live && !pending && (
+            <div className="kit-row bc-actions">
+              {!hasAction(v, me) && (
+                <button
+                  type="button"
+                  className="kit-primary"
+                  onClick={() => submit({ t: 'pass' })}
+                >
+                  无可执行行动：过牌
+                </button>
+              )}
+              {gems.length > 0 && (
+                <button
+                  type="button"
+                  className={takeOk ? 'kit-primary' : undefined}
+                  disabled={!takeOk}
+                  data-shortcut="t"
+                  onClick={() => submit({ t: 'take', gems })}
+                >
+                  拿取 {gems.map((g) => GEMS[g].glyph).join('')}
+                </button>
+              )}
+              {selCard !== null && (
+                <>
+                  <button
+                    type="button"
+                    className={canBuy ? 'kit-primary' : undefined}
+                    disabled={!canBuy}
+                    data-shortcut="b"
+                    onClick={() => submit({ t: 'buy', card: selCard })}
+                  >
+                    购入
+                  </button>
+                  {!mine.reserved.includes(selCard) && (
+                    <button
+                      type="button"
+                      disabled={!canReserve}
+                      onClick={() => submit({ t: 'reserve', card: selCard })}
+                    >
+                      预订{v.bank[GOLD] > 0 ? '（得金线）' : ''}
+                    </button>
+                  )}
+                </>
+              )}
+              {sel?.kind === 'deck' && (
+                <button
+                  type="button"
+                  className="kit-primary"
+                  onClick={() =>
+                    submit({ t: 'reserve', card: null, tier: sel.tier })
+                  }
+                >
+                  暗订一张{TIER[sel.tier]}
+                </button>
+              )}
+              {(gems.length > 0 || sel) && (
+                <button type="button" onClick={cancel}>
+                  取消
+                </button>
+              )}
+            </div>
+          )}
+          {live && pending && (
+            <fieldset className="bc-return" aria-label="退还丝线">
+              <span>
+                超过 10 枚，请点选退还 {over} 枚（已选 {ret.length}）
+                {ret.length > 0 && ' · ' + ret.map(gemName).join('、')}
+              </span>
+              {[0, 1, 2, 3, 4, 5].map((g) =>
+                after[g] > 0 ? (
+                  <button
+                    key={g}
+                    type="button"
+                    className="bc-pick"
+                    aria-label={`退还${gemName(g)}（剩 ${after[g]} 枚）`}
+                    disabled={ret.length >= over}
+                    onClick={() => {
+                      cue('chip', g);
+                      setRet([...ret, g]);
+                    }}
+                  >
+                    <Chip g={g} n={after[g]} />
+                  </button>
+                ) : null,
+              )}
+              <button
+                type="button"
+                className="kit-primary"
+                disabled={ret.length !== over}
+                onClick={() => {
+                  const m = { ...pending, ret } as Move;
+                  send(m);
+                }}
+              >
+                确认
+              </button>
+              {ret.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    cue('undo');
+                    setRet(ret.slice(0, -1));
+                  }}
+                >
+                  撤回一枚
+                </button>
+              )}
+              <button type="button" onClick={cancel}>
+                取消
+              </button>
+            </fieldset>
+          )}
+        </div>
+        {mine.reserved.length > 0 && (
+          <div className="bc-reserved" aria-label="你的预订">
+            {mine.reserved.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={`bc-pick${selCard === id ? ' is-selected' : ''}${payment(mine, id) ? ' can-buy' : ''}`}
+                aria-label={`你的预订：${cardLabel(id)}`}
+                disabled={!live || !!pending}
+                aria-pressed={selCard === id}
+                onClick={() => selectCard(id)}
+              >
+                <CardFace id={id} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {footer && <div className="bc-foot">{footer}</div>}
     </div>
   );
 }
