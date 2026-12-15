@@ -163,6 +163,33 @@ async function exercise(
       await at(p, '.gz-board.is-me .gz-line .gz-tile').waitFor();
     }
   }
+  async function checkDrawing(p, id) {
+    const size = await at(p, '.' + id + '-board').evaluate((el) => {
+      const svg = el.querySelector('svg').getBoundingClientRect();
+      const board = el.getBoundingClientRect();
+      const cells = [...el.querySelectorAll('button')];
+      const unique = new Set(
+        cells.map((cell) => {
+          const r = cell.getBoundingClientRect();
+          return [Math.round(r.left), Math.round(r.top)].join(',');
+        }),
+      );
+      return {
+        width: svg.width,
+        height: svg.height,
+        board: board.width,
+        cells: cells.length,
+        unique: unique.size,
+      };
+    });
+    check(
+      size.width > size.board * 0.94 &&
+        size.height > size.board * 0.94 &&
+        size.cells > 0 &&
+        size.unique === size.cells,
+      'board drawing and controls ' + JSON.stringify(size),
+    );
+  }
   async function solo(p) {
     const changed = async (selector) => {
       const prev = await label(p, selector);
@@ -245,12 +272,14 @@ async function exercise(
         break;
       }
       case 'flow': {
+        await checkDrawing(p, 'flow');
         await tap(p, /提示 \(H\)/);
         await wait(
           async () =>
             Number(await p.getByTestId('flow-connected').innerText()) > 0,
           'connect a path',
         );
+        await at(p, '.flow-svg polyline').waitFor();
         await tap(p, /^重来$/);
         await wait(
           async () =>
@@ -260,6 +289,7 @@ async function exercise(
         break;
       }
       case 'hashi': {
+        await checkDrawing(p, 'hashi');
         const pts = await p
           .locator('.hashi-island')
           .evaluateAll((ls) =>

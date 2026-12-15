@@ -97,7 +97,7 @@ export function FlowConnect({
   const [doneIn, setDoneIn] = useState<number | null>(null);
   const [hints, setHints] = useState(0);
   const [announce, setAnnounce] = useState('');
-  const boardRef = useRef<HTMLFieldSetElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
 
   const stop = pick.kind === 'random' ? pick.stop : undefined;
@@ -227,12 +227,12 @@ export function FlowConnect({
       boardRef.current?.setPointerCapture?.(e.pointerId);
     }
   }
-  function onMove(e: RPointerEvent<HTMLFieldSetElement>) {
+  function onMove(e: RPointerEvent<HTMLDivElement>) {
     if (!e.isPrimary || !dragging.current) return;
     const c = cellAt(e);
     if (c !== null) moveTo(c);
   }
-  function onUp(e: RPointerEvent<HTMLFieldSetElement>) {
+  function onUp(e: RPointerEvent<HTMLDivElement>) {
     if (!e.isPrimary) return;
     if (dragging.current && e.type === 'pointerup') {
       const cell = cellAt(e);
@@ -487,77 +487,78 @@ export function FlowConnect({
             ))}
           </div>
         </div>
-        <fieldset
-          ref={boardRef}
-          className="flow-board"
-          aria-label={`连线棋盘 ${n}×${n}`}
-          style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          onLostPointerCapture={() => {
-            dragging.current = false;
-          }}
-        >
-          <svg
-            className="flow-svg"
-            viewBox={`0 0 ${n} ${n}`}
-            aria-hidden="true"
+        <fieldset className="puzzle-group" aria-label={`连线棋盘 ${n}×${n}`}>
+          <div
+            ref={boardRef}
+            className="flow-board"
+            style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerCancel={onUp}
+            onLostPointerCapture={() => {
+              dragging.current = false;
+            }}
           >
-            {paths.map((path, c) =>
-              path.length > 1 ? (
-                <polyline
-                  key={c}
-                  points={path
-                    .map(
-                      (cell) =>
-                        `${(cell % n) + 0.5},${Math.floor(cell / n) + 0.5}`,
-                    )
-                    .join(' ')}
-                  style={{ color: FLOW_COLOURS[c % FLOW_COLOURS.length] }}
-                  stroke="currentColor"
-                  className={active === c ? 'is-active' : ''}
-                />
-              ) : null,
-            )}
-          </svg>
-          {Array.from({ length: n * n }, (_, cell) => {
-            const end = endpointColour(puzzle, cell);
-            const owner = ownerOf(paths, cell);
-            const colour = end >= 0 ? end : owner;
-            return (
-              <button
-                key={cell}
-                type="button"
-                data-cell={cell}
-                tabIndex={cell === focus ? 0 : -1}
-                aria-label={label(cell)}
-                className={
-                  end >= 0
-                    ? 'is-end' +
-                      (isComplete(puzzle, paths[end], end)
-                        ? ' is-lit'
-                        : end === active
-                          ? ' is-drawing'
-                          : '')
-                    : ''
-                }
-                style={
-                  colour >= 0
-                    ? ({
-                        '--c': FLOW_COLOURS[colour % FLOW_COLOURS.length],
-                      } as React.CSSProperties)
-                    : undefined
-                }
-                data-filled={owner >= 0 ? '' : undefined}
-                onPointerDown={(e) => onDown(e, cell)}
-                onFocus={() => setFocus(cell)}
-                onKeyDown={(e) => onKey(e, cell)}
-              >
-                {end >= 0 && <span>{end + 1}</span>}
-              </button>
-            );
-          })}
+            <svg
+              className="flow-svg"
+              viewBox={`0 0 ${n} ${n}`}
+              aria-hidden="true"
+            >
+              {paths.map((path, c) =>
+                path.length > 1 ? (
+                  <polyline
+                    key={c}
+                    points={path
+                      .map(
+                        (cell) =>
+                          `${(cell % n) + 0.5},${Math.floor(cell / n) + 0.5}`,
+                      )
+                      .join(' ')}
+                    style={{ color: FLOW_COLOURS[c % FLOW_COLOURS.length] }}
+                    stroke="currentColor"
+                    className={active === c ? 'is-active' : ''}
+                  />
+                ) : null,
+              )}
+            </svg>
+            {Array.from({ length: n * n }, (_, cell) => {
+              const end = endpointColour(puzzle, cell);
+              const owner = ownerOf(paths, cell);
+              const colour = end >= 0 ? end : owner;
+              return (
+                <button
+                  key={cell}
+                  type="button"
+                  data-cell={cell}
+                  tabIndex={cell === focus ? 0 : -1}
+                  aria-label={label(cell)}
+                  className={
+                    end >= 0
+                      ? 'is-end' +
+                        (isComplete(puzzle, paths[end], end)
+                          ? ' is-lit'
+                          : end === active
+                            ? ' is-drawing'
+                            : '')
+                      : ''
+                  }
+                  style={
+                    colour >= 0
+                      ? ({
+                          '--c': FLOW_COLOURS[colour % FLOW_COLOURS.length],
+                        } as React.CSSProperties)
+                      : undefined
+                  }
+                  data-filled={owner >= 0 ? '' : undefined}
+                  onPointerDown={(e) => onDown(e, cell)}
+                  onFocus={() => setFocus(cell)}
+                  onKeyDown={(e) => onKey(e, cell)}
+                >
+                  {end >= 0 && <span>{end + 1}</span>}
+                </button>
+              );
+            })}
+          </div>
         </fieldset>
         <div className="flow-gauge">
           <progress
