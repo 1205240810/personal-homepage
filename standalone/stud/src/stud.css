@@ -211,6 +211,7 @@ html[data-theme='tech'] .stud-game {
 }
 .stud-game .st-save-warning,
 .stud-game .st-audio-warning {
+  display: block;
   color: var(--st-theme);
   font-size: 14px;
   order: 3;
@@ -1011,8 +1012,15 @@ html[data-theme='tech'] .stud-game {
   backdrop-filter: blur(6px);
   padding: 12px;
 }
+.stud-game .st-modal::backdrop {
+  background: transparent;
+}
 .stud-game .st-modal {
-  position: relative;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: 0;
+  max-width: calc(100vw - 24px);
   max-height: calc(100dvh - 24px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -1566,6 +1574,7 @@ html[data-theme='tech'] .stud-game {
     padding: 8px;
   }
   .stud-game .st-modal {
+    max-width: calc(100vw - 16px);
     padding: 17px 14px;
     max-height: calc(100dvh - 16px);
   }

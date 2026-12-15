@@ -4,7 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKey,
+  useEffectEvent,
 } from 'react';
 import {
   applyDeduction,
@@ -82,7 +82,7 @@ export function SudokuGame({
       audio.current = null;
     };
   }, []);
-  const initial = useMemo(() => (persist ? readSave() : null), []);
+  const [initial] = useState(() => (persist ? readSave() : null));
   const [puzzle, setPuzzle] = useState(
     () =>
       bank.find((p) => p.id === initial?.puzzleId) ??
@@ -123,7 +123,7 @@ export function SudokuGame({
   const [inspect, observe] = useState(false);
   const [chapter, filterChapter] = useState<number | null>(null);
   const root = useRef<HTMLElement>(null),
-    dialog = useRef<HTMLDivElement>(null),
+    dialog = useRef<HTMLDialogElement>(null),
     lastFocus = useRef<HTMLElement | null>(null),
     completion = useRef(false);
   const cells = useRef<(HTMLButtonElement | null)[]>([]);
@@ -168,7 +168,11 @@ export function SudokuGame({
     () => filterPuzzles(batch, level, status, progress),
     [batch, level, status, progress],
   );
-  const chosenPuzzle = visiblePuzzles.find((p) => p.id === chosenId) ?? null;
+  const chosenPuzzle =
+    visiblePuzzles.find((p) => p.id === chosenId) ??
+    visiblePuzzles.find((p) => p.id !== puzzle.id) ??
+    visiblePuzzles[0] ??
+    null;
   const completedCount = Object.keys(progress.solved).length;
   const currentLevelPuzzles = bank.filter(
     (p) => p.difficulty === puzzle.difficulty,
@@ -295,19 +299,21 @@ export function SudokuGame({
       else setNotice('连填只写空格，修改数字请先擦除。');
     }
   }
-  function keyboard(e: KeyboardEvent | ReactKey) {
-    const t = e.target as HTMLElement;
+  function keyboard(e: KeyboardEvent) {
+    const t = e.target instanceof HTMLElement ? e.target : null;
     if (
       blocked ||
-      t.tagName === 'INPUT' ||
-      t.tagName === 'SELECT' ||
-      t.tagName === 'TEXTAREA' ||
-      t.isContentEditable ||
+      e.isComposing ||
+      e.defaultPrevented ||
+      t?.closest(
+        'input,select,textarea,[contenteditable]:not([contenteditable="false"])',
+      ) ||
+      t?.isContentEditable ||
       e.altKey ||
       (e.repeat && !e.key.startsWith('Arrow'))
     )
       return;
-    const owned = root.current?.contains(t);
+    const owned = !!t && root.current?.contains(t);
     if (!owned && !globalKeyboard) return;
     if (!e.ctrlKey && !e.metaKey && /^[1-9]$/.test(e.key)) {
       e.preventDefault();
@@ -357,12 +363,14 @@ export function SudokuGame({
       cells.current[next]?.focus();
     }
   }
+  const handleKey = useEffectEvent(keyboard);
   useEffect(() => {
-    if (!globalKeyboard) return;
-    const handler = (e: KeyboardEvent) => keyboard(e);
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  });
+    const target = globalKeyboard ? window : root.current;
+    if (!target) return;
+    const handler = (e: Event) => handleKey(e as KeyboardEvent);
+    target.addEventListener('keydown', handler);
+    return () => target.removeEventListener('keydown', handler);
+  }, [globalKeyboard]);
   useEffect(() => {
     const vis = () => setHidden(document.hidden);
     document.addEventListener('visibilitychange', vis);
@@ -377,6 +385,7 @@ export function SudokuGame({
   }, [blocked, complete, started]);
   useEffect(() => {
     if (persist)
+      // oxlint-disable-next-line react/react-compiler -- Report actual browser storage failures and recovery on the next save.
       setStorageOK(
         writeSave({
           version: 1,
@@ -389,6 +398,7 @@ export function SudokuGame({
       );
   }, [persist, puzzle.id, state, seconds, assisted, started]);
   useEffect(() => {
+    // oxlint-disable-next-line react/react-compiler -- Completion records use a separate key and can fail independently.
     if (persist) setProgressStorageOK(writeProgress(progress));
   }, [persist, progress]);
   useEffect(() => {
@@ -400,25 +410,21 @@ export function SudokuGame({
       audio.current?.play('win');
       onComplete?.({ puzzleId: puzzle.id, seconds, assisted });
     }
-  }, [complete]);
+  }, [complete, puzzle.id, seconds, assisted, onComplete]);
+  const modalOpen = !!modal;
   useEffect(() => {
-    if (modal === 'new' && !visiblePuzzles.some((p) => p.id === chosenId))
-      setChosenId(
-        visiblePuzzles.find((p) => p.id !== puzzle.id)?.id ??
-          visiblePuzzles[0]?.id ??
-          '',
-      );
-  }, [modal, visiblePuzzles, chosenId, puzzle.id]);
-  useEffect(() => {
-    if (!modal) return;
-    lastFocus.current = document.activeElement as HTMLElement;
-    return () => {
-      lastFocus.current?.focus();
-    };
-  }, [!!modal]);
+    if (!modalOpen) return;
+    const previous = lastFocus.current;
+    return () => previous?.focus({ preventScroll: true });
+  }, [modalOpen]);
   useEffect(() => {
     if (!modal) return;
     const el = dialog.current;
+    if (el && !el.open) {
+      if (typeof el.showModal === 'function') el.showModal();
+      else el.setAttribute('open', '');
+    }
+    if (el) el.scrollTop = 0;
     el?.querySelector<HTMLElement>('button:not(:disabled),select')?.focus();
     const trap = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -448,7 +454,8 @@ export function SudokuGame({
       el?.removeEventListener('keydown', trap);
     };
   }, [modal]);
-  function openLibrary() {
+  function openLibrary(event: React.MouseEvent<HTMLButtonElement>) {
+    lastFocus.current = event.currentTarget;
     filterChapter(null);
     setLevel(puzzle.difficulty as Difficulty);
     setStatus('all');
@@ -519,7 +526,6 @@ export function SudokuGame({
     <section
       ref={root}
       className={`sg ${className}`}
-      onKeyDown={globalKeyboard ? undefined : keyboard}
       aria-label="九间数独练习室"
     >
       <div className="sg-shell" inert={modal ? true : undefined}>
@@ -564,7 +570,10 @@ export function SudokuGame({
             <button
               type="button"
               className="sg-text-button"
-              onClick={() => setModal('help')}
+              onClick={(event) => {
+                lastFocus.current = event.currentTarget;
+                setModal('help');
+              }}
             >
               怎么玩
             </button>
@@ -627,7 +636,7 @@ export function SudokuGame({
               </div>
             ) : (
               <div className="sg-fast-coach">
-                <span role="status">
+                <output>
                   {paused || hidden
                     ? '计时暂停'
                     : complete
@@ -639,7 +648,7 @@ export function SudokuGame({
                           : coach
                             ? '尝试其他技巧'
                             : '教练已关闭'}
-                </span>
+                </output>
                 {complete && nextUnsolved && (
                   <button
                     type="button"
@@ -652,87 +661,93 @@ export function SudokuGame({
               </div>
             )}
             <div className="sg-board-wrap">
-              <div
-                className="sg-board"
-                role="group"
+              <fieldset
+                className="sg-group"
                 aria-label="数独棋盘，方向键移动，数字键填写，N 切换笔记"
-                aria-hidden={paused || hidden || undefined}
               >
-                {state.grid.map((v, i) => (
-                  <button
-                    type="button"
-                    key={i}
-                    ref={(el) => {
-                      cells.current[i] = el;
-                    }}
-                    data-cell={i}
-                    tabIndex={
-                      selected === i || (selected === null && i === 0) ? 0 : -1
-                    }
-                    disabled={paused || hidden}
-                    aria-label={`${pos(i)}，${v ? `${v}${puzzle.grid[i] ? '，题目给定' : ''}` : `空白${state.notes[i].length ? `，笔记 ${state.notes[i].join('、')}` : ''}`}${bad.includes(i) ? '，数字冲突' : ''}`}
-                    aria-pressed={selected === i}
-                    onClick={() => select(i)}
-                    className={[
-                      'sg-cell',
-                      puzzle.grid[i] ? 'sg-given' : 'sg-entered',
-                      selected === i ? 'sg-selected' : '',
-                      highlighted.includes(i) ? 'sg-peer' : '',
-                      selectedValue && v === selectedValue ? 'sg-same' : '',
-                      bad.includes(i) ? 'sg-conflict' : '',
-                      hintLevel > 0 && hint?.target === i
-                        ? 'sg-hint-target'
-                        : '',
-                      hintLevel > 0 && hint?.premises.includes(i)
-                        ? 'sg-premise'
-                        : '',
-                      hint?.unit.includes(i) ? 'sg-hint-unit' : '',
-                      filledUnits.some((u) => u.includes(i))
-                        ? 'sg-unit-complete'
-                        : '',
-                      inspect &&
-                      inspectCell !== null &&
-                      state.grid[i] &&
-                      highlighted.includes(i)
-                        ? 'sg-blocker'
-                        : '',
-                      hintLevel > 1 && hint?.eliminate?.includes(i)
-                        ? 'sg-discard'
-                        : '',
-                      i % 9 === 2 || i % 9 === 5 ? 'sg-box-right' : '',
-                      Math.floor(i / 9) === 2 || Math.floor(i / 9) === 5
-                        ? 'sg-box-bottom'
-                        : '',
-                    ].join(' ')}
-                  >
-                    {v ? (
-                      <span key={v} className="sg-value">
-                        {v}
-                      </span>
-                    ) : (
-                      <span className="sg-notes">
-                        {digits.map((d) => (
-                          <span
-                            key={d}
-                            data-lit={d === selectedValue}
-                            data-remove={
-                              hintLevel > 1 &&
-                              hint?.eliminate?.includes(i) &&
-                              hint.digit === d
-                            }
-                          >
-                            {(showCandidates ? cs[i] : state.notes[i]).includes(
-                              d,
-                            )
-                              ? d
-                              : ''}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
+                <div
+                  className="sg-board"
+                  aria-hidden={paused || hidden || undefined}
+                >
+                  {state.grid.map((v, i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      ref={(el) => {
+                        cells.current[i] = el;
+                      }}
+                      data-cell={i}
+                      tabIndex={
+                        selected === i || (selected === null && i === 0)
+                          ? 0
+                          : -1
+                      }
+                      disabled={paused || hidden}
+                      aria-label={`${pos(i)}，${v ? `${v}${puzzle.grid[i] ? '，题目给定' : ''}` : `空白${state.notes[i].length ? `，笔记 ${state.notes[i].join('、')}` : ''}`}${bad.includes(i) ? '，数字冲突' : ''}`}
+                      aria-pressed={selected === i}
+                      onClick={() => select(i)}
+                      className={[
+                        'sg-cell',
+                        puzzle.grid[i] ? 'sg-given' : 'sg-entered',
+                        selected === i ? 'sg-selected' : '',
+                        highlighted.includes(i) ? 'sg-peer' : '',
+                        selectedValue && v === selectedValue ? 'sg-same' : '',
+                        bad.includes(i) ? 'sg-conflict' : '',
+                        hintLevel > 0 && hint?.target === i
+                          ? 'sg-hint-target'
+                          : '',
+                        hintLevel > 0 && hint?.premises.includes(i)
+                          ? 'sg-premise'
+                          : '',
+                        hint?.unit.includes(i) ? 'sg-hint-unit' : '',
+                        filledUnits.some((u) => u.includes(i))
+                          ? 'sg-unit-complete'
+                          : '',
+                        inspect &&
+                        inspectCell !== null &&
+                        state.grid[i] &&
+                        highlighted.includes(i)
+                          ? 'sg-blocker'
+                          : '',
+                        hintLevel > 1 && hint?.eliminate?.includes(i)
+                          ? 'sg-discard'
+                          : '',
+                        i % 9 === 2 || i % 9 === 5 ? 'sg-box-right' : '',
+                        Math.floor(i / 9) === 2 || Math.floor(i / 9) === 5
+                          ? 'sg-box-bottom'
+                          : '',
+                      ].join(' ')}
+                    >
+                      {v ? (
+                        <span key={v} className="sg-value">
+                          {v}
+                        </span>
+                      ) : (
+                        <span className="sg-notes">
+                          {digits.map((d) => (
+                            <span
+                              key={d}
+                              data-lit={d === selectedValue}
+                              data-remove={
+                                hintLevel > 1 &&
+                                hint?.eliminate?.includes(i) &&
+                                hint.digit === d
+                              }
+                            >
+                              {(showCandidates
+                                ? cs[i]
+                                : state.notes[i]
+                              ).includes(d)
+                                ? d
+                                : ''}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               {(paused || hidden) && (
                 <div className="sg-pause">
                   <span>让思绪休息一下</span>
@@ -1104,10 +1119,13 @@ export function SudokuGame({
       </div>
       {modal && (
         <div className="sg-modal-backdrop">
-          <div
+          <dialog
             ref={dialog}
             className={`sg-modal ${modal === 'new' ? 'sg-library-modal' : ''}`}
-            role="dialog"
+            onCancel={(event) => {
+              event.preventDefault();
+              setModal(modal === 'replace' ? 'new' : null);
+            }}
             aria-modal="true"
             aria-labelledby={`${uniqueId}-modal-title`}
           >
@@ -1182,40 +1200,38 @@ export function SudokuGame({
                   </span>
                   <span>显示 {visiblePuzzles.length} 道</span>
                 </div>
-                <div
-                  className="sg-puzzle-list"
-                  role="group"
-                  aria-label="选择题目"
-                >
-                  {visiblePuzzles.map((p) => {
-                    const index =
-                      levelPuzzles.findIndex((x) => x.id === p.id) + 1;
-                    const current = p.id === puzzle.id;
-                    const done = !!progress.solved[p.id];
-                    const played = progress.started.includes(p.id);
-                    return (
-                      <button
-                        type="button"
-                        key={p.id}
-                        className={`sg-puzzle-tile ${chosenId === p.id ? 'sg-puzzle-chosen' : ''} ${done ? 'sg-puzzle-solved' : ''}`}
-                        aria-pressed={chosenId === p.id}
-                        aria-label={`${labels[level]}第 ${index} 题 ${p.id.toUpperCase()}，${current ? '当前题目，' : ''}${done ? '已完成' : played ? '未完成' : '未玩过'}`}
-                        onClick={() => setChosenId(p.id)}
-                      >
-                        <b>{String(index).padStart(2, '0')}</b>
-                        <small>
-                          {current
-                            ? '当前'
-                            : done
-                              ? '✓ 已完成'
-                              : played
-                                ? '未完成'
-                                : '未玩过'}
-                        </small>
-                      </button>
-                    );
-                  })}
-                </div>
+                <fieldset className="sg-group" aria-label="选择题目">
+                  <div className="sg-puzzle-list">
+                    {visiblePuzzles.map((p) => {
+                      const index =
+                        levelPuzzles.findIndex((x) => x.id === p.id) + 1;
+                      const current = p.id === puzzle.id;
+                      const done = !!progress.solved[p.id];
+                      const played = progress.started.includes(p.id);
+                      return (
+                        <button
+                          type="button"
+                          key={p.id}
+                          className={`sg-puzzle-tile ${chosenPuzzle?.id === p.id ? 'sg-puzzle-chosen' : ''} ${done ? 'sg-puzzle-solved' : ''}`}
+                          aria-pressed={chosenPuzzle?.id === p.id}
+                          aria-label={`${labels[level]}第 ${index} 题 ${p.id.toUpperCase()}，${current ? '当前题目，' : ''}${done ? '已完成' : played ? '未完成' : '未玩过'}`}
+                          onClick={() => setChosenId(p.id)}
+                        >
+                          <b>{String(index).padStart(2, '0')}</b>
+                          <small>
+                            {current
+                              ? '当前'
+                              : done
+                                ? '✓ 已完成'
+                                : played
+                                  ? '未完成'
+                                  : '未玩过'}
+                          </small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
                 {!visiblePuzzles.length && (
                   <p className="sg-library-empty">
                     这里暂时没有题目，换一个筛选条件试试。
@@ -1321,7 +1337,7 @@ export function SudokuGame({
                 </button>
               </>
             )}
-          </div>
+          </dialog>
         </div>
       )}
     </section>
@@ -1336,7 +1352,6 @@ function AudioControls({
 }) {
   const pausedRef = useRef(paused),
     mounted = useRef(true);
-  pausedRef.current = paused;
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -1350,9 +1365,11 @@ function AudioControls({
     [unavailable, setUnavailable] = useState(false),
     [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (paused) audio.current?.pause();
-    else void audio.current?.resume();
-  }, [paused]);
+    pausedRef.current = paused;
+    const player = audio.current;
+    if (paused) player?.pause();
+    else void player?.resume();
+  }, [paused, audio]);
   async function toggle(which: 'music' | 'sfx') {
     if (busy) return;
     const next = which === 'music' ? !music : !sfx;
@@ -1425,9 +1442,9 @@ function AudioControls({
           }}
         />
       </div>
-      <p className="sg-audio-note" role="status">
+      <output className="sg-audio-note">
         {unavailable ? '当前浏览器无法开启声音。' : '《窗前八景》 · 默认为静音'}
-      </p>
+      </output>
     </>
   );
 }

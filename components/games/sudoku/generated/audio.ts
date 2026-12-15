@@ -240,8 +240,22 @@ export function createAudio(theme: AudioTheme): GameAudio {
       if (kind && voice.kind !== kind) continue;
       try {
         const now = context.currentTime;
-        voice.gain.gain.cancelScheduledValues(now);
-        voice.gain.gain.setTargetAtTime(0, now, 0.012);
+        if (!kind || (!enabledMusic && !enabledSfx)) {
+          // Suspended contexts freeze audio time. Detach old tails before resuming.
+          voice.gain.disconnect();
+          voice.osc.stop(now);
+          voices.delete(voice);
+          continue;
+        }
+        const envelope = voice.gain.gain;
+        if (typeof envelope.cancelAndHoldAtTime === 'function')
+          envelope.cancelAndHoldAtTime(now);
+        else {
+          const level = envelope.value;
+          envelope.cancelScheduledValues(now);
+          envelope.setValueAtTime(level, now);
+        }
+        envelope.setTargetAtTime(0, now, 0.012);
         voice.osc.stop(now + 0.065);
       } catch {
         /* It may have ended already. */
@@ -265,6 +279,8 @@ export function createAudio(theme: AudioTheme): GameAudio {
       gain = context.createGain();
       osc.type = waveform;
       osc.frequency.value = hz(note);
+      // Cancelling a future attack must not expose GainNode's default gain of one.
+      gain.gain.value = 0;
       gain.gain.setValueAtTime(0, at);
       gain.gain.linearRampToValueAtTime(
         amplitude,
@@ -369,8 +385,15 @@ export function createAudio(theme: AudioTheme): GameAudio {
       tick();
     } else if (!active() || !enabledMusic) clearTimer();
   }
-  async function resume(): Promise<boolean> {
+  function suspendIfMuted() {
+    if (!enabledMusic && !enabledSfx && context) {
+      stopVoices();
+      void context.suspend().catch(() => {});
+    }
+  }
+  async function resume(gesture = false): Promise<boolean> {
     if (disposed || !authorized || !context) return false;
+    if (!gesture && !enabledMusic && !enabledSfx) return false;
     paused = false;
     if (!visible()) return false;
     try {
@@ -421,7 +444,7 @@ export function createAudio(theme: AudioTheme): GameAudio {
           sfxBus.connect(context.destination);
         }
         authorized = true;
-        return await resume();
+        return await resume(true);
       } catch {
         return false;
       }
@@ -431,6 +454,7 @@ export function createAudio(theme: AudioTheme): GameAudio {
       enabledMusic = !!value;
       if (!value) stopVoices('music');
       sync();
+      suspendIfMuted();
     },
     setMusicVolume(value) {
       musicVolume = clamp(value);
@@ -441,6 +465,7 @@ export function createAudio(theme: AudioTheme): GameAudio {
       enabledSfx = !!value;
       if (!value) stopVoices('sfx');
       sync();
+      suspendIfMuted();
     },
     setSfxVolume(value) {
       sfxVolume = clamp(value);

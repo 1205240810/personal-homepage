@@ -39,6 +39,24 @@ describe('Stud audio authorization and resource lifecycle', () => {
     const remove = vi.spyOn(document, 'removeEventListener'); const audio = createAudio('stud'); await audio.start(); audio.setMusicEnabled(true); audio.setSfxEnabled(true); audio.play('win');
     const context = FakeAudioContext.instances[0]; audio.dispose(); audio.dispose(); expect(vi.getTimerCount()).toBe(0); expect(context.close).toHaveBeenCalledTimes(1); expect(remove).toHaveBeenCalledWith('visibilitychange', expect.any(Function)); expect(context.oscillators.every(node => node.onended === null && node.disconnect.mock.calls.length > 0)).toBe(true); expect(await audio.start()).toBe(false); remove.mockRestore();
   });
+  it('sleeps with both channels muted until the next gesture', async () => {
+    const audio = createAudio('stud');
+    await audio.start();
+    const context = FakeAudioContext.instances[0];
+    audio.setMusicEnabled(true);
+    audio.setSfxEnabled(true);
+    audio.setMusicEnabled(false);
+    expect(context.state).toBe('running');
+    expect(vi.getTimerCount()).toBe(0);
+    audio.setSfxEnabled(false);
+    expect(context.state).toBe('suspended');
+    expect(await audio.resume()).toBe(false);
+    expect(context.state).toBe('suspended');
+    expect(await audio.start()).toBe(true);
+    audio.setMusicEnabled(true);
+    expect(vi.getTimerCount()).toBe(1);
+    audio.dispose();
+  });
   it('handles unavailable audio and lost device resume without throwing', async () => {
     vi.stubGlobal('AudioContext', undefined); const unsupported = createAudio('stud'); expect(await unsupported.start()).toBe(false); unsupported.dispose();
     vi.stubGlobal('AudioContext', FakeAudioContext); const audio = createAudio('stud'); await audio.start(); const context = FakeAudioContext.instances[0]; context.resume.mockRejectedValueOnce(new Error('device gone')); expect(await audio.resume()).toBe(false); audio.dispose();

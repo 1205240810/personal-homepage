@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useId,
   useMemo,
   type CSSProperties,
@@ -256,7 +257,7 @@ function SailingSchool({
           只剩一次重掷，点选要保留的骰子。也可以全留或全掷。
         </p>
       </div>
-      <div className="yd-proof" role="status">
+      <div className="yd-proof" aria-live="polite">
         <strong>
           {checked
             ? success
@@ -369,7 +370,6 @@ export function YahtzeeGame({
   const hydrated = useRef(false);
   const dialogTitle = useId();
   const ref = useRef(state);
-  ref.current = state;
   const [selected, setSelected] = useState<Category | null>(null);
   const quick = useSyncExternalStore(
     subscribeQuick,
@@ -408,8 +408,18 @@ export function YahtzeeGame({
   const frozen = paused || hostPaused;
   const mounted = useRef(false),
     pauseRef = useRef(paused);
-  pauseRef.current = frozen;
-  const modalRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    pauseRef.current = frozen;
+  }, [frozen]);
+  const modalRef = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  function openDialog(
+    next: NonNullable<typeof dialog>,
+    button: HTMLButtonElement,
+  ) {
+    trigger.current = button;
+    setDialog(next);
+  }
   const audio = useRef<ReturnType<typeof createAudio> | null>(null),
     timer = useRef<ReturnType<typeof setTimeout> | null>(null),
     busy = useRef(false),
@@ -438,6 +448,7 @@ export function YahtzeeGame({
           const waiting =
             saved.turn !== 'done' &&
             (saved.rolls > 0 || Object.keys(saved.cards[0]).length > 0);
+          // oxlint-disable-next-line react/react-compiler -- Restore the client's stored match only after hydration, before writes.
           commit(saved);
           pauseRef.current = waiting;
           setPaused(waiting);
@@ -462,6 +473,7 @@ export function YahtzeeGame({
     if (persist)
       try {
         localStorage.setItem(STORAGE, JSON.stringify(state));
+        // oxlint-disable-next-line react/react-compiler -- Clear the storage warning only after a successful write.
         setSaveError(false);
       } catch {
         setSaveError(true);
@@ -473,7 +485,7 @@ export function YahtzeeGame({
   }, [musicVolume, sfxVolume]);
   useEffect(() => {
     if (frozen) audio.current?.pause();
-    else audio.current?.resume();
+    else void audio.current?.resume();
   }, [frozen]);
   useEffect(() => {
     const f = () => {
@@ -551,7 +563,7 @@ export function YahtzeeGame({
     setDialog(null);
     setSelected(null);
   };
-  const pick = (c: Category) => {
+  const pick = (c: Category, button: HTMLButtonElement) => {
     const s = ref.current;
     if (
       s.turn !== 'player' ||
@@ -566,7 +578,7 @@ export function YahtzeeGame({
     if (pts === undefined) return;
     setSelected(null);
     audio.current?.play('card');
-    if (pts === 0) setDialog(c);
+    if (pts === 0) openDialog(c, button);
     else setSelected(c);
   };
   useEffect(() => {
@@ -652,6 +664,9 @@ export function YahtzeeGame({
     const f = (event: Event) => {
       const e = event as KeyboardEvent;
       if (
+        dialog ||
+        frozen ||
+        e.defaultPrevented ||
         e.repeat ||
         e.altKey ||
         e.ctrlKey ||
@@ -674,7 +689,14 @@ export function YahtzeeGame({
   });
   useEffect(() => {
     if (!dialog) return;
-    const previous = document.activeElement as HTMLElement | null;
+    const previous = trigger.current;
+    const base = root.current;
+    const panel = modalRef.current;
+    if (panel && !panel.open) {
+      if (typeof panel.showModal === 'function') panel.showModal();
+      else panel.setAttribute('open', '');
+      panel.querySelector('button')?.focus({ preventScroll: true });
+    }
     const key = (e: KeyboardEvent) => {
       if (hostPaused) return;
       if (e.key === 'Escape') {
@@ -701,7 +723,9 @@ export function YahtzeeGame({
     document.addEventListener('keydown', key);
     return () => {
       document.removeEventListener('keydown', key);
-      previous?.focus();
+      if (previous?.isConnected && !previous.disabled)
+        previous.focus({ preventScroll: true });
+      else base?.focus({ preventScroll: true });
     };
   }, [dialog, hostPaused]);
   const toggleSound = async (type: 'music' | 'sfx') => {
@@ -753,7 +777,7 @@ export function YahtzeeGame({
   return (
     <main
       ref={root}
-      tabIndex={0}
+      tabIndex={-1}
       className={`yd-game ${className}`}
       aria-label="快艇骰子游戏"
     >
@@ -774,7 +798,7 @@ export function YahtzeeGame({
               className="yd-training"
               aria-label="留骰练习"
               disabled={!ready}
-              onClick={() => setDialog('school')}
+              onClick={(event) => openDialog('school', event.currentTarget)}
             >
               留骰练习{' '}
               <small>
@@ -793,7 +817,11 @@ export function YahtzeeGame({
                 返回
               </button>
             )}
-            <button onClick={() => setDialog('restart')}>新一局</button>
+            <button
+              onClick={(event) => openDialog('restart', event.currentTarget)}
+            >
+              新一局
+            </button>
             <button
               aria-pressed={paused}
               onClick={() => {
@@ -807,9 +835,9 @@ export function YahtzeeGame({
           </div>
         </header>
         {resumedNotice && (
-          <p className="yd-restore-note" role="status">
+          <output className="yd-restore-note">
             已恢复上次对局。点「继续」从保留的骰子和投掷次数接着玩。
-          </p>
+          </output>
         )}
         <div className="yd-layout">
           <section className="yd-table">
@@ -831,12 +859,7 @@ export function YahtzeeGame({
               </div>
             </section>
 
-            <div
-              className="yd-turn-label"
-              role="status"
-              aria-live="polite"
-              aria-atomic="true"
-            >
+            <output className="yd-turn-label" aria-atomic="true">
               <span
                 className={`yd-status-dot ${state.turn === 'ai' ? 'thinking' : ''}`}
               />
@@ -850,7 +873,7 @@ export function YahtzeeGame({
                       : '蓝调的回合'}
               </span>
               <span className="yd-roll-count">{state.rolls} / 3 次投掷</span>
-            </div>
+            </output>
             <div className="yd-felt">
               <Seascape index={port} />
               <div className="yd-watermark">
@@ -958,7 +981,7 @@ export function YahtzeeGame({
                       aria-label={`快速记分：${labels[c]} ${available[c]} 分`}
                       className={`${available[c] === 0 ? 'zero' : ''} ${selected === c ? 'selected' : ''}`}
                       disabled={paused || rolling || Boolean(dialog)}
-                      onClick={() => pick(c)}
+                      onClick={(event) => pick(c, event.currentTarget)}
                     >
                       <span>{labels[c]}</span>
                       <b>{available[c]}</b>
@@ -999,7 +1022,7 @@ export function YahtzeeGame({
               </button>
             </div>
             {soundError && <p role="alert">暂时无法开启声音，请重试。</p>}
-            <div className="yd-ai-note" role="status">
+            <div className="yd-ai-note" aria-live="polite">
               <span>蓝调手记</span>
               <p>{state.lastAI}</p>
             </div>
@@ -1188,7 +1211,7 @@ export function YahtzeeGame({
                     rolling ||
                     Boolean(dialog)
                   }
-                  onClick={() => pick(c)}
+                  onClick={(event) => pick(c, event.currentTarget)}
                 >
                   {card[c] === undefined && available[c] !== undefined && (
                     <small aria-hidden="true">预览</small>
@@ -1197,7 +1220,7 @@ export function YahtzeeGame({
                 </button>
                 <span className="yd-ai-score">{state.cards[1][c] ?? '—'}</span>
                 {selected === c && available[selected] !== undefined && (
-                  <div className="yd-score-selection" role="status">
+                  <div className="yd-score-selection" aria-live="polite">
                     <p>
                       将{labels[selected]}记入 <b>{available[selected]} 分</b>
                       {bonusText(selected)}
@@ -1264,9 +1287,12 @@ export function YahtzeeGame({
       </div>
       {dialog && (
         <div className="yd-overlay">
-          <section
+          <dialog
             ref={modalRef}
-            role="dialog"
+            onCancel={(e) => {
+              e.preventDefault();
+              setDialog(null);
+            }}
             aria-modal="true"
             aria-labelledby={dialogTitle}
             className={
@@ -1284,7 +1310,7 @@ export function YahtzeeGame({
                   </h2>
                   <button
                     type="button"
-                    autoFocus
+
                     onClick={() => setDialog(null)}
                   >
                     返回对局
@@ -1312,9 +1338,7 @@ export function YahtzeeGame({
                     : `确认后，这个分栏本局不能再用。${active && bonusFor(state.dice, card) > 0 ? '本次另加 100 分快艇奖励。' : ''}你也可以返回，再想一想。`}
                 </p>
                 <div>
-                  <button autoFocus onClick={() => setDialog(null)}>
-                    返回对局
-                  </button>
+                  <button onClick={() => setDialog(null)}>返回对局</button>
                   <button
                     onClick={() =>
                       dialog === 'restart' ? restart() : commitScore(dialog)
@@ -1329,7 +1353,7 @@ export function YahtzeeGame({
                 </div>
               </>
             )}
-          </section>
+          </dialog>
         </div>
       )}
     </main>

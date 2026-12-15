@@ -254,6 +254,13 @@ html[data-theme='tech'] .sg {
   container-type: inline-size;
   isolation: isolate;
 }
+.sg .sg-group {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
 .sg-board {
   background: var(--sg-paper);
   border: 2px solid var(--sg-grid);
@@ -737,6 +744,7 @@ html[data-theme='tech'] .sg {
   color: var(--sg-muted);
 }
 .sg .sg-audio-note {
+  display: block;
   margin-top: 6px;
 }
 .sg .sg-library-summary {
@@ -788,7 +796,15 @@ html[data-theme='tech'] .sg {
   backdrop-filter: blur(6px);
   padding: 16px;
 }
+.sg-modal::backdrop {
+  background: transparent;
+}
 .sg-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: 0;
+  max-width: calc(100vw - 32px);
   width: min(480px, 100%);
   max-height: calc(100dvh - 32px);
   overflow: auto;
@@ -1077,6 +1093,7 @@ html[data-theme='tech'] .sg {
     grid-template-columns: minmax(0, 1fr);
   }
   .sg .sg-modal {
+    max-width: calc(100vw - 18px);
     padding: 16px;
     max-height: calc(100dvh - 18px);
     border-radius: 12px;

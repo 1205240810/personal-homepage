@@ -1,6 +1,14 @@
 // Synced from standalone/stud/src by scripts/sync-standalone-games.mjs. Edit the standalone source.
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useEffectEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import {
   act,
   advance,
@@ -573,7 +581,10 @@ export function StudGame({
         return 'normal';
       }
     }),
-    [amount, setAmount] = useState(10),
+    [wager, setWager] = useState<{
+      turn: typeof loaded.game;
+      amount: number;
+    } | null>(null),
     [rules, setRules] = useState(false),
     [settings, setSettings] = useState(false),
     [review, setReview] = useState(false),
@@ -599,9 +610,19 @@ export function StudGame({
     musicId = useId(),
     returnFocus = useRef<HTMLElement | null>(null);
   const [reading, study] = useState(false);
-  function showModal(kind: 'rules' | 'settings' | 'confirm' | 'reading') {
+  const dismiss = useCallback(() => {
+    setRules(false);
+    setSettings(false);
+    study(false);
+    setConfirm(false);
+    setPendingBet(null);
+  }, []);
+  function showModal(
+    button: HTMLButtonElement,
+    kind: 'rules' | 'settings' | 'confirm' | 'reading',
+  ) {
     if (kind === 'reading') study(true);
-    returnFocus.current = document.activeElement as HTMLElement;
+    returnFocus.current = button;
     if (kind === 'rules') setRules(true);
     if (kind === 'settings') setSettings(true);
     if (kind === 'confirm') setConfirm(true);
@@ -615,15 +636,18 @@ export function StudGame({
     [audioBusy, setAudioBusy] = useState(false),
     [audioError, setAudioError] = useState(false);
   const modalOpen = reading || rules || settings || confirm || !!pendingBet;
-  const audioInactive = useRef(paused || hidden || modalOpen || hostPaused);
-  audioInactive.current = paused || hidden || modalOpen || hostPaused;
+  const inactive = paused || hidden || modalOpen || hostPaused;
+  const audioInactive = useRef(inactive);
   const audio = useRef<GameAudio | null>(null),
     root = useRef<HTMLDivElement>(null),
-    modal = useRef<HTMLElement>(null),
+    modal = useRef<HTMLDialogElement>(null),
     reviewPanel = useRef<HTMLElement>(null),
     current = useRef(g),
     notified = useRef(false);
-  current.current = g;
+  useLayoutEffect(() => {
+    audioInactive.current = inactive;
+    current.current = g;
+  }, [inactive, g]);
   useEffect(() => {
     const a = createAudio('stud');
     audio.current = a;
@@ -633,9 +657,9 @@ export function StudGame({
     };
   }, []);
   useEffect(() => {
-    if (paused || hidden || modalOpen || hostPaused) audio.current?.pause();
+    if (inactive) audio.current?.pause();
     else void audio.current?.resume();
-  }, [paused, hidden, modalOpen, hostPaused]);
+  }, [inactive]);
   useEffect(() => {
     audio.current?.setMusicVolume(musicVolume);
     audio.current?.setSfxVolume(sfxVolume);
@@ -654,7 +678,7 @@ export function StudGame({
       );
     else if (g.phase === 'betting' || g.phase === 'runout')
       audio.current?.play('card');
-  }, [g.street, g.phase]);
+  }, [g.street, g.phase, g.winner]);
   async function toggleAudio(kind: 'music' | 'sfx', enabled: boolean) {
     const a = audio.current;
     if (!a || audioBusy) return;
@@ -691,18 +715,38 @@ export function StudGame({
     if (!modalOpen) return;
     const previous = returnFocus.current;
     const gameRoot = root.current;
+    const panel = modal.current;
+    if (!panel) return;
+    if (!panel.open) {
+      if (typeof panel.showModal === 'function') panel.showModal();
+      else panel.setAttribute('open', '');
+      panel.querySelector('button')?.focus({ preventScroll: true });
+    }
+    const shade = panel.parentElement;
+    const outside = (e: MouseEvent) => {
+      if (e.target === shade) {
+        dismiss();
+        return;
+      }
+      if (e.target !== panel) return;
+      const box = panel.getBoundingClientRect();
+      if (
+        e.clientX < box.left ||
+        e.clientX > box.right ||
+        e.clientY < box.top ||
+        e.clientY > box.bottom
+      )
+        dismiss();
+    };
+    shade?.addEventListener('mousedown', outside);
     const trap = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        setRules(false);
-        setSettings(false);
-        study(false);
-        setConfirm(false);
-        setPendingBet(null);
+        dismiss();
       }
       if (e.key === 'Tab') {
         const nodes = [
-          ...modal.current!.querySelectorAll<HTMLElement>(
+          ...panel.querySelectorAll<HTMLElement>(
             'button:not(:disabled),a,input:not(:disabled),select:not(:disabled)',
           ),
         ];
@@ -720,11 +764,12 @@ export function StudGame({
     document.addEventListener('keydown', trap);
     return () => {
       document.removeEventListener('keydown', trap);
+      shade?.removeEventListener('mousedown', outside);
       if (previous?.isConnected && !previous.matches(':disabled'))
         previous.focus();
       else if (gameRoot?.isConnected) gameRoot.focus({ preventScroll: true });
     };
-  }, [rules, settings, confirm, pendingBet, reading, modalOpen]);
+  }, [dismiss, modalOpen]);
   const l = limits(g, 0),
     myTurn =
       g.phase === 'betting' &&
@@ -733,8 +778,13 @@ export function StudGame({
       !hidden &&
       !hostPaused,
     over = finished(g) && ['ready', 'complete'].includes(g.phase);
+  const amount = wager?.turn === g ? wager.amount : Math.min(l.max, l.min);
+  function setAmount(amount: number) {
+    setWager({ turn: g, amount });
+  }
   useEffect(() => {
     if (!persist) return;
+    // oxlint-disable-next-line react/react-compiler -- Only the browser write can determine whether this game is safe to resume.
     setSaveFailed(!saveGame(g));
     try {
       localStorage.setItem(KEY + '-difficulty', difficulty);
@@ -757,9 +807,6 @@ export function StudGame({
       });
     }
   }, [over, g.stacks, g.hand, onComplete]);
-  useEffect(() => {
-    setAmount(Math.min(l.max, l.min));
-  }, [g.revision, l.max, l.min]);
   useEffect(() => {
     if (paused || hidden || modalOpen || hostPaused) return;
     if (
@@ -805,9 +852,11 @@ export function StudGame({
     settings,
     pendingBet,
   ]);
-  function requestRaise() {
+  function requestRaise({
+    currentTarget: button,
+  }: React.MouseEvent<HTMLButtonElement>) {
     if (amount === l.max) {
-      returnFocus.current = document.activeElement as HTMLElement;
+      returnFocus.current = button;
       setPendingBet({ to: amount, revision: g.revision });
     } else play({ type: 'raise', to: amount });
   }
@@ -841,53 +890,44 @@ export function StudGame({
     );
     setG(next);
   }
+  const shortcut = useEffectEvent((e: KeyboardEvent) => {
+    if (
+      e.defaultPrevented ||
+      e.repeat ||
+      e.isComposing ||
+      reading ||
+      hostPaused ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      (!globalKeyboard && !root.current?.contains(document.activeElement)) ||
+      (e.target instanceof Element &&
+        e.target.closest(
+          'button,a,input,select,textarea,summary,[contenteditable]:not([contenteditable="false"])',
+        )) ||
+      rules ||
+      settings ||
+      confirm ||
+      pendingBet
+    )
+      return;
+    const s = current.current;
+    if (!myTurn) return;
+    const k = e.key.toLowerCase();
+    if (k === 'c') {
+      e.preventDefault();
+      play(limits(s, 0).call ? { type: 'call' } : { type: 'check' });
+    }
+    if (k === 'f') {
+      e.preventDefault();
+      play({ type: 'fold' });
+    }
+  });
   useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (
-        e.repeat ||
-        e.isComposing ||
-        reading ||
-        hostPaused ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        (!globalKeyboard && !root.current?.contains(document.activeElement)) ||
-        (e.target instanceof Element &&
-          e.target.closest(
-            'button,a,input,select,textarea,[contenteditable="true"]',
-          )) ||
-        rules ||
-        settings ||
-        confirm ||
-        pendingBet
-      )
-        return;
-      const s = current.current;
-      if (!myTurn) return;
-      const k = e.key.toLowerCase();
-      if (k === 'c') {
-        e.preventDefault();
-        play(limits(s, 0).call ? { type: 'call' } : { type: 'check' });
-      }
-      if (k === 'f') {
-        e.preventDefault();
-        play({ type: 'fold' });
-      }
-    };
+    const key = (e: KeyboardEvent) => shortcut(e);
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [
-    myTurn,
-    globalKeyboard,
-    hostPaused,
-    reading,
-    paused,
-    hidden,
-    rules,
-    settings,
-    confirm,
-    pendingBet,
-  ]);
+  }, []);
   useEffect(() => {
     if (review && g.phase === 'complete') {
       reviewPanel.current?.focus({ preventScroll: true });
@@ -938,12 +978,16 @@ export function StudGame({
             )}
             <button
               className="st-practice"
-              onClick={() => showModal('reading')}
+              onClick={(e) => showModal(e.currentTarget, 'reading')}
             >
               读牌练习
             </button>
-            <button onClick={() => showModal('rules')}>规则</button>
-            <button onClick={() => showModal('settings')}>设置</button>
+            <button onClick={(e) => showModal(e.currentTarget, 'rules')}>
+              规则
+            </button>
+            <button onClick={(e) => showModal(e.currentTarget, 'settings')}>
+              设置
+            </button>
             <button onClick={() => setPaused(!paused)} aria-pressed={paused}>
               {paused ? '继续' : '暂停'}
             </button>
@@ -961,12 +1005,14 @@ export function StudGame({
               {difficulty === 'easy' ? '轻松' : '标准'} AI ·{' '}
               {PERSONALITIES[personality].label}
             </span>
-            <button onClick={() => showModal('confirm')}>新对局 ↗</button>
+            <button onClick={(e) => showModal(e.currentTarget, 'confirm')}>
+              新对局 ↗
+            </button>
           </div>
           {saveFailed && (
-            <p className="st-save-warning" role="status">
+            <output className="st-save-warning">
               浏览器未能保存进度；请保持本页打开，刷新可能丢失本局。
-            </p>
+            </output>
           )}
           <div className="st-soundbar" aria-label="桌边音乐">
             <i aria-hidden="true" className="st-record" style={mural(6)} />
@@ -1001,19 +1047,13 @@ export function StudGame({
               onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
             />
             <output htmlFor={musicId}>{Math.round(musicVolume * 100)}%</output>
-            <small>
-              {music
-                ? audioInactive.current
-                  ? '暂停中'
-                  : '《夜莺小夜曲》'
-                : '《夜莺小夜曲》'}
-            </small>
+            <small>{music && inactive ? '暂停中' : '《夜莺小夜曲》'}</small>
           </div>
         </div>
         {audioError && !settings && (
-          <p className="st-audio-warning" role="status">
+          <output className="st-audio-warning">
             声音暂时无法开启，可以再试；牌局不受影响。
-          </p>
+          </output>
         )}
         <main className="st-layout">
           <section
@@ -1140,17 +1180,15 @@ export function StudGame({
                     : `${g.winner === 0 ? '全部归你' : '全部归夜莺'}，已计入剩余筹码`
                   : '双方底注与各轮下注汇集于此，尚未分配'}
               </p>
-              <p
+              <output
                 className={`st-status ${g.phase === 'complete' ? 'st-result' : ''}`}
-                role="status"
-                aria-live="polite"
               >
                 {paused
                   ? '已暂停 · 筹码与牌局保留'
                   : hidden
                     ? '页面已隐藏 · 自动暂停'
                     : g.message}
-              </p>
+              </output>
               {!['ready', 'complete'].includes(g.phase) && (
                 <div className="st-effective">
                   <span>
@@ -1292,8 +1330,8 @@ export function StudGame({
                 <button
                   className="st-primary"
                   disabled={paused || hostPaused}
-                  onClick={() => {
-                    if (over) showModal('confirm');
+                  onClick={(e) => {
+                    if (over) showModal(e.currentTarget, 'confirm');
                     else {
                       setReview(false);
                       root.current?.focus({ preventScroll: true });
@@ -1541,36 +1579,21 @@ export function StudGame({
         </footer>
       </div>
       {modalOpen && (
-        <div
-          className="st-modal-shade"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              setRules(false);
-              setSettings(false);
-              study(false);
-              setConfirm(false);
-              setPendingBet(null);
-            }
-          }}
-        >
-          <section
+        <div className="st-modal-shade">
+          <dialog
             ref={modal}
             className={'st-modal' + (reading ? ' st-classroom' : '')}
-            role="dialog"
+            onCancel={(e) => {
+              e.preventDefault();
+              dismiss();
+            }}
             aria-modal="true"
             aria-labelledby={modalId}
           >
             <button
               className="st-close"
               aria-label="关闭弹窗"
-              autoFocus
-              onClick={() => {
-                setRules(false);
-                setSettings(false);
-                study(false);
-                setConfirm(false);
-                setPendingBet(null);
-              }}
+              onClick={dismiss}
             >
               ×
             </button>
@@ -1775,9 +1798,9 @@ export function StudGame({
                   />
                 </label>
                 {audioError && (
-                  <p role="status">
+                  <output className="st-audio-warning">
                     当前浏览器未能启动声音；游戏仍可正常进行。
-                  </p>
+                  </output>
                 )}
                 <p className="st-fineprint">
                   原创 A 小调夜曲 · 72 BPM ·
@@ -1788,7 +1811,7 @@ export function StudGame({
                 </p>
               </>
             )}
-          </section>
+          </dialog>
         </div>
       )}
       {paused && !modalOpen && (

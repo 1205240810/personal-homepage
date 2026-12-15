@@ -247,7 +247,10 @@ export function chooseHold(dice: number[], card: Card, difficulty: Difficulty) {
   const seen = new Set<string>();
   for (let m = 0; m < 31; m++) {
     const kept = dice.filter((_, i) => m & (1 << i)),
-      key = kept.slice().sort().join();
+      key = kept
+        .slice()
+        .sort((a, b) => a - b)
+        .join();
     if (seen.has(key)) continue;
     seen.add(key);
     let ev = 0;
@@ -368,7 +371,10 @@ export async function chooseHoldAsync(
       if (aborted()) return null;
     }
     const kept = dice.filter((_, i) => m & (1 << i)),
-      key = kept.slice().sort().join();
+      key = kept
+        .slice()
+        .sort((a, b) => a - b)
+        .join();
     if (seen.has(key)) continue;
     seen.add(key);
     let ev = 0;

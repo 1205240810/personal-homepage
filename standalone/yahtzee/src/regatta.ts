@@ -144,7 +144,10 @@ export function bestRoute({ dice, goal }: Exercise) {
   const visited = new Set<string>();
   for (let m = 31; m >= 0; m--) {
     const kept = keepMask(dice, m);
-    const key = kept.slice().sort().join('');
+    const key = kept
+      .slice()
+      .sort((a, b) => a - b)
+      .join('');
     if (visited.has(key)) continue;
     visited.add(key);
     const result = odds(kept, goal);
