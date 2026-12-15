@@ -44,6 +44,7 @@ import {
 import { useCue } from './atlas/sound';
 import { PRESETS, randomLayout, mirrorLayout } from '@/lib/games/junqi-layouts';
 import { JunqiBoard } from './junqi-board';
+import { RailPractice } from './atlas/rail-practice';
 import { GameResult } from './result';
 import { useLocalRecords } from './kit';
 import './kit.css';
@@ -394,6 +395,8 @@ export function JunqiGame({ fromExplore = false }: { fromExplore?: boolean }) {
     state: JunqiState;
   } | null>(null);
   const [deploying] = useState(() => newGame());
+  const [study, practice] = useState(false);
+  const cue = useCue();
   const recorded = useRef(false);
   const [hint, setHint] = useState<Move | null>(null);
   const [hintFor, setHintFor] = useState<JunqiState | null>(null);
@@ -521,11 +524,30 @@ export function JunqiGame({ fromExplore = false }: { fromExplore?: boolean }) {
       <header className="kit-head">
         <div>
           <p className="kit-kicker">
-            军棋 · 两人陆战棋 · {match.open ? '明棋' : '暗棋'} ·{' '}
-            {JUNQI_LEVELS[match.level].name}
+            {study ? (
+              '军棋 · 山间铁路 · 单人练习'
+            ) : (
+              <>
+                军棋 · 两人陆战棋 · {match.open ? '明棋' : '暗棋'} ·{' '}
+                {JUNQI_LEVELS[match.level].name}
+              </>
+            )}
           </p>
           <h2 className="kit-sr">军棋</h2>
         </div>
+        {deployingNow && (
+          <button
+            type="button"
+            aria-pressed={study}
+            className="jq-study-open"
+            onClick={() => {
+              cue('open');
+              practice(!study);
+            }}
+          >
+            {study ? '返回布阵' : '走法练习'}
+          </button>
+        )}
         <a
           className="jq-online-link"
           href={`/games/junqi/online${fromExplore ? '?from=explore' : ''}`}
@@ -533,169 +555,175 @@ export function JunqiGame({ fromExplore = false }: { fromExplore?: boolean }) {
           和朋友联机 →
         </a>
       </header>
-      <div className="jq-layout">
-        <div className="jq-top">
-          {deployingNow ? (
-            <>
-              <div className="kit-row jq-settings">
-                <select
-                  aria-label="难度"
-                  value={settings.level}
-                  onChange={(e) =>
-                    saveSettings({
-                      ...settings,
-                      level: Number(e.target.value) as JunqiLevel,
-                    })
-                  }
-                >
-                  {(Object.keys(JUNQI_LEVELS).map(Number) as JunqiLevel[]).map(
-                    (l) => (
+      {study ? (
+        <RailPractice />
+      ) : (
+        <div className="jq-layout">
+          <div className="jq-top">
+            {deployingNow ? (
+              <>
+                <div className="kit-row jq-settings">
+                  <select
+                    aria-label="难度"
+                    value={settings.level}
+                    onChange={(e) =>
+                      saveSettings({
+                        ...settings,
+                        level: Number(e.target.value) as JunqiLevel,
+                      })
+                    }
+                  >
+                    {(
+                      Object.keys(JUNQI_LEVELS).map(Number) as JunqiLevel[]
+                    ).map((l) => (
                       <option key={l} value={l}>
                         {JUNQI_LEVELS[l].name}（{JUNQI_LEVELS[l].note}）
                       </option>
-                    ),
+                    ))}
+                  </select>
+                  <select
+                    aria-label="执子"
+                    value={settings.side}
+                    onChange={(e) =>
+                      saveSettings({
+                        ...settings,
+                        side: Number(e.target.value) as Side,
+                      })
+                    }
+                  >
+                    <option value={0}>执红（先走）</option>
+                    <option value={1}>执蓝（后走）</option>
+                  </select>
+                  <select
+                    aria-label="暗棋或明棋"
+                    value={settings.open ? 'open' : 'hidden'}
+                    onChange={(e) =>
+                      saveSettings({
+                        ...settings,
+                        open: e.target.value === 'open',
+                      })
+                    }
+                  >
+                    <option value="hidden">暗棋（裁判判子）</option>
+                    <option value="open">明棋（全部亮出）</option>
+                  </select>
+                </div>
+                <DeployTools layout={layout} setLayout={setLayout} undo={undo}>
+                  <button
+                    type="button"
+                    className="kit-primary"
+                    data-shortcut="k"
+                    disabled={checkLayout(layout).errors.length > 0}
+                    onClick={start}
+                  >
+                    <Swords size={15} aria-hidden="true" /> 开战
+                  </button>
+                </DeployTools>
+              </>
+            ) : (
+              <div className="kit-row">
+                <button
+                  type="button"
+                  onClick={askHintFor(
+                    state,
+                    aiTurn,
+                    hinting,
+                    setHintError,
+                    setHintFor,
                   )}
-                </select>
-                <select
-                  aria-label="执子"
-                  value={settings.side}
-                  onChange={(e) =>
-                    saveSettings({
-                      ...settings,
-                      side: Number(e.target.value) as Side,
-                    })
-                  }
+                  disabled={aiTurn || hinting || state.phase !== 'play'}
                 >
-                  <option value={0}>执红（先走）</option>
-                  <option value={1}>执蓝（后走）</option>
-                </select>
-                <select
-                  aria-label="暗棋或明棋"
-                  value={settings.open ? 'open' : 'hidden'}
-                  onChange={(e) =>
-                    saveSettings({
-                      ...settings,
-                      open: e.target.value === 'open',
-                    })
-                  }
+                  <Lightbulb size={15} aria-hidden="true" />{' '}
+                  {hinting ? '计算中…' : '提示'}
+                </button>
+                {aiError && (
+                  <button
+                    type="button"
+                    onClick={() => (setAiError(false), setRetry((n) => n + 1))}
+                  >
+                    重试 AI
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => commit(resign(state, human))}
+                  disabled={state.phase !== 'play' || aiTurn}
                 >
-                  <option value="hidden">暗棋（裁判判子）</option>
-                  <option value="open">明棋（全部亮出）</option>
-                </select>
+                  <Flag size={15} aria-hidden="true" /> 认输
+                </button>
+                <button type="button" data-shortcut="r" onClick={backToDeploy}>
+                  重新布阵
+                </button>
+                <span className="kit-stats">
+                  <span>第 {state.ply} 步</span>
+                  {stats && (
+                    <span>
+                      本档 {stats.won} 胜 / {stats.played} 局
+                    </span>
+                  )}
+                </span>
               </div>
-              <DeployTools layout={layout} setLayout={setLayout} undo={undo}>
-                <button
-                  type="button"
-                  className="kit-primary"
-                  data-shortcut="k"
-                  disabled={checkLayout(layout).errors.length > 0}
-                  onClick={start}
-                >
-                  <Swords size={15} aria-hidden="true" /> 开战
-                </button>
-              </DeployTools>
-            </>
-          ) : (
-            <div className="kit-row">
-              <button
-                type="button"
-                onClick={askHintFor(
-                  state,
-                  aiTurn,
-                  hinting,
-                  setHintError,
-                  setHintFor,
-                )}
-                disabled={aiTurn || hinting || state.phase !== 'play'}
-              >
-                <Lightbulb size={15} aria-hidden="true" />{' '}
-                {hinting ? '计算中…' : '提示'}
-              </button>
-              {aiError && (
-                <button
-                  type="button"
-                  onClick={() => (setAiError(false), setRetry((n) => n + 1))}
-                >
-                  重试 AI
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => commit(resign(state, human))}
-                disabled={state.phase !== 'play' || aiTurn}
-              >
-                <Flag size={15} aria-hidden="true" /> 认输
-              </button>
-              <button type="button" data-shortcut="r" onClick={backToDeploy}>
-                重新布阵
-              </button>
-              <span className="kit-stats">
-                <span>第 {state.ply} 步</span>
-                {stats && (
-                  <span>
-                    本档 {stats.won} 胜 / {stats.played} 局
-                  </span>
-                )}
-              </span>
-            </div>
-          )}
-          <JunqiPlayers view={view} names={names} viewer={human} />
-          <p className="kit-brief">
-            <output aria-live="polite">{status}</output>
-          </p>
-          {state.phase === 'over' && (
-            <GameResult
-              tone={state.winner === human ? 'win' : 'lose'}
-              title={
-                state.winner === null
-                  ? '和棋'
-                  : state.winner === human
-                    ? '你赢了'
-                    : 'AI 赢了'
-              }
-              actions={[
-                { label: '再来一局', primary: true, onClick: backToDeploy },
-              ]}
-            >
-              {resultText(state, human)} · 共 {state.ply} 步 ·
-              终局已亮出全部棋子
-            </GameResult>
-          )}
-        </div>
-        <div className="jq-stage">
-          <JunqiBoard
-            view={view}
-            viewer={human}
-            live={deployingNow || (!aiTurn && state.phase === 'play')}
-            onMove={onMove}
-            hint={hint}
-            deploy={
-              deployingNow
-                ? {
-                    layout,
-                    bad: checkLayout(layout).cells,
-                    onSwap: (a, b) => setLayout(swapLayout(layout, a, b)),
-                  }
-                : undefined
-            }
-          />
-          {hintError && (
+            )}
+            <JunqiPlayers view={view} names={names} viewer={human} />
             <p className="kit-brief">
-              <output>提示计算失败，请重试</output>
+              <output aria-live="polite">{status}</output>
             </p>
-          )}
-          {hint && <p className="kit-brief">提示：可以考虑走虚线框里的棋子</p>}
+            {state.phase === 'over' && (
+              <GameResult
+                tone={state.winner === human ? 'win' : 'lose'}
+                title={
+                  state.winner === null
+                    ? '和棋'
+                    : state.winner === human
+                      ? '你赢了'
+                      : 'AI 赢了'
+                }
+                actions={[
+                  { label: '再来一局', primary: true, onClick: backToDeploy },
+                ]}
+              >
+                {resultText(state, human)} · 共 {state.ply} 步 ·
+                终局已亮出全部棋子
+              </GameResult>
+            )}
+          </div>
+          <div className="jq-stage">
+            <JunqiBoard
+              view={view}
+              viewer={human}
+              live={deployingNow || (!aiTurn && state.phase === 'play')}
+              onMove={onMove}
+              hint={hint}
+              deploy={
+                deployingNow
+                  ? {
+                      layout,
+                      bad: checkLayout(layout).cells,
+                      onSwap: (a, b) => setLayout(swapLayout(layout, a, b)),
+                    }
+                  : undefined
+              }
+            />
+            {hintError && (
+              <p className="kit-brief">
+                <output>提示计算失败，请重试</output>
+              </p>
+            )}
+            {hint && (
+              <p className="kit-brief">提示：可以考虑走虚线框里的棋子</p>
+            )}
+          </div>
+          <div className="jq-bottom">
+            <RailGuide />
+            {!deployingNow && <JunqiReport view={view} viewer={human} />}
+            <p className="kit-help">
+              {deployingNow
+                ? `布阵规则：军旗放在大本营，地雷只能放最后两排，炸弹不能放第一排，行营开局留空。共 ${PIECES} 子。快捷键：S 随机布阵、K 开战。`
+                : '方向键移动光标，回车选棋或走棋，Esc 取消选择。按 R 重新布阵。'}
+            </p>
+          </div>
         </div>
-        <div className="jq-bottom">
-          <RailGuide />
-          {!deployingNow && <JunqiReport view={view} viewer={human} />}
-          <p className="kit-help">
-            {deployingNow
-              ? `布阵规则：军旗放在大本营，地雷只能放最后两排，炸弹不能放第一排，行营开局留空。共 ${PIECES} 子。快捷键：S 随机布阵、K 开战。`
-              : '方向键移动光标，回车选棋或走棋，Esc 取消选择。按 R 重新布阵。'}
-          </p>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

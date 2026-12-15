@@ -233,6 +233,7 @@ export function JunqiBoard({
   deploy,
   positionKey,
   label = '军棋棋盘',
+  journey,
 }: {
   view: JunqiView;
   viewer: Side;
@@ -243,6 +244,7 @@ export function JunqiBoard({
   /** A server position changes on an action, not on presence-only broadcasts. */
   positionKey?: string | number;
   label?: string;
+  journey?: { goal: number; current: number; closed: readonly number[] };
 }) {
   const ref = useRef<HTMLFieldSetElement>(null);
   useBoardViewport(ref);
@@ -288,7 +290,13 @@ export function JunqiBoard({
     canAct && selected !== null ? targetsFrom(board, selected) : new Map();
   const movable = (i: number) => {
     const p = board[i];
-    return canAct && !!p && p.s === viewer && targetsFrom(board, i).size > 0;
+    return (
+      canAct &&
+      (!journey || journey.current === i) &&
+      !!p &&
+      p.s === viewer &&
+      targetsFrom(board, i).size > 0
+    );
   };
   const last = view.log.at(-1);
   useMoveCue(
@@ -347,12 +355,21 @@ export function JunqiBoard({
           cellKindName(over) +
           (isHq(over) ? '，进驻后停留' : '')
         );
-      return name + ' · 可到 ' + targets.size + ' 格，圆点移动，方框交锋';
+      return (
+        name +
+        ' · 可到 ' +
+        targets.size +
+        (journey ? ' 格，点圆点落子' : ' 格，圆点移动，方框交锋')
+      );
     }
     if (deploy)
       return deploy.bad.length
         ? '红框位置不合规，调整或撤回换位'
         : '选棋看可换位置，也可以拖动交换';
+    if (journey && !canAct)
+      return journey.current === journey.goal
+        ? '到站了'
+        : '这条路需要更多步，撤回再试试';
     if (last)
       return (
         '上一步  ' +
@@ -442,11 +459,13 @@ export function JunqiBoard({
       ghosts.push({ p: d, key: `d${last.ply}`, cls: 'is-defender' });
   }
 
-  const status = deploy
-    ? '布阵：点两枚棋子互换位置，或把棋子拖到另一枚上'
-    : canAct
-      ? '点带绿点的棋子，再点亮起的格子'
-      : '';
+  const status = journey
+    ? '点棋子，再点亮起的格子'
+    : deploy
+      ? '布阵：点两枚棋子互换位置，或把棋子拖到另一枚上'
+      : canAct
+        ? '点带绿点的棋子，再点亮起的格子'
+        : '';
   return (
     <div className={`jq-scene${flip ? ' is-flipped' : ''}`}>
       <fieldset
@@ -485,6 +504,29 @@ export function JunqiBoard({
             />
           </>
         )}
+        {journey && (
+          <>
+            {journey.current !== journey.goal && (
+              <span
+                aria-hidden="true"
+                className="jq-destination"
+                style={box(journey.goal, flip, 80, 48)}
+              >
+                终
+              </span>
+            )}
+            {journey.closed.map((i) => (
+              <span
+                key={i}
+                aria-hidden="true"
+                className="jq-closed"
+                style={box(i, flip, 66, 38)}
+              >
+                ×
+              </span>
+            ))}
+          </>
+        )}
         {Array.from({ length: CELLS }, (_, i) => {
           const p = board[i];
           const target = targets.has(i);
@@ -493,22 +535,24 @@ export function JunqiBoard({
             active !== i && mine ? exchanges?.[slotOf(i)] : undefined;
           const can = deploy ? live && mine : target || movable(i);
           const hinted = hint && (hint.from === i || hint.to === i);
-          const what = p
-            ? p.k >= 0
-              ? `${p.s === viewer ? '我方' : '对方'}${KIND_NAME[p.k as Kind]}`
-              : '对方暗子'
-            : '空';
+          const what = journey?.closed.includes(i)
+            ? '封站'
+            : p
+              ? p.k >= 0
+                ? `${p.s === viewer ? '我方' : '对方'}${KIND_NAME[p.k as Kind]}`
+                : '对方暗子'
+              : '空';
           return (
             <button
               key={i}
               type="button"
               data-jq-cell={i}
-              className={`jq-cell${exchange === undefined ? '' : exchange ? ' is-fit' : ' is-warn'}${target ? (p ? ' is-attack' : ' is-target') : ''}${selected === i ? ' is-selected' : ''}${hinted ? ' is-hint' : ''}${badCells.has(i) ? ' is-bad' : ''}${drag?.over === i && drag.slot !== slotOf(i) ? ' is-over' : ''}`}
+              className={`jq-cell${journey?.goal === i ? ' is-goal' : ''}${exchange === undefined ? '' : exchange ? ' is-fit' : ' is-warn'}${target ? (p ? ' is-attack' : ' is-target') : ''}${selected === i ? ' is-selected' : ''}${hinted ? ' is-hint' : ''}${badCells.has(i) ? ' is-bad' : ''}${drag?.over === i && drag.slot !== slotOf(i) ? ' is-over' : ''}`}
               style={box(i, flip, 96, 54)}
               tabIndex={can ? 0 : -1}
               aria-disabled={!can || undefined}
               aria-pressed={selected === i || undefined}
-              aria-label={`${cellName(i, viewer)} ${cellKindName(i)} ${what}${target ? (p ? ' 可进攻' : ' 可走') : ''}${exchange === undefined ? '' : exchange ? ' 可互换' : ' 换后需调整'}`}
+              aria-label={`${cellName(i, viewer)} ${cellKindName(i)} ${what}${journey?.goal === i ? ' 终点' : ''}${target ? (p ? ' 可进攻' : ' 可走') : ''}${exchange === undefined ? '' : exchange ? ' 可互换' : ' 换后需调整'}`}
               onKeyDown={(e) => navigate(e, i)}
               onFocus={() => look({ i, key: interaction })}
               onBlur={() => look(null)}
@@ -577,14 +621,16 @@ export function JunqiBoard({
             />
           );
         })}
-        {pieces.map(({ p, i }) => (
-          <JunqiPiece
-            key={p.id}
-            piece={p}
-            className={`${selected === i ? 'is-selected' : ''}${movable(i) && selected === null ? ' is-ready' : ''}${drag?.slot === slotOf(i) && p.s === viewer && deploy ? ' is-lifted' : ''}${p.k === FLAG && view.flagShown[p.s] && p.s !== viewer ? ' is-exposed' : ''}${!deploy && p.s === viewer && !canMoveKind(p.k < 0 ? 3 : p.k) ? ' is-fixed' : ''}`}
-            style={box(i, flip)}
-          />
-        ))}
+        {pieces
+          .filter(({ i }) => !journey?.closed.includes(i))
+          .map(({ p, i }) => (
+            <JunqiPiece
+              key={p.id}
+              piece={p}
+              className={`${selected === i ? 'is-selected' : ''}${movable(i) && selected === null ? ' is-ready' : ''}${drag?.slot === slotOf(i) && p.s === viewer && deploy ? ' is-lifted' : ''}${p.k === FLAG && view.flagShown[p.s] && p.s !== viewer ? ' is-exposed' : ''}${!deploy && p.s === viewer && !canMoveKind(p.k < 0 ? 3 : p.k) ? ' is-fixed' : ''}`}
+              style={box(i, flip)}
+            />
+          ))}
         {ghosts.map((g) => (
           <JunqiPiece
             key={g.key}

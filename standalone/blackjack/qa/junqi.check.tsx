@@ -65,6 +65,29 @@ afterEach(() => {
 });
 
 describe('军棋客户端', () => {
+  it('walks the rail course and returns to the untouched deployment draft', () => {
+    render(<JunqiGame />);
+    const saved = localStorage.getItem('tscjj:junqi-layout:v1');
+    fireEvent.click(button(/走法练习/));
+    const hit = (i: number) =>
+      fireEvent.click(document.querySelector('[data-jq-cell="' + i + '"]')!);
+    hit(50);
+    hit(45);
+    expect(screen.getByText('步数用完了，试试别的路')).toBeTruthy();
+    fireEvent.click(button(/撤回/));
+    fireEvent.click(button(/提示一步/));
+    expect(document.querySelectorAll('.jq-cell.is-hint')).toHaveLength(2);
+    hit(50);
+    hit(5);
+    expect(button(/下一题/)).toBeTruthy();
+    expect(localStorage.getItem('tscjj:junqi:study:v1')).toEqual('[0]');
+    fireEvent.click(button(/下一题/));
+    expect(document.querySelectorAll('.jq-closed')).toHaveLength(2);
+    fireEvent.click(button(/返回布阵/));
+    expect(button(/开战/).disabled).toBe(false);
+    expect(localStorage.getItem('tscjj:junqi-layout:v1')).toBe(saved);
+    expect(TestWorker.instances).toHaveLength(0);
+  });
   it('swaps pieces by tapping during deployment and blocks an illegal layout', () => {
     render(<JunqiGame />);
     const start = button(/开战/);

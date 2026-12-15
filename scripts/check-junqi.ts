@@ -56,6 +56,7 @@ import {
   type JunqiOnlineState,
   type JunqiOnlineView,
 } from '../lib/multiplayer/junqi-online.ts';
+import { JOURNEYS, ride, shortest } from '../lib/games/junqi-journeys.ts';
 import { PlayClient } from '../lib/multiplayer/client.ts';
 import { RoomHub } from '../lib/multiplayer/hub.ts';
 import { startPlayServer } from '../server/play/main.ts';
@@ -434,8 +435,15 @@ assert.equal(resolve(PAI, FLAG), 'flag');
     for (const [id, kind] of sample)
       assert.ok(masks.get(id)! & (1 << kind), '抽样不能丢掉已知身份约束');
     for (const kind of KINDS)
-      assert.equal([...sample.values()].filter((k) => k === kind).length, COUNTS[kind]);
-    assert.equal(sample.get(ids[22]), ENG, '剩余两枚只能是排长和连长，必须保留工兵名额');
+      assert.equal(
+        [...sample.values()].filter((k) => k === kind).length,
+        COUNTS[kind],
+      );
+    assert.equal(
+      sample.get(ids[22]),
+      ENG,
+      '剩余两枚只能是排长和连长，必须保留工兵名额',
+    );
   }
   const impossible = new Map(masks);
   impossible.set(ids[22], 1 << SI);
@@ -446,20 +454,27 @@ assert.equal(resolve(PAI, FLAG), 'flag');
   );
 }
 {
-  const s = deploy(deploy(newGame(), 0, PRESETS[0].layout), 1, PRESETS[1].layout);
+  const s = deploy(
+    deploy(newGame(), 0, PRESETS[0].layout),
+    1,
+    PRESETS[1].layout,
+  );
   for (const level of [1, 2, 3, 4, 5] as JunqiLevel[]) {
     for (const freeChecks of [1, 3]) {
       let calls = 0;
-      const result = chooseJunqiMove(
-        maskFor(s, 0),
-        level,
-        seeded(99),
-        () => (calls++ < freeChecks ? 0 : JUNQI_LEVELS[level].ms),
+      const result = chooseJunqiMove(maskFor(s, 0), level, seeded(99), () =>
+        calls++ < freeChecks ? 0 : JUNQI_LEVELS[level].ms,
       );
       assert.ok(isLegal(s, result.move), '预算用尽仍返回合法着法');
-      assert.ok(Number.isFinite(result.score), '未完成第一轮时不能出现 NaN 或无穷分数');
+      assert.ok(
+        Number.isFinite(result.score),
+        '未完成第一轮时不能出现 NaN 或无穷分数',
+      );
       assert.equal(result.samples, 0, '不完整样本不参与候选平均分');
-      assert.ok(calls <= freeChecks + 1, '候选或应着边界及时停止，不能强制跑两轮');
+      assert.ok(
+        calls <= freeChecks + 1,
+        '候选或应着边界及时停止，不能强制跑两轮',
+      );
     }
   }
 }
@@ -733,3 +748,26 @@ try {
 console.log(
   'junqi: board, deployment, railways, combat, masking, AI and relay checks passed',
 );
+
+assert.equal(JOURNEYS.length, 12);
+for (const j of JOURNEYS) {
+  assert.equal(
+    new Set([...j.closed, j.goal, j.from]).size,
+    j.closed.length + 2,
+  );
+  const stops = shortest(j, j.from)!;
+  assert.equal(stops.length, j.par, j.name);
+  let current = j.from;
+  for (let n = 0; n < stops.length; n++) {
+    const board = ride(j, stops.slice(0, n)).board;
+    const dests = targetsFrom(board, current);
+    assert.ok(dests.has(stops[n]));
+    assert.ok(dests.get(stops[n])!.every((c) => !j.closed.includes(c)));
+    if (n < j.par - 1) assert.ok(!dests.has(j.goal));
+    current = stops[n];
+    assert.equal(shortest(j, current)?.length, stops.length - n - 1);
+  }
+  assert.equal(current, j.goal);
+  assert.equal(ride(j, stops).board[current]?.k, j.kind);
+  assert.throws(() => ride(j, [j.from]));
+}
