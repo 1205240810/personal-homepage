@@ -48,6 +48,18 @@ run online 390 default blackjack holdem-lab
 
 参数依次为模式、视口宽度、主题和可选的游戏 ID。小于 640 像素时启用触屏和移动视口。联机的第二位玩家始终使用另一种主题和相反的设备尺寸。每次执行都会在 `output/playwright/games-check/` 下按模式、宽度和主题写入逐款 JSON。同配置复测会覆盖该游戏的旧结果。任一失败时进程以非零状态退出。设置 `GAME_SCREENSHOTS=1` 可保存单机操作后的视口截图。
 
+## 游戏室目录与首屏插画
+
+在本地生产构建上单独检查目录。把 `site` 指向正在运行的本机地址。此脚本不会创建联机房间。
+
+```sh
+"$PLAYWRIGHT_CLI" -s=arcade open "$site/games" --browser "$PLAYWRIGHT_BROWSER"
+"$PLAYWRIGHT_CLI" -s=arcade run-code --filename scripts/browser/arcade.js
+"$PLAYWRIGHT_CLI" -s=arcade close
+```
+
+返回 `[390,1280]` 表示两种视口均通过。脚本模拟慢速响应，检查刷新和从游戏返回后的前进、后退、按搜索结果随机开局、`#online` 旧书签和《晴空尸潮》别名。还会核对暗牌 21、快艇骰子、绯夜五张梭哈和九间数独各自预加载的插画，确认每张只请求一次且可解码。
+
 ## 覆盖范围
 
 - 共用界面检查页面响应、主题、规则面板、弹窗焦点恢复、整页横向溢出、图像加载、重复 ID、无效的 SVG 引用与辅助功能关联、浏览器异常和错误日志。

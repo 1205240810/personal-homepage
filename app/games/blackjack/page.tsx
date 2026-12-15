@@ -1,3 +1,4 @@
+import { preload } from 'react-dom';
 import { RecentGameMark } from '@/components/games/recent-games';
 import { BlackjackRoom } from '@/components/games/blackjack/blackjack-room';
 
@@ -13,6 +14,8 @@ export default async function BlackjackPage({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { from } = await searchParams;
+  preload('/art/arcade/atlas/astrolabe.webp', { as: 'image' });
+  preload('/art/arcade/atlas/equinox.webp', { as: 'image' });
   return (
     <>
       <RecentGameMark gameId="blackjack" />

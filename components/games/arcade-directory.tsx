@@ -130,6 +130,12 @@ function playRandom(cards: GameCard[]) {
 
 type Filters = { mode: Mode; group: Group; query: string };
 
+// Keep filter entries identifiable after a reload or a round trip into a game.
+const filterState = (url: string | URL) => ({
+  ...history.state,
+  arcadeFilters: new URL(url, location.href).href,
+});
+
 function cleanFilters(
   mode: Mode,
   group?: string | null,
@@ -183,27 +189,39 @@ export function ArcadeDirectory({
   const modeBar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const restore = () => setFilters(readFilters());
+    const url = new URL(location.href);
+    const onTraversal = (event: Event) => {
+      if (
+        location.pathname !== url.pathname ||
+        (new URLSearchParams(location.search).get('from') === 'explore') !==
+          fromExplore
+      )
+        return;
+      event.preventDefault();
+      restore();
+    };
     // The server-rendered field can be edited before React attaches onChange.
     // Adopt that edit once. Back/forward navigation still follows the URL.
     const input = search.current;
     if (input && input.value !== input.defaultValue) {
-      const url = new URL(location.href);
       if (input.value) url.searchParams.set('q', input.value);
       else url.searchParams.delete('q');
-      history.replaceState(history.state, '', url);
     }
+    history.replaceState(filterState(url), '', url);
     restore();
+    window.addEventListener('arcade:traverse', onTraversal);
     window.addEventListener('popstate', restore);
     window.addEventListener('hashchange', restore);
     return () => {
+      window.removeEventListener('arcade:traverse', onTraversal);
       window.removeEventListener('popstate', restore);
       window.removeEventListener('hashchange', restore);
     };
-  }, []);
+  }, [fromExplore]);
   const update = (next: Filters, push = false) => {
     const url = filterUrl(next, fromExplore);
-    if (push) history.pushState(history.state, '', url);
-    else history.replaceState(history.state, '', url);
+    if (push) history.pushState(filterState(url), '', url);
+    else history.replaceState(filterState(url), '', url);
     setFilters(next);
   };
   const { mode, group, query } = filters;
