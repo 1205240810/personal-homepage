@@ -1,7 +1,14 @@
 'use client';
 // Shared client hooks for the newer games: hydration flag, reduced motion,
 // theme changes (for canvas colours) and validated local records.
-import { useLayoutEffect, useSyncExternalStore, type RefObject } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useLayoutEffect,
+  useSyncExternalStore,
+  type RefObject,
+} from 'react';
 import { loadJson, saveJson } from '@/lib/games/kit';
 import { THEME_EVENT } from '@/lib/theme';
 
@@ -55,6 +62,23 @@ export const useHydrated = () =>
     () => true,
     () => false,
   );
+
+// Load today's local puzzle through the same transition as its in-game button.
+// Defer date/seed creation until hydration. A second effect pass must never
+// replace the board after a player's first move.
+export function useDailyLaunch(
+  initial: boolean,
+  ready: boolean,
+  start: () => void,
+) {
+  const started = useRef(false);
+  const launch = useEffectEvent(start);
+  useEffect(() => {
+    if (!initial || !ready || started.current) return;
+    started.current = true;
+    launch();
+  }, [initial, ready]);
+}
 
 const MOTION = '(prefers-reduced-motion: reduce)';
 function subscribeMotion(cb: () => void) {

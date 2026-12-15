@@ -30,6 +30,7 @@ import {
   describeEdges,
   generateCircuit,
   isCircuitSolved,
+  looseContacts,
   loadCircuitRecords,
   mergeCircuitRecord,
   saveCircuitRecords,
@@ -38,6 +39,10 @@ import {
   type CircuitRecords,
   type CircuitSize,
 } from '@/lib/games/circuit-repair';
+import { useCue } from './atlas/sound';
+import { TRACKS } from '@/lib/games/tracks';
+import { TrackPicker, useTrack } from './atlas/track';
+import './atlas/diagnostics.css';
 import './circuit-repair.css';
 
 const subscribeHydration = () => () => {};
@@ -46,7 +51,7 @@ const serverSnapshot = () => false;
 // Deterministic board for SSR and the first hydration pass.
 const PREVIEW_SEED = 20_260_101;
 
-type Board = { size: CircuitSize; seed: number; daily: boolean };
+type Board = { size: CircuitSize; seed: number; daily: boolean; stop?: number };
 
 function todayParts() {
   const now = new Date();
@@ -86,6 +91,8 @@ export function CircuitRepair() {
 }
 
 function CircuitDesk({ ready }: { ready: boolean }) {
+  const track = useTrack('circuit-repair');
+  const cue = useCue();
   const [today] = useState(() => (ready ? todayParts() : null));
   const [loaded] = useState(() => (ready ? loadCircuitRecords() : null));
   const [records, setRecords] = useState<CircuitRecords>(
@@ -106,6 +113,7 @@ function CircuitDesk({ ready }: { ready: boolean }) {
 
   const pickSize = (size: CircuitSize) => {
     if (!ready || !today) return;
+    cue('reset');
     setBoard(
       board.daily
         ? dailyBoard(size, today)
@@ -114,72 +122,90 @@ function CircuitDesk({ ready }: { ready: boolean }) {
   };
 
   return (
-    <section className="circuit-game" aria-labelledby="circuit-title">
-      <header className="circuit-heading">
-        <div>
-          <span className="circuit-mono">MAINTENANCE BAY / WIRING</span>
-          <h2 id="circuit-title">给机甲接回每一盏灯。</h2>
-        </div>
-        <Zap size={20} strokeWidth={1.5} aria-hidden="true" />
-      </header>
-      <p id="circuit-rule">
-        点击线路块顺时针旋转，右键或 Shift +
-        点击逆时针。让中央核心的电流流到每个端点，且没有任何断头。
-      </p>
-      <div className="circuit-console" aria-busy={!ready}>
-        <div className="circuit-topline">
-          <ToggleGroup
-            disabled={!ready}
-            value={[String(board.size)]}
-            onValueChange={(v) => {
-              if (v.length) pickSize(Number(v[0]) as CircuitSize);
-            }}
-            aria-label="选择线路规模"
-            className="circuit-sizes"
-          >
-            {CIRCUIT_LEVELS.map((level) => (
-              <ToggleGroupItem value={String(level.size)} key={level.size}>
-                <span>{level.label}</span>
-                <small>
-                  {level.size} × {level.size}
-                </small>
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
-        <div className="circuit-board-switch">
-          <span>
-            {board.daily ? (
-              <>
-                <CalendarDays size={13} aria-hidden="true" />
-                今日线路 · {today?.month} 月 {today?.day} 日
-              </>
-            ) : (
-              <>线路编号 #{board.seed.toString(16).toUpperCase()}</>
-            )}
-          </span>
-          <div>
-            {!board.daily && (
+    <section className="circuit-game diag-desk" aria-labelledby="circuit-title">
+      <div className="circuit-console diag-console" aria-busy={!ready}>
+        <div className="diag-wing">
+          <div className="diag-plate" aria-hidden="true" />
+          <header className="circuit-heading diag-heading">
+            <div>
+              <span>检修间 · 供电系统</span>
+              <h2 id="circuit-title">接通主板上的每一盏灯</h2>
+            </div>
+            <Zap size={20} strokeWidth={1.5} aria-hidden="true" />
+          </header>
+          <p id="circuit-rule">
+            旋转线路块，让核心连上所有端点。右键或按住 Shift 点击可以反转。
+          </p>
+          <div className="circuit-topline">
+            <ToggleGroup
+              disabled={!ready}
+              value={[String(board.size)]}
+              onValueChange={(v) => {
+                if (v.length) pickSize(Number(v[0]) as CircuitSize);
+              }}
+              aria-label="选择线路规模"
+              className="circuit-sizes diag-levels"
+            >
+              {CIRCUIT_LEVELS.map((level) => (
+                <ToggleGroupItem value={String(level.size)} key={level.size}>
+                  <span>{level.label}</span>
+                  <small>
+                    {level.size} × {level.size}
+                  </small>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+          <div className="circuit-board-switch diag-switch">
+            <span>
+              {board.daily ? (
+                <>
+                  <CalendarDays size={13} aria-hidden="true" />
+                  今日线路 · {today?.month} 月 {today?.day} 日
+                </>
+              ) : (
+                <>线路编号 #{board.seed.toString(16).toUpperCase()}</>
+              )}
+            </span>
+            <div>
+              {!board.daily && (
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() =>
+                    today && setBoard(dailyBoard(board.size, today))
+                  }
+                >
+                  <CalendarDays size={14} aria-hidden="true" />
+                  回到今日
+                </button>
+              )}
               <button
                 type="button"
                 disabled={!ready}
-                onClick={() => today && setBoard(dailyBoard(board.size, today))}
+                onClick={() =>
+                  setBoard({
+                    size: board.size,
+                    seed: randomSeed(),
+                    daily: false,
+                  })
+                }
               >
-                <CalendarDays size={14} aria-hidden="true" />
-                回到今日
+                <Shuffle size={14} aria-hidden="true" />
+                换一张
               </button>
-            )}
-            <button
-              type="button"
-              disabled={!ready}
-              onClick={() =>
-                setBoard({ size: board.size, seed: randomSeed(), daily: false })
-              }
-            >
-              <Shuffle size={14} aria-hidden="true" />
-              换一张
-            </button>
+            </div>
           </div>
+          <TrackPicker
+            id="circuit-repair"
+            progress={track}
+            active={board.stop}
+            start={(stop) => {
+              const { option, seed } = TRACKS['circuit-repair'].stops[stop];
+              cue('reset');
+              setBoard({ size: option, seed, stop, daily: false });
+            }}
+          />
         </div>
         <CircuitSession
           key={`${puzzle.size}:${puzzle.seed}`}
@@ -187,13 +213,14 @@ function CircuitDesk({ ready }: { ready: boolean }) {
           ready={ready}
           best={records[puzzle.size]}
           onSolved={(result) => {
+            track.finish(board.stop, result.seconds);
             const next = mergeCircuitRecord(records, puzzle.size, result);
             setRecords(next);
             setStorage(saveCircuitRecords(next));
           }}
         />
       </div>
-      <output className="circuit-storage">
+      <output className="circuit-storage diag-storage">
         {!ready
           ? '正在接通检修台…'
           : storage === 'unavailable'
@@ -222,6 +249,8 @@ function CircuitSession({
   onSolved: (result: { seconds: number; moves: number }) => void;
 }) {
   const { size, source } = puzzle;
+  const cue = useCue();
+  const [showLoose, setShowLoose] = useState(false);
   const [turns, setTurns] = useState(() => [...puzzle.scramble]);
   const [history, setHistory] = useState<number[]>([]);
   const [locked, setLocked] = useState<boolean[]>(() =>
@@ -243,6 +272,8 @@ function CircuitSession({
     () => tracePower(size, masks, source),
     [size, masks, source],
   );
+  const loose = useMemo(() => looseContacts(size, masks), [size, masks]);
+  const openCount = loose.reduce((sum, mask) => sum + degree(mask), 0);
   const solved = finished !== null;
   const lit = powered.filter(Boolean).length;
   const lamps = puzzle.solution.filter(
@@ -273,7 +304,10 @@ function CircuitSession({
       toggleLock(index);
       return;
     }
-    if (locked[index]) return;
+    if (locked[index] || degree(masks[index]) === 4) {
+      cue('block');
+      return;
+    }
     const nextTurns = [...turns];
     nextTurns[index] += direction;
     const began = startedAt ?? clock;
@@ -282,21 +316,29 @@ function CircuitSession({
     setHint(null);
     if (startedAt === null) setStartedAt(began);
     setNow(clock);
-    if (isCircuitSolved(size, currentMasks(puzzle, nextTurns), source)) {
+    const nextMasks = currentMasks(puzzle, nextTurns);
+    if (isCircuitSolved(size, nextMasks, source)) {
+      cue('win');
       const seconds = Math.max(1, Math.round((clock - began) / 1000));
       setFinished(seconds);
       onSolved({ seconds, moves: moves + 1 });
+    } else {
+      const delta =
+        tracePower(size, nextMasks, source).filter(Boolean).length - lit;
+      cue(delta > 0 ? 'connect' : delta < 0 ? 'erase' : 'turn', index % 6);
     }
   };
 
   const toggleLock = (index: number) => {
     if (!ready || solved) return;
+    cue(locked[index] ? 'lift' : 'flag');
     setLocked(locked.map((value, i) => (i === index ? !value : value)));
   };
 
   const undo = () => {
     const last = history[history.length - 1];
     if (!ready || solved || last === undefined) return;
+    cue('undo');
     const index = Math.abs(last) - 1;
     const nextTurns = [...turns];
     nextTurns[index] -= Math.sign(last);
@@ -306,6 +348,8 @@ function CircuitSession({
   };
 
   const reset = () => {
+    cue('reset');
+    setLockMode(false);
     setTurns([...puzzle.scramble]);
     setHistory([]);
     setLocked(puzzle.solution.map(() => false));
@@ -345,8 +389,8 @@ function CircuitSession({
   };
 
   return (
-    <div className={`circuit-play ${solved ? 'is-solved' : ''}`}>
-      <div className="circuit-stats">
+    <div className={`circuit-play diag-play ${solved ? 'is-solved' : ''}`}>
+      <div className="circuit-stats diag-stats">
         <span>
           <strong>{String(moves).padStart(2, '0')}</strong> 步
         </span>
@@ -359,6 +403,18 @@ function CircuitSession({
           </strong>{' '}
           灯
         </span>
+        <button
+          className="circuit-check"
+          type="button"
+          title="在面板上标出未接通的接口"
+          aria-pressed={showLoose}
+          onClick={() => {
+            cue('select');
+            setShowLoose(!showLoose);
+          }}
+        >
+          {showLoose ? '隐藏断头' : '查断头'} · {openCount}
+        </button>
       </div>
       <fieldset
         className="circuit-board"
@@ -385,6 +441,7 @@ function CircuitSession({
                 'circuit-cell',
                 on ? 'is-on' : '',
                 isSource ? 'is-source' : '',
+                degree(shape) === 4 ? 'is-cross' : '',
                 isLamp ? 'is-lamp' : '',
                 locked[index] ? 'is-locked' : '',
                 hint?.index === index ? 'is-hint' : '',
@@ -392,7 +449,7 @@ function CircuitSession({
               style={{ '--delay': `${(r + c) * 40}ms` } as CSSProperties}
               aria-label={`第 ${r} 行第 ${c} 列，${
                 isSource ? '电源核心' : isLamp ? '端点灯' : shapeName(shape)
-              }，接口朝${describeEdges(masks[index])}，${on ? '已通电' : '未通电'}${
+              }，接口朝${describeEdges(masks[index])}，${on ? '已通电' : '未通电'}${showLoose && loose[index] ? '，断头朝' + describeEdges(loose[index]) : ''}${
                 locked[index] ? '，已锁定' : ''
               }${hint?.index === index ? `，建议顺时针转 ${hint.turns} 次` : ''}`}
               aria-disabled={!ready || solved || undefined}
@@ -407,29 +464,69 @@ function CircuitSession({
               onKeyDown={(event) => moveFocus(event, index)}
             >
               <svg viewBox="0 0 100 100" aria-hidden="true">
+                <path
+                  d="M11 19v-8h8M81 89h8v-8"
+                  fill="none"
+                  stroke="#b7ced638"
+                  strokeWidth="2.25"
+                />
                 <g
                   className="circuit-wire"
                   style={{ transform: `rotate(${turns[index] * 90}deg)` }}
                 >
-                  {shape & 1 ? <line x1="50" y1="50" x2="50" y2="-2" /> : null}
-                  {shape & 2 ? <line x1="50" y1="50" x2="102" y2="50" /> : null}
-                  {shape & 4 ? <line x1="50" y1="50" x2="50" y2="102" /> : null}
-                  {shape & 8 ? <line x1="50" y1="50" x2="-2" y2="50" /> : null}
+                  {[1, 2, 4, 8].map((edge, i) =>
+                    shape & edge ? (
+                      <g key={edge} transform={`rotate(${i * 90} 50 50)`}>
+                        <path className="wire-socket" d="M50 51V-2" />
+                        <path className="wire-trace" d="M50 51V-2" />
+                        <path className="wire-light" d="M50 46V2" />
+                        <path className="wire-cap" d="M42 5H58" />
+                      </g>
+                    ) : null,
+                  )}
                   {isSource ? (
-                    <rect
-                      className="circuit-core"
-                      x="30"
-                      y="30"
-                      width="40"
-                      height="40"
-                      rx="7"
-                    />
+                    <g>
+                      <rect
+                        className="circuit-core"
+                        x="27"
+                        y="27"
+                        width="46"
+                        height="46"
+                        rx="11"
+                      />
+                      <path
+                        d="M53 31 36 53h12l-3 16 19-25H52Z"
+                        fill="#073d3d"
+                      />
+                    </g>
                   ) : isLamp ? (
-                    <circle className="circuit-bulb" cx="50" cy="50" r="17" />
+                    <g>
+                      <circle className="circuit-bulb" cx="50" cy="50" r="18" />
+                      <path
+                        d="M40 49q1-9 10-10"
+                        strokeLinecap="round"
+                        fill="none"
+                        stroke="#fffffec7"
+                        strokeWidth="3.5"
+                      />
+                    </g>
                   ) : (
-                    <circle className="circuit-joint" cx="50" cy="50" r="8" />
+                    <circle className="circuit-joint" cx="50" cy="50" r="9" />
                   )}
                 </g>
+                {showLoose &&
+                  [1, 2, 4, 8].map((edge, i) =>
+                    loose[index] & edge ? (
+                      <path
+                        key={edge}
+                        transform={`rotate(${i * 90} 50 50)`}
+                        d="M39 4h22L50 19Z"
+                        fill="#ff9765"
+                        stroke="#401616"
+                        strokeWidth="2"
+                      />
+                    ) : null,
+                  )}
               </svg>
               {locked[index] && (
                 <Lock className="circuit-lock" size={11} aria-hidden="true" />
@@ -438,7 +535,7 @@ function CircuitSession({
           );
         })}
       </fieldset>
-      <output className="circuit-feedback" aria-live="polite">
+      <output className="circuit-feedback diag-feedback" aria-live="polite">
         {solved ? (
           <>
             <Check size={15} aria-hidden="true" />
@@ -448,13 +545,19 @@ function CircuitSession({
           </>
         ) : hint ? (
           `试试第 ${Math.floor(hint.index / size) + 1} 行第 ${(hint.index % size) + 1} 列，再顺时针转 ${hint.turns} 次${locked[hint.index] ? '（它被锁定了，先解锁）' : ''}。`
+        ) : showLoose ? (
+          openCount ? (
+            `橙色标出了 ${openCount} 个悬空接口。旋转相邻的线路，让两端对齐。`
+          ) : (
+            '接口已全部对齐，检查有没有独立的回路。'
+          )
         ) : lockMode ? (
           '锁定模式：点击线路块锁定或解锁，锁定的块不会被误转。'
         ) : (
           `核心已带动 ${lit} / ${size * size} 块线路。参考步数 ${par}。`
         )}
       </output>
-      <div className="circuit-actions">
+      <div className="circuit-actions diag-actions">
         <button
           type="button"
           aria-label="撤回上一次旋转"
@@ -469,7 +572,10 @@ function CircuitSession({
           aria-pressed={lockMode}
           className={lockMode ? 'is-active' : ''}
           disabled={!ready || solved}
-          onClick={() => setLockMode(!lockMode)}
+          onClick={() => {
+            cue('select');
+            setLockMode(!lockMode);
+          }}
         >
           <Lock size={15} aria-hidden="true" />
           锁定
@@ -480,6 +586,7 @@ function CircuitSession({
           onClick={() => {
             const next = circuitHint(puzzle, turns);
             if (!next) return;
+            cue('hint');
             if (hint?.index !== next.index) setHintsUsed(hintsUsed + 1);
             setHint(next);
             setFocus(next.index);
@@ -492,14 +599,16 @@ function CircuitSession({
         <button
           type="button"
           aria-label="把当前线路恢复到初始状态"
-          disabled={!ready || (moves === 0 && !solved)}
+          disabled={
+            !ready || (moves === 0 && !solved && !locked.some(Boolean) && !hint)
+          }
           onClick={reset}
         >
           <RotateCcw size={15} aria-hidden="true" />
           重来
         </button>
       </div>
-      <div className="circuit-progress">
+      <div className="circuit-progress diag-progress">
         <span>
           {CIRCUIT_LEVELS.find((l) => l.size === size)?.label} · {size} × {size}
         </span>

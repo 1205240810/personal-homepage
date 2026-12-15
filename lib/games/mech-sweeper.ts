@@ -31,6 +31,49 @@ export const REVEALED = 1;
 export const FLAGGED = 2;
 export type CellMark = typeof HIDDEN | typeof REVEALED | typeof FLAGGED;
 
+type ScanClue = {
+  kind: 'safe' | 'fault' | 'conflict';
+  center: number;
+  flags: number;
+  cells: number[];
+};
+
+/** Single-number deduction from visible information only. Flags are the
+ * player's assumptions. Prioritize any visible contradiction. */
+export function scanClue(
+  layout: Pick<SweeperLevel, 'rows' | 'cols'>,
+  marks: readonly CellMark[],
+  readings: readonly number[],
+): ScanClue | null {
+  let candidate: ScanClue | null = null;
+  for (let i = 0; i < marks.length; i++) {
+    if (marks[i] !== REVEALED) continue;
+    const around = neighbors(layout.cols, layout.rows, i);
+    const flags = around.filter((k) => marks[k] === FLAGGED);
+    const hidden = around.filter((k) => marks[k] === HIDDEN);
+    const missing = readings[i] - flags.length;
+    if (missing < 0 || missing > hidden.length)
+      return {
+        kind: 'conflict',
+        center: i,
+        flags: flags.length,
+        cells: [...flags, ...hidden],
+      };
+    if (
+      !candidate &&
+      hidden.length &&
+      (missing === 0 || hidden.length === missing)
+    )
+      candidate = {
+        kind: missing === 0 ? 'safe' : 'fault',
+        center: i,
+        flags: flags.length,
+        cells: hidden,
+      };
+  }
+  return candidate;
+}
+
 export type SweeperField = {
   level: SweeperLevelId;
   seed: number;

@@ -41,13 +41,19 @@ import {
   type MazeSize,
 } from '@/lib/games/maze';
 import {
-  cssColors,
+  useDailyLaunch,
   useHydrated,
   useLocalRecords,
   useReducedMotion,
   useThemeName,
 } from './kit';
 import './kit.css';
+import { useCue } from './atlas/sound';
+import { TRACKS } from '@/lib/games/tracks';
+import { TrackPicker, useTrack } from './atlas/track';
+import './atlas/puzzle.css';
+import { paintMaze } from './atlas/maze-paint';
+import './maze.css';
 import { focusResultBoard, GameResult } from './result';
 
 const EMPTY = emptyMazeRecords();
@@ -55,7 +61,13 @@ const clock = () => performance.now();
 const fmt = (s: number) =>
   `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 type Pick =
-  | { kind: 'random'; size: MazeSize; alg: Algorithm; seed: number }
+  | {
+      kind: 'random';
+      size: MazeSize;
+      alg: Algorithm;
+      seed: number;
+      stop?: number;
+    }
   | { kind: 'daily'; day: Today };
 type Phase = 'building' | 'ready' | 'running' | 'done' | 'gave-up';
 const KEY_DIR: Record<string, number> = {
@@ -94,8 +106,12 @@ function build(
   return { ...generateMaze(p.alg, p.size, p.seed), alg: p.alg, size: p.size };
 }
 
-export function MazeRace() {
+export function MazeRace({
+  initialDaily = false,
+}: { initialDaily?: boolean } = {}) {
   const ready = useHydrated();
+  const track = useTrack('maze');
+  const cue = useCue();
   const reduced = useReducedMotion();
   const theme = useThemeName();
   const [records, saveRecords] = useLocalRecords(
@@ -109,7 +125,7 @@ export function MazeRace() {
     alg: 'backtracker',
     seed: 20261013,
   });
-  const [size, setSize] = useState<MazeSize>('medium');
+  const [size, setSize] = useState<MazeSize>('small');
   const [alg, setAlg] = useState<Algorithm>('backtracker');
   const [animatePick, setAnimate] = useState<boolean | null>(null);
   const animate = animatePick ?? !reduced;
@@ -118,6 +134,15 @@ export function MazeRace() {
   const goal = maze.cells.length - 1;
   const [phase, setPhase] = useState<Phase>('ready');
   const [pos, setPos] = useState(0);
+  const [route, setRoute] = useState([0]);
+  const [dash, setDash] = useState(true);
+  const [distance, setDistance] = useState(0);
+  const [bump, setBump] = useState('');
+  const stop = pick.kind === 'random' ? pick.stop : undefined;
+  function startStop(index: number) {
+    const { option, seed } = TRACKS.maze.stops[index];
+    load({ kind: 'random', ...option, seed, stop: index });
+  }
   const [trail, setTrail] = useState<number[]>([0]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -137,137 +162,76 @@ export function MazeRace() {
     return () => clearInterval(id);
   }, [phase, startedAt]);
 
-  // Draw + generation animation.
-  const live = useRef({ phase, pos, trail, showPath, maze, steps, goal });
-  useEffect(() => {
-    live.current = { phase, pos, trail, showPath, maze, steps, goal };
-  });
+  // During play only the short dash animation needs a frame loop.
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    const c = cssColors(canvas, {
-      'games-paper': '#f6f5f1',
-      'games-ink': '#282d29',
-      'games-accent': '#6f7f2e',
-      'kit-ok': '#15803d',
-    });
-    const tech = theme === 'tech';
-    const player = tech ? '#ffb454' : '#c2410c';
+    if (!canvas) return;
+    const started = clock();
+    const duration =
+      route.length < 2 || reduced ? 0 : Math.min(445, 65 + route.length * 18);
+    const answer = showPath ? solve(maze, 0, goal) : [];
     let raf = 0;
-    const frame = () => {
-      raf = requestAnimationFrame(frame);
-      const l = live.current;
-      const { width: w, height: h } = l.maze;
-      if (built.current < l.steps.length) {
+    const draw = () => {
+      const ms = clock() - started;
+      if (phase === 'building') {
         built.current = Math.min(
-          l.steps.length,
-          built.current + Math.max(1, Math.ceil(l.steps.length / 150)),
+          steps.length,
+          Math.ceil((steps.length * ms) / 1570),
         );
-        if (built.current >= l.steps.length) setPhase('ready');
-      }
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      const cw = Math.round(canvas.clientWidth * dpr),
-        ch = Math.round(canvas.clientHeight * dpr);
-      if (canvas.width !== cw || canvas.height !== ch) {
-        canvas.width = cw;
-        canvas.height = ch;
-      }
-      const cell = Math.floor(Math.min((cw - 8 * dpr) / w, (ch - 8 * dpr) / h));
-      // Layout can briefly hide the canvas during navigation or resizing.
-      if (cell <= 0) return;
-      const ox = Math.floor((cw - cell * w) / 2),
-        oy = Math.floor((ch - cell * h) / 2);
-      const m =
-        built.current >= l.steps.length
-          ? l.maze
-          : applyCarves(w, h, l.steps, built.current);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = c['games-paper'];
-      ctx.fillRect(0, 0, cw, ch);
-      const center = (i: number) => [
-        ox + ((i % w) + 0.5) * cell,
-        oy + (Math.floor(i / w) + 0.5) * cell,
-      ];
-      if (built.current >= l.steps.length) {
-        // Goal and trail.
-        ctx.fillStyle = c['kit-ok'];
-        ctx.globalAlpha = 0.35;
-        ctx.fillRect(ox + (w - 1) * cell, oy + (h - 1) * cell, cell, cell);
-        ctx.globalAlpha = 1;
-        const drawPath = (
-          path: number[],
-          color: string,
-          width: number,
-          dash: number[],
-        ) => {
-          if (path.length < 2) return;
-          ctx.strokeStyle = color;
-          ctx.lineWidth = width;
-          ctx.setLineDash(dash);
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          ctx.beginPath();
-          path.forEach((i, k) => {
-            const [x, y] = center(i);
-            if (k) ctx.lineTo(x, y);
-            else ctx.moveTo(x, y);
-          });
-          ctx.stroke();
-          ctx.setLineDash([]);
-        };
-        if (l.showPath)
-          drawPath(
-            solve(l.maze, 0, l.goal),
-            c['kit-ok'],
-            Math.max(2, cell * 0.15),
-            [cell * 0.3, cell * 0.2],
-          );
-        ctx.globalAlpha = 0.5;
-        drawPath(l.trail, c['games-accent'], Math.max(2, cell * 0.3), []);
-        ctx.globalAlpha = 1;
-        const [px, py] = center(l.pos);
-        ctx.fillStyle = player;
-        ctx.beginPath();
-        ctx.arc(px, py, cell * 0.32, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // Walls.
-      ctx.strokeStyle = c['games-ink'];
-      ctx.lineWidth = Math.max(1, Math.round(cell / 10));
-      ctx.lineCap = 'square';
-      ctx.beginPath();
-      for (let i = 0; i < m.cells.length; i++) {
-        const x = ox + (i % w) * cell,
-          y = oy + Math.floor(i / w) * cell;
-        const v = m.cells[i];
-        if (!(v & N)) {
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + cell, y);
+        paintMaze(
+          canvas,
+          applyCarves(maze.width, maze.height, steps, built.current),
+          theme === 'tech',
+          null,
+        );
+        if (built.current >= steps.length) {
+          setPhase('ready');
+          cue('ready');
+          return;
         }
-        if (!(v & W)) {
-          ctx.moveTo(x, y);
-          ctx.lineTo(x, y + cell);
-        }
-        if (i % w === w - 1 && !(v & E)) {
-          ctx.moveTo(x + cell, y);
-          ctx.lineTo(x + cell, y + cell);
-        }
-        if (Math.floor(i / w) === h - 1 && !(v & S)) {
-          ctx.moveTo(x, y + cell);
-          ctx.lineTo(x + cell, y + cell);
-        }
+        raf = requestAnimationFrame(draw);
+        return;
       }
-      ctx.stroke();
+      const progress =
+        duration === 0 ? 1 : Math.min(1, Math.max(0, ms / duration));
+      paintMaze(canvas, maze, theme === 'tech', {
+        trail,
+        answer,
+        route,
+        progress: 1 - (1 - progress) ** 2,
+      });
+      if (progress < 1) raf = requestAnimationFrame(draw);
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [theme]);
+    const fresh = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(draw);
+    };
+    const obs =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(fresh) : null;
+    obs?.observe(canvas);
+    window.addEventListener('resize', fresh);
+    fresh();
+    return () => {
+      cancelAnimationFrame(raf);
+      obs?.disconnect();
+      window.removeEventListener('resize', fresh);
+    };
+  }, [cue, goal, maze, phase, route, reduced, showPath, steps, theme, trail]);
+
+  useDailyLaunch(initialDaily, ready, () =>
+    load({ kind: 'daily', day: todayParts() }),
+  );
 
   function load(next: Pick) {
     focusResultBoard(canvasRef.current);
     const g = build(next, ready);
+    cue('reset');
     setPick(next);
+    setAlg(g.alg);
+    setSize(g.size);
+    setBump('');
+    setDistance(0);
+    setRoute([0]);
     setPos(0);
     setTrail([0]);
     setStartedAt(null);
@@ -281,6 +245,7 @@ export function MazeRace() {
     );
   }
   function skipBuild() {
+    cue('ready');
     built.current = steps.length;
     setPhase('ready');
   }
@@ -288,7 +253,9 @@ export function MazeRace() {
     if (phase === 'building' || phase === 'done' || phase === 'gave-up') return;
     const to = dash ? run(maze, pos, dir) : move(maze, pos, dir);
     if (to === pos) {
-      setAnnounce(`${DIR_NAME[dir]}边是墙`);
+      cue('block');
+      setBump(DIR_NAME[dir] + '边是墙，换个方向。');
+      setAnnounce(`${DIR_NAME[dir]}侧被挡住了`);
       return;
     }
     const now = clock();
@@ -298,7 +265,12 @@ export function MazeRace() {
       setPhase('running');
     }
     setPos(to);
-    const hops = solve(maze, pos, to).slice(1);
+    const path = solve(maze, pos, to);
+    setBump('');
+    setRoute(path);
+    const hops = path.slice(1);
+    if (to !== goal) cue(hops.length > 1 ? 'lift' : 'move', to % 5);
+    setDistance((t) => t + hops.length);
     setTrail((t) => {
       let next = t;
       for (const c of hops) {
@@ -312,6 +284,7 @@ export function MazeRace() {
       setResult(secs);
       setElapsed(secs);
       setPhase('done');
+      track.finish(stop, secs);
       saveRecords(
         mergeMazeRecord(
           records,
@@ -327,6 +300,7 @@ export function MazeRace() {
       );
   }
   function giveUp() {
+    setBump('');
     setShowPath(true);
     if (phase !== 'done') setPhase('gave-up');
   }
@@ -360,178 +334,232 @@ export function MazeRace() {
   }, []);
 
   function onDown(e: RPointerEvent<HTMLCanvasElement>) {
+    if (!e.isPrimary || e.button !== 0) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     swipe.current = { x: e.clientX, y: e.clientY };
   }
   function onUp(e: RPointerEvent<HTMLCanvasElement>) {
+    if (!e.isPrimary) return;
     const s = swipe.current;
     swipe.current = null;
     if (!s) return;
     const dx = e.clientX - s.x,
       dy = e.clientY - s.y;
     if (Math.hypot(dx, dy) < 18) return;
-    go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? E : W) : dy > 0 ? S : N, true);
+    go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? E : W) : dy > 0 ? S : N, dash);
   }
 
   const best = records.best[game.size];
   return (
-    <div className="kit maze" ref={rootRef}>
-      <header className="kit-head">
-        <div>
-          <p className="kit-kicker">
-            MAZE · {MAZE_SIZES[game.size].name} ·{' '}
-            {ALGORITHMS[game.alg].name.toUpperCase()}
-          </p>
-          <h2 className="kit-sr">迷宫竞速</h2>
-        </div>
-        <button
-          type="button"
-          aria-pressed={pick.kind === 'daily'}
-          disabled={!ready}
-          onClick={() => load({ kind: 'daily', day: todayParts() })}
-        >
-          <CalendarDays size={15} aria-hidden="true" /> 今日迷宫
-          {todayBest ? ` · 最快 ${fmt(todayBest)}` : ''}
-        </button>
-      </header>
-      <div className="kit-row">
-        <select
-          aria-label="尺寸"
-          value={size}
-          onChange={(e) => setSize(e.target.value as MazeSize)}
-        >
-          {(Object.keys(MAZE_SIZES) as MazeSize[]).map((s) => (
-            <option key={s} value={s}>
-              {MAZE_SIZES[s].name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="生成算法"
-          value={alg}
-          onChange={(e) => setAlg(e.target.value as Algorithm)}
-        >
-          {(Object.keys(ALGORITHMS) as Algorithm[]).map((a) => (
-            <option key={a} value={a}>
-              {ALGORITHMS[a].name}
-            </option>
-          ))}
-        </select>
-        <label>
-          <input
-            type="checkbox"
-            checked={animate}
-            onChange={(e) => setAnimate(e.target.checked)}
-          />{' '}
-          动画生成
-        </label>
-        <button
-          type="button"
-          className="kit-primary"
-          onClick={() =>
-            load({
-              kind: 'random',
-              size,
-              alg,
-              seed: Math.floor(Math.random() * 1e9),
-            })
-          }
-        >
-          <Shuffle size={15} aria-hidden="true" /> 生成新迷宫
-        </button>
-        {phase === 'building' && (
-          <button type="button" onClick={skipBuild}>
-            <SkipForward size={15} aria-hidden="true" /> 跳过动画
-          </button>
-        )}
-      </div>
-      <div className="kit-row">
-        <span className="kit-stats">
-          <span>
-            用时{' '}
-            <strong className="kit-mono" data-testid="maze-time">
-              {fmt(result ?? elapsed)}
-            </strong>
-          </span>
-          {best !== undefined && <span>本档最快 {fmt(best)}</span>}
-          <span>{ALGORITHMS[game.alg].note}</span>
-        </span>
-        <button
-          type="button"
-          onClick={() => load(pick)}
-          aria-label="重新开始 (R)"
-        >
-          <RotateCcw size={15} aria-hidden="true" />
-        </button>
-        <button type="button" onClick={giveUp} disabled={phase === 'building'}>
-          <Flag size={15} aria-hidden="true" /> 看答案
-        </button>
-      </div>
-      {phase === 'done' && result !== null && (
-        <GameResult
-          tone="win"
-          title={`到达终点！用时 ${fmt(result)}`}
-          actions={[
-            {
-              label: '再来一局',
-              primary: true,
-              shortcut: 'R',
-              onClick: () => load(pick),
-            },
-          ]}
-        >
-          {best !== undefined && result <= best
-            ? '本档最快纪录'
-            : `本档最快 ${best !== undefined ? fmt(best) : '—'}`}
-        </GameResult>
-      )}
-      {phase === 'gave-up' && (
-        <GameResult
-          tone="lose"
-          title="已显示最短路"
-          actions={[
-            {
-              label: '再来一局',
-              primary: true,
-              shortcut: 'R',
-              onClick: () => load(pick),
-            },
-          ]}
-        >
-          这局不计成绩。
-        </GameResult>
-      )}
-      <canvas
-        ref={canvasRef}
-        className="kit-canvas"
-        tabIndex={0}
-        aria-label={`迷宫，从左上角走到右下角。当前在第 ${Math.floor(pos / maze.width) + 1} 行第 ${(pos % maze.width) + 1} 列。方向键移动，Shift+方向键快跑到岔路`}
-        onPointerDown={onDown}
-        onPointerUp={onUp}
-      />
-      <fieldset className="maze-pad" aria-label="方向键">
-        {(
-          [
-            [N, ArrowUp, '上', 'n'],
-            [W, ArrowLeft, '左', 'w'],
-            [S, ArrowDown, '下', 's'],
-            [E, ArrowRight, '右', 'e'],
-          ] as const
-        ).map(([d, Icon, name, cls]) => (
+    <div className="kit maze puzzle-workshop" ref={rootRef}>
+      <div className="puzzle-wing">
+        <div className="puzzle-plate" aria-hidden="true" />
+        <header className="kit-head">
+          <div>
+            <p className="kit-kicker">
+              MAZE · {MAZE_SIZES[game.size].name} ·{' '}
+              {ALGORITHMS[game.alg].name.toUpperCase()}
+            </p>
+            <h2 className="kit-sr">迷宫竞速</h2>
+          </div>
           <button
-            key={d}
             type="button"
-
-            className={`is-${cls}`}
-            onClick={() => go(d, true)}
-            aria-label={`向${name}跑`}
+            aria-pressed={pick.kind === 'daily'}
+            disabled={!ready}
+            onClick={() => load({ kind: 'daily', day: todayParts() })}
           >
-            <Icon size={18} aria-hidden="true" />
+            <CalendarDays size={15} aria-hidden="true" /> 今日迷宫
+            {todayBest ? ` · 最快 ${fmt(todayBest)}` : ''}
           </button>
-        ))}
-      </fieldset>
+        </header>
+        <div className="kit-row maze-options">
+          <select
+            aria-label="尺寸"
+            value={size}
+            onChange={(e) => setSize(e.target.value as MazeSize)}
+          >
+            {(Object.keys(MAZE_SIZES) as MazeSize[]).map((s) => (
+              <option key={s} value={s}>
+                {MAZE_SIZES[s].name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="生成算法"
+            value={alg}
+            onChange={(e) => setAlg(e.target.value as Algorithm)}
+          >
+            {(Object.keys(ALGORITHMS) as Algorithm[]).map((a) => (
+              <option key={a} value={a}>
+                {ALGORITHMS[a].name}
+              </option>
+            ))}
+          </select>
+          <label>
+            <input
+              type="checkbox"
+              checked={animate}
+              onChange={(e) => setAnimate(e.target.checked)}
+            />{' '}
+            动画生成
+          </label>
+          <button
+            type="button"
+            className="kit-primary"
+            onClick={() =>
+              load({
+                kind: 'random',
+                size,
+                alg,
+                seed: Math.floor(Math.random() * 1e9),
+              })
+            }
+          >
+            <Shuffle size={15} aria-hidden="true" /> 生成新迷宫
+          </button>
+        </div>
+        <TrackPicker
+          id="maze"
+          active={stop}
+          progress={track}
+          start={startStop}
+        />
+        <p className="maze-method">{ALGORITHMS[game.alg].note}</p>
+        <div className="kit-row puzzle-actions">
+          <span className="kit-stats">
+            <span>
+              用时{' '}
+              <strong className="kit-mono" data-testid="maze-time">
+                {fmt(result ?? elapsed)}
+              </strong>
+            </span>
+            {best !== undefined && <span>本档最快 {fmt(best)}</span>}
+            <span>
+              路程 <strong>{distance}</strong> 格
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={() => load(pick)}
+            aria-label="重新开始 (R)"
+          >
+            <RotateCcw size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={giveUp}
+            disabled={phase === 'building' || showPath}
+            title="显示最短路，本次不计成绩"
+          >
+            <Flag size={15} aria-hidden="true" /> 看答案
+          </button>
+        </div>
+      </div>
+      <div className="puzzle-bench">
+        <div className="maze-instructions">
+          {phase === 'building' ? (
+            <button type="button" onClick={skipBuild}>
+              <SkipForward size={15} aria-hidden="true" /> 跳过动画
+            </button>
+          ) : (
+            <span>
+              {bump ||
+                (showPath
+                  ? '虚线标出从起点到终点的最短路线。'
+                  : phase === 'done'
+                    ? '到达旗帜，计时结束。'
+                    : phase === 'ready'
+                      ? '从左上走到旗帜，迈出第一步开始计时。'
+                      : '可走方向 · ' +
+                        [N, E, S, W]
+                          .filter((d) => maze.cells[pos] & d)
+                          .map((d) => DIR_NAME[d])
+                          .join('、'))}
+            </span>
+          )}
+          <button
+            type="button"
+            aria-pressed={dash}
+            onClick={() => {
+              setDash(!dash);
+              cue('select');
+            }}
+            title="切换滑动和方向按钮的移动方式"
+          >
+            {dash ? '跑到岔口' : '一步一格'}
+          </button>
+        </div>
+        {phase === 'done' && result !== null && (
+          <GameResult
+            tone="win"
+            title={`到达终点！用时 ${fmt(result)}`}
+            actions={[
+              {
+                label: '再来一局',
+                primary: true,
+                shortcut: 'R',
+                onClick: () => load(pick),
+              },
+            ]}
+          >
+            {best !== undefined && result <= best
+              ? '本档最快纪录'
+              : `本档最快 ${best !== undefined ? fmt(best) : '—'}`}
+          </GameResult>
+        )}
+        {phase === 'gave-up' && (
+          <GameResult
+            tone="lose"
+            title="已显示最短路"
+            actions={[
+              {
+                label: '再来一局',
+                primary: true,
+                shortcut: 'R',
+                onClick: () => load(pick),
+              },
+            ]}
+          >
+            这局不计成绩。
+          </GameResult>
+        )}
+        <canvas
+          ref={canvasRef}
+          className="kit-canvas"
+          tabIndex={0}
+          aria-label={`迷宫，从左上角走到右下角。当前在第 ${Math.floor(pos / maze.width) + 1} 行第 ${(pos % maze.width) + 1} 列。方向键移动，Shift+方向键快跑到岔路`}
+          onPointerDown={onDown}
+          onPointerUp={onUp}
+          onPointerCancel={() => {
+            swipe.current = null;
+          }}
+        />
+        <fieldset className="maze-pad" aria-label="方向键">
+          {(
+            [
+              [N, ArrowUp, '上', 'n'],
+              [W, ArrowLeft, '左', 'w'],
+              [S, ArrowDown, '下', 's'],
+              [E, ArrowRight, '右', 'e'],
+            ] as const
+          ).map(([d, Icon, name, cls]) => (
+            <button
+              key={d}
+              type="button"
+
+              className={`is-${cls}`}
+              data-open={phase !== 'building' && !!(maze.cells[pos] & d)}
+              onClick={() => go(d, dash)}
+              aria-label={`向${name}${dash ? '跑' : '走'}`}
+            >
+              <Icon size={18} aria-hidden="true" />
+            </button>
+          ))}
+        </fieldset>
+      </div>
       <p className="kit-help">
         方向键或 WASD 一步一格，按住 Shift
-        一路跑到岔路口；手机上在迷宫上滑动或用下方方向键。第一步开始计时，走回头路会自动擦掉足迹。R
+        一路跑到岔路口；手机上在迷宫上滑动或用下方方向键。点「跑到岔口」可切换为一步一格。走回头路会自动擦掉足迹。看答案会结束本局计时。R
         重新开始。
       </p>
       <p className="kit-sr" aria-live="polite">

@@ -1,6 +1,7 @@
 'use client';
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type PointerEvent as RPointerEvent,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   LEVELS,
+  boardKey,
   NOUN_NAMES,
   RULEWORDS_RECORDS_KEY,
   WORD_NAMES,
@@ -28,13 +30,15 @@ import {
   validateRulewordsRecords,
   type Board,
   type Dir,
-  type Noun,
   type Obj,
 } from '@/lib/games/rulewords';
 import { useLocalRecords, useReducedMotion } from './kit';
 import './kit.css';
 import { focusResultBoard, GameResult } from './result';
 import './palette.css';
+import { TypePiece } from './atlas/stage-pieces';
+import { Walkthrough } from './atlas/route-strip';
+import { useCue } from './atlas/sound';
 import './rulewords.css';
 
 const EMPTY = emptyRulewordsRecords();
@@ -53,21 +57,22 @@ const KEY_DIR: Record<string, Dir> = {
   D: 'R',
 };
 const DIR_NAME: Record<Dir, string> = { U: '上', D: '下', L: '左', R: '右' };
-const THING_GLYPH: Record<Noun, string> = {
-  bot: '◆',
-  wall: '',
-  rock: '●',
-  flag: '⚑',
-  water: '≈',
-  lava: '≋',
-  gear: '✲',
-};
+function referenceBoards(rows: string[], path: string) {
+  let board = start(rows);
+  const keys = [boardKey(board)];
+  for (const dir of path) {
+    board = step(board, dir as Dir).board;
+    keys.push(boardKey(board));
+  }
+  return keys;
+}
 
 function describe(o: Obj) {
   return o.word ? `字块「${WORD_NAMES[o.word]}」` : NOUN_NAMES[o.thing!];
 }
 
 export function RuleWords() {
+  const cue = useCue();
   const reduced = useReducedMotion();
   const [records, saveRecords] = useLocalRecords(
     RULEWORDS_RECORDS_KEY,
@@ -86,6 +91,7 @@ export function RuleWords() {
 
   const lv = LEVELS[level];
   const board = history[history.length - 1];
+  const reference = useMemo(() => referenceBoards(lv.rows, lv.solution), [lv]);
   const rules = readRules(board);
   const moves = history.length - 1;
   const hasYou = board.objs.some((o) =>
@@ -95,6 +101,7 @@ export function RuleWords() {
   function load(i: number) {
     focusResultBoard(rootRef.current?.querySelector<HTMLElement>('.rw-board'));
     const k = (i + LEVELS.length) % LEVELS.length;
+    cue('reset');
     setLevel(k);
     setHistory([start(LEVELS[k].rows)]);
     setWon(false);
@@ -102,6 +109,7 @@ export function RuleWords() {
   }
   function undo() {
     if (history.length < 2) return;
+    cue('undo');
     setHistory(history.slice(0, -1));
     setWon(false);
     setAnnounce('撤销一步');
@@ -110,10 +118,17 @@ export function RuleWords() {
     if (won) return;
     const o = step(board, d);
     if (!o.moved && !o.won) {
+      cue('block');
       setAnnounce(
         hasYou ? `向${DIR_NAME[d]}推不动` : '场上没有“你”，请撤销或重来',
       );
       return;
+    }
+    if (!o.won && !o.lost) {
+      const lines = readRules(o.board).lines;
+      if (lines.join('，') !== rules.lines.join('，'))
+        cue(lines.length < rules.lines.length ? 'erase' : 'connect');
+      else cue(o.board.objs.length < board.objs.length ? 'capture' : 'move');
     }
     setHistory([...history, o.board]);
     if (o.won) {
@@ -154,6 +169,9 @@ export function RuleWords() {
   }, []);
 
   function onDown(e: RPointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    e.currentTarget.focus({ preventScroll: true });
     swipe.current = { x: e.clientX, y: e.clientY };
   }
   function onUp(e: RPointerEvent<HTMLDivElement>) {
@@ -169,150 +187,166 @@ export function RuleWords() {
   const best = records.best[lv.id];
   const solved = LEVELS.filter((l) => records.best[l.id]).length;
   return (
-    <div className="kit rulewords" ref={rootRef}>
-      <header className="kit-head">
-        <div>
-          <p className="kit-kicker">
-            RULE WORDS · {level + 1}/{LEVELS.length} · 已通关 {solved}
-          </p>
-          <h2>
-            {level + 1}. {lv.name}
-          </h2>
-        </div>
+    <div className="kit rulewords theatre" ref={rootRef}>
+      <div className="theatre-wing">
+        <div className="theatre-plate" aria-hidden="true" />
+        <header className="kit-head">
+          <div>
+            <p className="kit-kicker">
+              {level < 12 ? '初识字块' : '活字工坊'} · {level + 1}/
+              {LEVELS.length} · 已通关 {solved}
+            </p>
+            <h2>
+              {level + 1}. {lv.name}
+            </h2>
+          </div>
+          <div className="kit-row">
+            <button
+              type="button"
+              onClick={() => load(level - 1)}
+              aria-label="上一关"
+            >
+              <ChevronLeft size={15} aria-hidden="true" />
+            </button>
+            <select
+              aria-label="选择关卡"
+              value={level}
+              onChange={(e) => load(Number(e.target.value))}
+            >
+              {LEVELS.map((l, i) => (
+                <option key={l.id} value={i}>
+                  {i + 1}. {l.name}
+                  {records.best[l.id] ? ' ✓' : ''}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => load(level + 1)}
+              aria-label="下一关"
+            >
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+        <p className="kit-brief">{lv.tip}</p>
         <div className="kit-row">
-          <button
-            type="button"
-            onClick={() => load(level - 1)}
-            aria-label="上一关"
-          >
-            <ChevronLeft size={15} aria-hidden="true" />
+          <span className="kit-stats">
+            <span>
+              步数 <strong className="kit-mono">{moves}</strong>
+            </span>
+            {best !== undefined && <span>最少 {best} 步</span>}
+            <span>参考解 {lv.solution.length} 步</span>
+          </span>
+          <button type="button" onClick={undo} disabled={moves === 0}>
+            <Undo2 size={15} aria-hidden="true" /> 撤销 (Z)
           </button>
-          <select
-            aria-label="选择关卡"
-            value={level}
-            onChange={(e) => load(Number(e.target.value))}
-          >
-            {LEVELS.map((l, i) => (
-              <option key={l.id} value={i}>
-                {i + 1}. {l.name}
-                {records.best[l.id] ? ' ✓' : ''}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            onClick={() => load(level + 1)}
-            aria-label="下一关"
-          >
-            <ChevronRight size={15} aria-hidden="true" />
+          <button type="button" onClick={() => load(level)}>
+            <RotateCcw size={15} aria-hidden="true" /> 重来 (R)
           </button>
         </div>
-      </header>
-      <p className="kit-brief">{lv.tip}</p>
-      <div className="kit-row">
-        <span className="kit-stats">
-          <span>
-            步数 <strong className="kit-mono">{moves}</strong>
-          </span>
-          {best !== undefined && <span>最少 {best} 步</span>}
-          <span>参考解 {lv.solution.length} 步</span>
-        </span>
-        <button type="button" onClick={undo} disabled={moves === 0}>
-          <Undo2 size={15} aria-hidden="true" /> 撤销 (Z)
-        </button>
-        <button type="button" onClick={() => load(level)}>
-          <RotateCcw size={15} aria-hidden="true" /> 重来 (R)
-        </button>
-      </div>
-      {won && (
-        <GameResult
-          tone="win"
-          title={`过关！${moves} 步`}
-          actions={[
-            { label: '重玩', shortcut: 'R', onClick: () => load(level) },
-            {
-              label: '下一关',
-              primary: true,
-              shortcut: 'N',
-              onClick: () => load(level + 1),
-            },
-          ]}
+        <Walkthrough
+          key={lv.id}
+          solution={[lv.solution]}
+          next={reference.indexOf(boardKey(board))}
         />
-      )}
-      {!won && !hasYou && (
-        <GameResult
-          tone="lose"
-          title="场上没有“你”了"
-          actions={[
-            {
-              label: '重来',
-              primary: true,
-              shortcut: 'R',
-              onClick: () => load(level),
-            },
-          ]}
-        >
-          撤销（Z）或重来。
-        </GameResult>
-      )}
-      <div
-        className={`rw-board${reduced ? ' is-still' : ''}`}
-        style={{ ['--w' as string]: board.w, ['--h' as string]: board.h }}
-        // Keyboard-driven game surface, same as the maze canvas.
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-        aria-label={`关卡棋盘，${board.w}×${board.h}。当前规则：${rules.lines.join('，') || '无'}。方向键移动。`}
-        onPointerDown={onDown}
-        onPointerUp={onUp}
-      >
-        {board.objs.map((o) => (
-          <span
-            key={o.id}
-            className={
-              o.word
-                ? `rw-word is-${o.word}${rules.lines.length && isActive(board, o) ? ' is-on' : ''}`
-                : `rw-thing is-${o.thing}`
-            }
-            style={{
-              transform: `translate(${o.x * 100}%, ${o.y * 100}%)${o.word ? ' scale(0.86)' : ''}`,
-            }}
-            title={describe(o)}
-          >
-            {o.word ? WORD_NAMES[o.word] : THING_GLYPH[o.thing!]}
-          </span>
-        ))}
       </div>
-      <fieldset className="maze-pad" aria-label="方向键">
-        {(
-          [
-            ['U', ArrowUp, 'n'],
-            ['L', ArrowLeft, 'w'],
-            ['D', ArrowDown, 's'],
-            ['R', ArrowRight, 'e'],
-          ] as const
-        ).map(([d, Icon, cls]) => (
-          <button
-            key={d}
-            type="button"
-            className={`is-${cls}`}
-            onClick={() => go(d)}
-            aria-label={`向${DIR_NAME[d]}`}
-          >
-            <Icon size={18} aria-hidden="true" />
-          </button>
-        ))}
-      </fieldset>
-      <div className="rw-rules">
-        <strong>当前规则</strong>
-        {rules.lines.length ? (
-          <ul>
-            {rules.lines.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
-        ) : (
-          <span>（没有成立的规则）</span>
+      <div className="theatre-pit">
+        {won && (
+          <GameResult
+            tone="win"
+            title={`过关！${moves} 步`}
+            actions={[
+              { label: '重玩', shortcut: 'R', onClick: () => load(level) },
+              {
+                label: '下一关',
+                primary: true,
+                shortcut: 'N',
+                onClick: () => load(level + 1),
+              },
+            ]}
+          />
         )}
+        {!won && !hasYou && (
+          <GameResult
+            tone="lose"
+            title="场上没有“你”了"
+            actions={[
+              {
+                label: '重来',
+                primary: true,
+                shortcut: 'R',
+                onClick: () => load(level),
+              },
+            ]}
+          >
+            撤销（Z）或重来。
+          </GameResult>
+        )}
+        <div
+          className={`rw-board${reduced ? ' is-still' : ''}`}
+          style={{ ['--w' as string]: board.w, ['--h' as string]: board.h }}
+          // Keyboard-driven game surface, same as the maze canvas.
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+          aria-label={`关卡棋盘，${board.w}×${board.h}。当前规则：${rules.lines.join('，') || '无'}。方向键移动。`}
+          onPointerDown={onDown}
+          onPointerUp={onUp}
+          onPointerCancel={() => {
+            swipe.current = null;
+          }}
+        >
+          {board.objs.map((o) => (
+            <span
+              key={o.id}
+              className={
+                o.word
+                  ? `rw-word is-${o.word}${rules.lines.length && isActive(board, o) ? ' is-on' : ''}`
+                  : `rw-thing is-${o.thing}${rules.props.get(o.thing!)?.has('you') ? ' is-controlled' : ''}${rules.props.get(o.thing!)?.has('win') ? ' is-target' : ''}`
+              }
+              style={{
+                transform: `translate(${o.x * 100}%, ${o.y * 100}%)${o.word ? ' scale(0.86)' : ''}`,
+              }}
+              title={describe(o)}
+              aria-label={describe(o)}
+              data-long={(o.word && WORD_NAMES[o.word].length > 1) || undefined}
+            >
+              {o.word ? WORD_NAMES[o.word] : <TypePiece piece={o.thing!} />}
+            </span>
+          ))}
+        </div>
+        <fieldset className="maze-pad" aria-label="方向键">
+          {(
+            [
+              ['U', ArrowUp, 'n'],
+              ['L', ArrowLeft, 'w'],
+              ['D', ArrowDown, 's'],
+              ['R', ArrowRight, 'e'],
+            ] as const
+          ).map(([d, Icon, cls]) => (
+            <button
+              key={d}
+              type="button"
+              className={`is-${cls}`}
+              onClick={() => go(d)}
+              aria-label={`向${DIR_NAME[d]}`}
+            >
+              <Icon size={18} aria-hidden="true" />
+            </button>
+          ))}
+        </fieldset>
+        <div className="rw-rules">
+          <strong>当前规则</strong>
+          {rules.lines.length ? (
+            <ul>
+              {rules.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          ) : (
+            <span>（没有成立的规则）</span>
+          )}
+        </div>
       </div>
       <p className="kit-help">
         方向键/WASD 移动，手机上在棋盘滑动或用方向键；Z 撤销，R 重来。

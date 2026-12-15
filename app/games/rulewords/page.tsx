@@ -4,7 +4,7 @@ import { getGame } from '@/lib/games/catalog';
 
 export const metadata = {
   title: '改写规则 · 游戏室 · 徒手拆机甲',
-  description: '规则就写在地上：推动字块拼出「机甲 是 你」「旗 是 赢」「水 是 沉」……拆掉一条规则，墙就不再挡路。12 个由浅入深的原创关卡，支持撤销与重来。',
+  description: '规则就写在地上：推动字块拼出「机甲 是 你」「旗 是 赢」「水 是 沉」……拆掉一条规则，墙就不再挡路。24 个由浅入深的原创关卡，支持撤销与重来。',
 };
 
 export default async function Page({

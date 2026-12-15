@@ -14,6 +14,7 @@ import {
   Check,
   Flag,
   RotateCcw,
+  Lightbulb,
   ScanSearch,
   Shuffle,
   Zap,
@@ -31,6 +32,7 @@ import {
   getSweeperLevel,
   loadSweeperRecords,
   mergeSweeperRecord,
+  scanClue,
   revealCell,
   saveSweeperRecords,
   toggleFlag,
@@ -38,6 +40,10 @@ import {
   type SweeperLevelId,
   type SweeperRecords,
 } from '@/lib/games/mech-sweeper';
+import { useCue } from './atlas/sound';
+import { TRACKS } from '@/lib/games/tracks';
+import { TrackPicker, useTrack } from './atlas/track';
+import './atlas/diagnostics.css';
 import './mech-sweeper.css';
 
 const subscribeHydration = () => () => {};
@@ -48,7 +54,12 @@ const PREVIEW_SEED = 20_261_009;
 const LONG_PRESS_MS = 420;
 const DEFAULT_LEVEL: SweeperLevelId = 'cadet';
 
-type Board = { level: SweeperLevelId; seed: number; daily: boolean };
+type Board = {
+  level: SweeperLevelId;
+  seed: number;
+  daily: boolean;
+  stop?: number;
+};
 type Today = { year: number; month: number; day: number };
 
 function todayParts(): Today {
@@ -88,6 +99,8 @@ export function MechSweeper() {
 }
 
 function SweeperDesk({ ready }: { ready: boolean }) {
+  const track = useTrack('mech-sweeper');
+  const cue = useCue();
   const [today] = useState(() => (ready ? todayParts() : null));
   const [loaded] = useState(() => (ready ? loadSweeperRecords() : null));
   const [records, setRecords] = useState<SweeperRecords>(
@@ -108,6 +121,7 @@ function SweeperDesk({ ready }: { ready: boolean }) {
 
   const pickLevel = (level: SweeperLevelId) => {
     if (!ready || !today) return;
+    cue('reset');
     setBoard(
       board.daily
         ? dailyBoard(level, today)
@@ -116,75 +130,88 @@ function SweeperDesk({ ready }: { ready: boolean }) {
   };
 
   return (
-    <section className="sweeper-game" aria-labelledby="sweeper-title">
-      <header className="sweeper-heading">
-        <div>
-          <span className="sweeper-mono">DIAGNOSTIC BAY / FAULT SCAN</span>
-          <h2 id="sweeper-title">找出故障模块，别碰短路。</h2>
-        </div>
-        <ScanSearch size={20} strokeWidth={1.5} aria-hidden="true" />
-      </header>
-      <p id="sweeper-rule">
-        点击扫描模块，数字表示周围八格里有几个故障。右键、长按或「标记」模式插上检修旗；数字周围旗数已满时再点它，会一次扫开其余格子。第一次扫描一定安全。
-      </p>
-      <div className="sweeper-console" aria-busy={!ready}>
-        <ToggleGroup
-          disabled={!ready}
-          value={[board.level]}
-          onValueChange={(v) => {
-            if (v.length) pickLevel(v[0] as SweeperLevelId);
-          }}
-          aria-label="选择扫描难度"
-          className="sweeper-levels"
-        >
-          {SWEEPER_LEVELS.map((level) => (
-            <ToggleGroupItem value={level.id} key={level.id}>
-              <span>{level.label}</span>
-              <small>
-                {level.cols}×{level.rows} · {level.mines} 故障
-              </small>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <div className="sweeper-board-switch">
-          <span>
-            {board.daily ? (
-              <>
-                <CalendarDays size={13} aria-hidden="true" />
-                今日检修 · {today?.month} 月 {today?.day} 日
-              </>
-            ) : (
-              <>扫描编号 #{board.seed.toString(16).toUpperCase()}</>
-            )}
-          </span>
-          <div>
-            {!board.daily && (
+    <section className="sweeper-game diag-desk" aria-labelledby="sweeper-title">
+      <div className="sweeper-console diag-console" aria-busy={!ready}>
+        <div className="diag-wing">
+          <div className="diag-plate" aria-hidden="true" />
+          <header className="sweeper-heading diag-heading">
+            <div>
+              <span>月面工作站 · 信号扫描</span>
+              <h2 id="sweeper-title">把月面上的故障点标出来</h2>
+            </div>
+            <ScanSearch size={20} strokeWidth={1.5} aria-hidden="true" />
+          </header>
+          <p id="sweeper-rule">
+            数字是周围八格的故障数。右键或长按插旗。旗数与数字相等后，点数字能一次扫开其余格。
+          </p>
+          <ToggleGroup
+            disabled={!ready}
+            value={[board.level]}
+            onValueChange={(v) => {
+              if (v.length) pickLevel(v[0] as SweeperLevelId);
+            }}
+            aria-label="选择扫描难度"
+            className="sweeper-levels diag-levels"
+          >
+            {SWEEPER_LEVELS.map((level) => (
+              <ToggleGroupItem value={level.id} key={level.id}>
+                <span>{level.label}</span>
+                <small>
+                  {level.cols}×{level.rows} · {level.mines} 故障
+                </small>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <div className="sweeper-board-switch diag-switch">
+            <span>
+              {board.daily ? (
+                <>
+                  <CalendarDays size={13} aria-hidden="true" />
+                  今日检修 · {today?.month} 月 {today?.day} 日
+                </>
+              ) : (
+                <>扫描编号 #{board.seed.toString(16).toUpperCase()}</>
+              )}
+            </span>
+            <div>
+              {!board.daily && (
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() =>
+                    today && setBoard(dailyBoard(board.level, today))
+                  }
+                >
+                  <CalendarDays size={14} aria-hidden="true" />
+                  回到今日
+                </button>
+              )}
               <button
                 type="button"
                 disabled={!ready}
                 onClick={() =>
-                  today && setBoard(dailyBoard(board.level, today))
+                  setBoard({
+                    level: board.level,
+                    seed: randomSeed(),
+                    daily: false,
+                  })
                 }
               >
-                <CalendarDays size={14} aria-hidden="true" />
-                回到今日
+                <Shuffle size={14} aria-hidden="true" />
+                换一张
               </button>
-            )}
-            <button
-              type="button"
-              disabled={!ready}
-              onClick={() =>
-                setBoard({
-                  level: board.level,
-                  seed: randomSeed(),
-                  daily: false,
-                })
-              }
-            >
-              <Shuffle size={14} aria-hidden="true" />
-              换一张
-            </button>
+            </div>
           </div>
+          <TrackPicker
+            id="mech-sweeper"
+            progress={track}
+            active={board.stop}
+            start={(stop) => {
+              const { option, seed } = TRACKS['mech-sweeper'].stops[stop];
+              cue('reset');
+              setBoard({ level: option, seed, stop, daily: false });
+            }}
+          />
         </div>
         <SweeperSession
           key={`${field.level}:${field.seed}:${round}`}
@@ -193,13 +220,14 @@ function SweeperDesk({ ready }: { ready: boolean }) {
           best={records[field.level]}
           onRetry={() => setRound(round + 1)}
           onWin={(result) => {
+            track.finish(board.stop, result.seconds);
             const next = mergeSweeperRecord(records, field.level, result);
             setRecords(next);
             setStorage(saveSweeperRecords(next));
           }}
         />
       </div>
-      <output className="sweeper-storage">
+      <output className="sweeper-storage diag-storage">
         {!ready
           ? '正在启动扫描仪…'
           : storage === 'unavailable'
@@ -227,6 +255,8 @@ function SweeperSession({
 }) {
   const level = getSweeperLevel(field.level);
   const { cols, rows } = level;
+  const cue = useCue();
+  const [consult, setConsult] = useState(false);
   const [game, setGame] = useState(() => createSweeper(field));
   const [flagMode, setFlagMode] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -244,6 +274,17 @@ function SweeperSession({
     () => countNearby(level, game.mines),
     [level, game.mines],
   );
+  const clue = consult ? scanClue(level, game.marks, nearby) : null;
+  const description = clue
+    ? `第 ${Math.floor(clue.center / cols) + 1} 行第 ${(clue.center % cols) + 1} 列的数字是 ${nearby[clue.center]}，周围有 ${clue.flags} 面旗。` +
+      (clue.kind === 'conflict'
+        ? '这里的旗数与数字矛盾，先检查插旗位置。'
+        : (clue.flags ? '若插旗正确，' : '') +
+          '圈出的 ' +
+          clue.cells.length +
+          ' 格' +
+          (clue.kind === 'safe' ? '都可以扫描。' : '都应插旗。'))
+    : null;
   const over = game.status === 'won' || game.status === 'lost';
   const elapsed =
     finished ??
@@ -265,6 +306,19 @@ function SweeperSession({
 
   const apply = (next: typeof game, clock: number) => {
     if (next === game) return;
+    setConsult(false);
+    cue(
+      next.status === 'won'
+        ? 'win'
+        : next.status === 'lost'
+          ? 'lose'
+          : next.shorted.length > game.shorted.length
+            ? 'block'
+            : next.moves === game.moves
+              ? 'flag'
+              : 'open',
+      next.moves % 5,
+    );
     setGame(next);
     const began = startedAt ?? clock;
     if (startedAt === null && next.moves > 0) setStartedAt(began);
@@ -361,8 +415,8 @@ function SweeperSession({
   };
 
   return (
-    <div className={`sweeper-play is-${game.status}`}>
-      <div className="sweeper-stats">
+    <div className={`sweeper-play diag-play is-${game.status}`}>
+      <div className="sweeper-stats diag-stats">
         <span>
           <strong>{String(faultsRemaining(game)).padStart(2, '0')}</strong>{' '}
           待标故障
@@ -389,6 +443,12 @@ function SweeperSession({
           const blown = mark === FLAGGED && game.shorted.includes(index);
           const r = Math.floor(index / cols);
           const c = index % cols;
+          const tip =
+            clue?.center === index
+              ? 'is-readout'
+              : clue?.cells.includes(index)
+                ? 'is-suggested'
+                : '';
           return (
             <button
               key={index}
@@ -400,6 +460,7 @@ function SweeperSession({
               data-n={mark === REVEALED ? nearby[index] : undefined}
               className={[
                 'sweeper-cell',
+                tip,
                 mark === REVEALED ? 'is-open' : '',
                 mark === FLAGGED ? 'is-flag' : '',
                 blown ? 'is-blown' : '',
@@ -411,7 +472,10 @@ function SweeperSession({
                   : '',
               ].join(' ')}
               style={{ '--delay': `${(r + c) * 22}ms` } as CSSProperties}
-              aria-label={label(index)}
+              aria-label={
+                label(index) +
+                (tip === 'is-readout' ? '，推理依据' : tip ? '，推理涉及' : '')
+              }
               aria-disabled={!ready || over || undefined}
               onFocus={() => setFocus(index)}
               onPointerDown={(event) => startPress(event, index)}
@@ -434,6 +498,35 @@ function SweeperSession({
               }}
               onKeyDown={(event) => onKey(event, index)}
             >
+              {game.status === 'ready' &&
+                index === field.start &&
+                mark !== FLAGGED && (
+                  <svg
+                    className="sweeper-radar"
+                    viewBox="0 0 40 40"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="20"
+                      cy="20"
+                      r="16"
+                      stroke="currentColor"
+                      fill="none"
+                      strokeWidth="2"
+                    />
+                    <circle cx="20" cy="20" r="4" fill="currentColor" />
+                    <path
+                      d="M20 20V4a16 16 0 0 1 14 24Z"
+                      fill="currentColor"
+                      opacity=".38"
+                    />
+                    <path
+                      d="M20 8V0M20 40v-8M0 20h8m24 0h8"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    />
+                  </svg>
+                )}
               {mark === REVEALED && nearby[index] ? nearby[index] : null}
               {mark === FLAGGED && (
                 <Flag size={13} strokeWidth={2} aria-hidden="true" />
@@ -445,7 +538,7 @@ function SweeperSession({
           );
         })}
       </fieldset>
-      <output className="sweeper-feedback" aria-live="polite">
+      <output className="sweeper-feedback diag-feedback" aria-live="polite">
         {game.status === 'won' ? (
           <>
             <Check size={15} aria-hidden="true" />
@@ -454,38 +547,63 @@ function SweeperSession({
           </>
         ) : game.status === 'lost' ? (
           '短路了！故障模块已全部显示，可以重试本张或换一张。'
+        ) : consult ? (
+          (description ??
+          '暂时没有只看一个数字就能确定的格子。试着对照相邻数字。')
         ) : game.shorted.length ? (
           '保险丝熔断，替你挡下一次短路。下一次就没有了。'
         ) : flagMode ? (
           '标记模式：点击未扫描的格子插上或拔掉检修旗。'
         ) : game.status === 'ready' ? (
-          '从带虚线框的扫描起点开始最稳；任何格子的第一次扫描都不会短路。'
+          '从亮着雷达的起点开始。第一次扫描任何格子都安全。'
+        ) : faultsRemaining(game) < 0 ? (
+          '标记数已超过故障总数，先检查插旗位置。'
         ) : (
           `还有 ${faultsRemaining(game)} 个故障待标记。`
         )}
       </output>
-      <div className="sweeper-actions">
+      <div className="sweeper-actions diag-actions">
         <button
           type="button"
           aria-pressed={flagMode}
           className={flagMode ? 'is-active' : ''}
           disabled={!ready || over}
-          onClick={() => setFlagMode(!flagMode)}
+          onClick={() => {
+            cue('select');
+            setFlagMode(!flagMode);
+            setConsult(false);
+          }}
         >
           <Flag size={15} aria-hidden="true" />
           标记
         </button>
         <button
           type="button"
+          aria-pressed={consult}
+          disabled={!ready || game.status !== 'playing'}
+          title="根据一个已知数字推理下一步"
+          onClick={() => {
+            cue(consult ? 'select' : 'hint');
+            setConsult(!consult);
+          }}
+        >
+          <Lightbulb size={15} aria-hidden="true" />
+          推理
+        </button>
+        <button
+          type="button"
           aria-label="重试本张扫描，故障位置不变"
           disabled={!ready || game.status === 'ready'}
-          onClick={onRetry}
+          onClick={() => {
+            cue('reset');
+            onRetry();
+          }}
         >
           <RotateCcw size={15} aria-hidden="true" />
           重试本张
         </button>
       </div>
-      <div className="sweeper-progress">
+      <div className="sweeper-progress diag-progress">
         <span>
           {level.label} · {cols}×{rows}
           {level.fuses ? ` · ${level.fuses} 根备用保险丝` : ''}

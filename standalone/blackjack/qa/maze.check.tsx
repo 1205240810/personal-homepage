@@ -35,6 +35,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -157,7 +158,33 @@ describe('迷宫竞速', () => {
     const arc = vi.fn((_x: number, _y: number, radius: number) => {
       if (radius < 0) throw new Error('negative arc radius');
     });
+    vi.stubGlobal(
+      'Path2D',
+      class {
+        rect = vi.fn();
+        moveTo = vi.fn();
+        lineTo = vi.fn();
+      },
+    );
+    let resize = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb: () => void) {
+          resize = cb;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
     const context = {
+      createLinearGradient: () => ({ addColorStop: vi.fn() }),
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: vi.fn(),
+      scale: vi.fn(),
+      ellipse: vi.fn(),
+      closePath: vi.fn(),
       setTransform: vi.fn(),
       fillRect: vi.fn(),
       setLineDash: vi.fn(),
@@ -176,6 +203,11 @@ describe('迷宫竞速', () => {
       clientWidth: { configurable: true, value: 400 },
       clientHeight: { configurable: true, value: 400 },
     });
+    const count = vi.mocked(window.requestAnimationFrame).mock.calls.length;
+    act(() => resize());
+    expect(
+      vi.mocked(window.requestAnimationFrame).mock.calls.length,
+    ).toBeGreaterThan(count);
     act(() => frame(16));
     expect(arc).toHaveBeenCalled();
     expect(arc.mock.calls[0][2]).toBeGreaterThan(0);

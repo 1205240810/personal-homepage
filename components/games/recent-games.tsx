@@ -63,6 +63,13 @@ export function RecentGames({
           return (
             <li key={item.id}>
               <a href={`${game.href}${fromExplore ? '?from=explore' : ''}`}>
+                <span
+                  aria-hidden="true"
+                  className="room-mini"
+                  style={{
+                    backgroundImage: `url(/art/arcade/atlas/${item.id}-sm.webp)`,
+                  }}
+                />
                 <strong>{game.title}</strong>
                 <span>{relativeDay(item.at, now)}</span>
               </a>

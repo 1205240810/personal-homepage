@@ -1,14 +1,67 @@
+.hashi-inlet,
+.hashi-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: var(--ink-soft);
+  min-height: 22px;
+  text-align: center;
+  font-size: 13px;
+}
+.hashi-inlet {
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.hashi-legend span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.hashi-legend span::before {
+  content: '';
+  background: #fff5d6;
+  border: 1px solid #925726;
+  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+}
+.hashi-legend span:nth-child(2)::before {
+  background: #54e9c2;
+  border-color: #106a5d;
+}
+.hashi-legend span:nth-child(3)::before {
+  background: #ff9978;
+  border-color: #a13817;
+}
+.hashi-legend span:last-child::before {
+  background: #ffd678;
+  border-radius: 2px;
+  border-color: #925726;
+  height: 6px;
+  width: 18px;
+}
 .hashi-board {
   position: relative;
-  width: min(100%, 560px);
+  width: min(100%, 540px);
   aspect-ratio: 1;
   margin: 0 auto;
-  border: 1px solid var(--games-rule, #cfd3c9);
-  border-radius: 6px;
+  isolation: isolate;
+  user-select: none;
+  border: 2px solid #065769;
+  border-radius: 14px;
   background:
-    radial-gradient(circle, var(--games-rule, #cfd3c9) 1px, transparent 1.5px) 0
-      0 / calc(100% / var(--n, 9)) calc(100% / var(--n, 9)),
-    var(--games-paper, #f6f5f1);
+    radial-gradient(circle, #aff3ef63 1px, transparent 1.8px) 0 0 /
+      calc(100% / var(--n, 9)) calc(100% / var(--n, 9)),
+    radial-gradient(ellipse at 15% 18%, #48cdd1a1, transparent 45%),
+    radial-gradient(ellipse at 93% 96%, #3dc7b1a8, transparent 50%),
+    linear-gradient(150deg, #12608a, #06445e);
+  box-shadow:
+    inset 0 0 18px #052f5440,
+    0 3px 0 #113450,
+    0 6px 14px -4px #0a375646;
   touch-action: manipulation;
 }
 .hashi-svg {
@@ -19,44 +72,103 @@
   pointer-events: none;
 }
 .hashi-bridge line {
-  stroke: var(--games-ink, #282d29);
-  stroke-width: 0.07;
+  stroke: #f4fbfc;
+  stroke-width: 0.098;
   stroke-linecap: round;
+  filter: drop-shadow(0 0.04px 0.01px #0a364e);
 }
 .hashi-bridge.is-locked line {
-  stroke: var(--games-accent, #6f7f2e);
+  stroke: #ffce69;
+}
+.hashi-bridge.is-preview line {
+  stroke: #a1faff;
+  stroke-width: 0.058;
+  stroke-dasharray: 0.09 0.13;
 }
 .kit .hashi-island {
+  --edge: #a16632;
   touch-action: none;
   position: absolute;
   transform: translate(-50%, -50%);
-  width: clamp(26px, 8%, 46px);
+  width: clamp(min(26px, calc(95% / var(--n))), calc(81% / var(--n)), 55px);
+  height: auto;
   aspect-ratio: 1;
   min-height: 0;
   padding: 0;
   justify-content: center;
   border-radius: 50%;
-  border: 2px solid var(--games-ink, #282d29);
-  background: var(--games-paper, #f6f5f1);
-  font-weight: 700;
-  font-size: clamp(0.8rem, 2.6vw, 1.1rem);
+  border: 2px solid #fff7df;
+  background: radial-gradient(circle at 45% 32%, #fffdf0, #ffe5aa);
+  box-shadow:
+    0 2px 0 var(--edge),
+    0 4px 3px #0033577d,
+    inset 0 0 0 1px #b5844833;
+  font-weight: 740;
+  color: #092839;
+  font-size: clamp(0.82rem, 3.5vw, 1.21rem);
+  font-family: var(--font-mono);
   z-index: 1;
 }
 .kit .hashi-island.is-done {
-  border-color: var(--kit-ok);
-  background: color-mix(
-    in srgb,
-    var(--kit-ok) 18%,
-    var(--games-paper, #f6f5f1)
-  );
+  --edge: #0e7363;
+  border-color: #a1ffed;
+  background: #54e9c2;
 }
 .kit .hashi-island.is-over {
-  border-color: var(--kit-bad);
-  color: var(--kit-bad);
+  --edge: #972414;
+  color: #591a0d;
+  border-color: #ffd0a9;
+  background: #ff9978;
 }
-.kit .hashi-island.is-selected,
-.kit .hashi-island[aria-pressed='true'] {
-  border-color: var(--games-accent, #6f7f2e);
-  box-shadow: 0 0 0 4px
-    color-mix(in srgb, var(--games-accent, #6f7f2e) 35%, transparent);
+.kit .hashi-island:is(.is-selected, [aria-pressed='true']) {
+  border-color: #fff;
+  background: #ffe36d;
+  color: #3c2906;
+  box-shadow:
+    0 2px 0 #ad6d18,
+    0 0 0 4px #ffe26960;
+}
+.kit .hashi-island.is-target {
+  outline: 2px dashed #c4ffff;
+  outline-offset: 2px;
+}
+.kit .hashi-island:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .kit .hashi-island:hover:not(:disabled) {
+    border-color: #fff;
+    filter: brightness(1.12);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hashi-bridge:not(.is-preview) line {
+    animation: hashi-span 0.25s ease-out;
+  }
+  .kit .hashi-island.is-done {
+    animation: hashi-settle 0.26s ease-out;
+  }
+}
+@keyframes hashi-span {
+  from {
+    opacity: 0;
+    stroke-width: 0.16;
+  }
+}
+@keyframes hashi-settle {
+  45% {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+@media (max-width: 490px) {
+  .hashi-inlet,
+  .hashi-legend {
+    font-size: 12px;
+    gap: 6px 10px;
+  }
+  .kit .hashi-island.is-target {
+    outline-offset: 1px;
+    outline-width: 1px;
+  }
 }

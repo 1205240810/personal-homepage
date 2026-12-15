@@ -13,13 +13,14 @@ export const metadata = {
 export default async function SignalPulsePage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; mode?: string }>;
 }) {
-  const { from } = await searchParams;
+  const { from, mode } = await searchParams;
   return (
     <GamePageFrame
       game={getGame('signal-pulse')}
       fromExplore={from === 'explore'}
+      daily={mode === 'daily'}
     >
       <div className="signal-stage">
         <PulseDaily />

@@ -24,25 +24,64 @@
 }
 
 .arcade-cover {
-  gap: 28px;
-  padding-block: clamp(36px, 4.5vw, 72px) clamp(30px, 4vw, 60px);
+  --sky: #e8f5fb;
+  --arcade-art: url('/art/arcade/atlas/day.webp');
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: 1fr;
+  align-content: center;
+  margin: 24px 0 12px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(118deg, var(--surface), var(--sky) 53%);
+  min-height: clamp(228px, 20vw, 290px);
+  padding: clamp(24px, 3.3vw, 48px);
+  gap: 26px;
+}
+html[data-theme='tech'] .arcade-cover {
+  --sky: #0d203b;
+  --arcade-art: url('/art/arcade/atlas/night.webp');
+}
+.arcade-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 41%;
+  z-index: -1;
+  background: var(--arcade-art) 50% 48% / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 36%);
 }
 .arcade-title {
-  gap: clamp(18px, 2.2vw, 34px);
+  align-items: flex-start;
+  flex-direction: column-reverse;
+  gap: 8px;
 }
 .arcade-title h1 {
   margin: 0;
-  font: 700 clamp(40px, 5.65vw, 72px)/1.15 var(--font-sans);
-  letter-spacing: -0.052em;
+  font: 750 clamp(40px, 5.4vw, 72px)/1.14 var(--font-sans);
+  letter-spacing: -0.045em;
   white-space: nowrap;
 }
+.arcade-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 12px/1.5 var(--font-mono);
+  letter-spacing: 0.12em;
+  color: var(--ink-soft);
+}
+.arcade-kicker i {
+  width: 30px;
+  height: 2px;
+  background: var(--signal);
+}
 .arcade-stick {
-  width: clamp(114px, 12vw, 164px);
-  flex: none;
+  width: 104px;
+  margin: 0 auto 12px;
   color: var(--ink);
 }
 .arcade-actions {
-  flex: 0 1 452px;
+  width: min(48%, 460px);
   gap: 12px;
 }
 .arcade-search {
@@ -51,9 +90,12 @@
   gap: 10px;
   min-height: 46px;
   padding-left: 16px;
-  background: var(--surface-sunk);
+  background: var(--paper);
+  box-shadow:
+    var(--shadow-1),
+    inset 0 0 0 1px var(--line);
   color: var(--ink-soft);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 .arcade-search:focus-within {
   outline: 2px solid var(--accent);
@@ -118,7 +160,7 @@
   flex-wrap: wrap;
   padding-block: 8px;
   margin-bottom: 16px;
-  border-block: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .room-recent h2,
 .room-recent a {
@@ -143,6 +185,12 @@
 .room-recent a {
   min-height: 44px;
 }
+.room-mini {
+  width: 36px;
+  height: 32px;
+  border-radius: 5px;
+  background: var(--surface-sunk) center / cover;
+}
 .room-recent a:hover strong,
 .arcade-online:hover {
   color: var(--accent);
@@ -160,6 +208,24 @@
 }
 .arcade-tools .sunny-link {
   color: var(--ink);
+  gap: 10px;
+}
+.arcade-tools .sunny-link svg:first-child {
+  display: none;
+}
+.arcade-tools .sunny-link::before {
+  content: '';
+  width: 70px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: center 54%/cover url('/art/arcade/atlas/sunny-sm.webp');
+  transition: transform var(--dur) var(--ease);
+}
+.arcade-tools .sunny-link:hover::before {
+  transform: rotate(-3deg);
+}
+.arcade-tools .sunny-link strong {
+  font-size: 16px;
 }
 .arcade-tools .sunny-link:is(:hover, :focus-visible) {
   color: var(--accent);
@@ -204,7 +270,7 @@
 .arcade-collection {
   display: grid;
   grid-template-columns: clamp(152px, 14vw, 188px) minmax(0, 1fr);
-  gap: clamp(30px, 4vw, 66px);
+  gap: clamp(28px, 3.2vw, 50px);
   padding-top: 32px;
 }
 .arcade-filters fieldset {
@@ -220,6 +286,7 @@
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
+  gap: 12px;
   cursor: pointer;
   font: 500 15px/1.5 var(--font-sans);
   background: transparent;
@@ -229,11 +296,14 @@
     color var(--dur-fast),
     background var(--dur-fast);
 }
+.arcade-filters button span {
+  margin-left: auto;
+}
 .arcade-filters button[aria-pressed='true'] {
   font-weight: 650;
-  color: var(--ink);
-  background: var(--surface-sunk);
-  box-shadow: inset 3px 0 var(--signal);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius-md);
 }
 .arcade-filters button:hover {
   color: var(--accent);
@@ -246,7 +316,7 @@
 .arcade-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 42px clamp(20px, 2vw, 32px);
+  gap: 36px clamp(18px, 1.8vw, 28px);
 }
 .arcade-print {
   position: relative;
@@ -256,12 +326,15 @@
 .arcade-picture {
   overflow: hidden;
   background: var(--surface-sunk);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
+  aspect-ratio: 1.62;
+  box-shadow: var(--shadow-1);
 }
 .arcade-picture img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
   transition: transform var(--dur-slow) var(--ease);
 }
 .arcade-caption {
@@ -362,7 +435,8 @@
     padding: 0 12px;
     justify-content: center;
   }
-  .arcade-filters button span {
+  .arcade-filters button span,
+  .arcade-filters button svg {
     display: none;
   }
   .arcade-filters button[aria-pressed='true'] {
@@ -376,29 +450,44 @@
     padding-left: 0;
   }
   .arcade-actions {
-    flex-basis: 372px;
+    width: min(54%, 410px);
   }
 }
 @media (max-width: 840px) {
   .arcade-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .arcade-title {
-    width: 100%;
-    justify-content: space-between;
-  }
   .arcade-cover {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 22px;
-    padding-block: 30px 14px;
+    min-height: 208px;
+    padding: 24px;
+    gap: 26px;
+  }
+  .arcade-cover::before {
+    inset-inline-start: 40%;
   }
   .arcade-actions {
-    flex-basis: auto;
+    width: min(63%, 355px);
+    gap: 8px;
   }
-
-  .arcade-stick {
-    width: 110px;
+  .arcade-shuffle {
+    padding-inline: 12px;
+  }
+  .arcade-modes {
+    gap: 20px;
+  }
+  .arcade-modes a {
+    font-size: 16px;
+    gap: 6px;
+  }
+  .arcade-tools .sunny-link {
+    gap: 7px;
+  }
+  .arcade-tools .sunny-link::before {
+    width: 48px;
+    height: 34px;
+  }
+  .arcade-tools .sunny-link strong {
+    font-size: 14px;
   }
   .room-recent {
     gap: 0 20px;
@@ -420,20 +509,54 @@
   }
   .arcade-tools .sunny-link {
     order: -1;
-    margin-top: 4px;
+    margin: 0 0 3px;
+    width: 100%;
+    gap: 10px;
+  }
+  .arcade-tools .sunny-link svg:last-child {
+    margin-left: auto;
+  }
+  .arcade-tools .sunny-link::before {
+    width: 64px;
+    height: 40px;
   }
   .arcade-cover {
-    padding-top: 24px;
-    gap: 16px;
+    min-height: 0;
+    background: none;
+    padding: 0;
+    gap: 12px;
+    margin: 14px 0 10px;
+    overflow: visible;
+  }
+  .arcade-cover::before {
+    top: 0;
+    bottom: 58px;
+    left: 0;
+    border-radius: 8px;
+    mask-image: none;
+    background:
+      linear-gradient(90deg, var(--sky) 20%, transparent 54%),
+      var(--arcade-art) 100% 46% / 76% auto no-repeat,
+      var(--sky);
+  }
+  .arcade-title {
+    height: clamp(108px, 30vw, 155px);
+    padding: 16px;
+    justify-content: center;
   }
   .arcade-title h1 {
-    font-size: clamp(40px, 11.8vw, 52px);
+    font-size: clamp(32px, 9vw, 44px);
   }
-  .arcade-stick {
-    width: clamp(84px, 25vw, 110px);
+  .arcade-kicker {
+    font-size: 10px;
+    gap: 6px;
+    letter-spacing: 0.04em;
+  }
+  .arcade-kicker i {
+    width: 14px;
   }
   .arcade-actions {
-    gap: 8px;
+    width: 100%;
   }
   .arcade-shuffle {
     gap: 7px;
@@ -496,7 +619,7 @@
     padding: 16px 0;
   }
   .arcade-picture {
-    aspect-ratio: 1.28;
+    aspect-ratio: 1.35;
   }
   .arcade-picture img {
     height: 100%;

@@ -1,7 +1,8 @@
 'use client';
 
 import { CircleAlert, PartyPopper } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useCue } from './atlas/sound';
 import './result.css';
 
 export type ResultAction = {
@@ -34,6 +35,10 @@ export function GameResult({
   children?: ReactNode;
   actions?: ResultAction[];
 }) {
+  const cue = useCue();
+  useEffect(() => {
+    cue(tone);
+  }, [cue, tone]);
   const Icon = tone === 'win' ? PartyPopper : CircleAlert;
   return (
     <output

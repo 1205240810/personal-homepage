@@ -9,10 +9,6 @@ const OUT = 'app/theme-tech.generated.css';
 const SOURCES = [
   'components/home/pulse-game.css',
   'components/games/games.css',
-  'components/games/mech-sweeper.css',
-  'components/games/circuit-repair.css',
-  'components/games/fault-finder.css',
-  'components/games/signal-pulse.css',
   'components/games/standalone-game-room.css',
   'components/games/blackjack/blackjack-room.css',
   'components/games/sudoku/generated/sudoku.css',

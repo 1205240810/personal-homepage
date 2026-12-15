@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
   LEVELS,
   blocked,
+  canStep,
+  type Move,
   emptyTimeloopRecords,
   loadTimeloopRecords,
   mergeTimeloopRecord,
@@ -15,8 +17,8 @@ import {
   validateTimeloopRecords,
 } from '../lib/games/timeloop.ts';
 
-void test('关卡：10 关左右，编号唯一，地图里有起点和出口', () => {
-  assert.ok(LEVELS.length >= 8 && LEVELS.length <= 15);
+void test('关卡：20 关，编号唯一，地图里有起点和出口', () => {
+  assert.equal(LEVELS.length, 20);
   assert.equal(new Set(LEVELS.map((l) => l.id)).size, LEVELS.length);
   for (const l of LEVELS) {
     assert.ok(
@@ -30,8 +32,20 @@ void test('每关参考解回放到达出口，且不超出每轮步数和轮数
   for (const l of LEVELS) {
     assert.ok(replaySolution(l).won, `${l.id} 回放未到达出口`);
     assert.ok(l.solution.length <= l.maxLoops, `${l.id} 轮数超限`);
-    for (const s of l.solution)
-      assert.ok(s.length <= l.loopLen, `${l.id} 单轮超长`);
+    const m = parseMap(l.rows);
+    assert.ok(
+      l.rows.every((row) => row.length === m.w),
+      l.id,
+    );
+    assert.equal(replaySolution(l).stuck.length, 0, l.id);
+    for (const [index, s] of l.solution.entries()) {
+      assert.ok(s.length <= l.loopLen, l.id + ' 单轮超长');
+      for (const [i, move] of Array.from(s).entries())
+        assert.ok(
+          canStep(m, l.solution.slice(0, index), s.slice(0, i), move as Move),
+          l.id + ' 需要穿墙或等待 ' + i,
+        );
+    }
   }
 });
 

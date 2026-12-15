@@ -17,6 +17,8 @@ import {
   type PulseDailySave,
   type PulseDailySize,
 } from '@/lib/pulse-daily';
+import { useCue } from '@/components/games/atlas/sound';
+import { PulsePad } from './pulse-view';
 
 const subscribeHydration = () => () => {};
 const clientSnapshot = () => true;
@@ -36,6 +38,7 @@ export function PulseDaily() {
 }
 
 function PulseDailySession({ ready }: { ready: boolean }) {
+  const cue = useCue();
   const [today] = useState(() => (ready ? localDate() : '----------'));
   const [loaded] = useState(() => (ready ? loadDailySave(today) : null));
   const [save, setSave] = useState<PulseDailySave | null>(
@@ -74,6 +77,15 @@ function PulseDailySession({ ready }: { ready: boolean }) {
       boards: { ...save.boards, [size]: { presses, hints } },
     };
     const cleared = boardAfter(current, presses).every((x) => x === 0);
+    if (presses.length > moves)
+      cue(
+        cleared
+          ? 'win'
+          : board?.[presses[presses.length - 1]]
+            ? 'flip'
+            : 'open',
+        presses[presses.length - 1] % size,
+      );
     if (cleared && presses.length > 0)
       next = withDailyResult(next, current, presses.length, hints);
     update(next);
@@ -86,6 +98,7 @@ function PulseDailySession({ ready }: { ready: boolean }) {
 
   return (
     <section
+      id="daily-lights"
       className={`pulse-game pulse-daily ${won ? 'is-solved' : ''}`}
       aria-labelledby="pulse-daily-title"
     >
@@ -101,7 +114,10 @@ function PulseDailySession({ ready }: { ready: boolean }) {
           {todayStars} / 9 ★
         </span>
       </header>
-      <p className="pulse-daily-rule">
+      <a className="pulse-jump" href="#signal-journey">
+        去闯关 ↓
+      </a>
+      <p id="pulse-daily-rule" className="pulse-daily-rule">
         每天按日期生成三张新灯阵，所有人同一天拿到同一题。按最短步数完成得三星。
       </p>
       <div className="pulse-console" aria-busy={!ready}>
@@ -112,6 +128,7 @@ function PulseDailySession({ ready }: { ready: boolean }) {
             const next = Number(v[0]);
             if (save && isDailySize(next)) {
               setHint(null);
+              cue('select');
               update({ ...save, size: next });
             }
           }}
@@ -154,29 +171,15 @@ function PulseDailySession({ ready }: { ready: boolean }) {
               : ''}
           </span>
         </div>
-        <fieldset
-          className="pulse-board"
-          data-size={size}
-          aria-label={`今日 ${size} × ${size} 灯阵`}
+        <PulsePad
+          daily
           key={size}
-        >
-          {Array.from({ length: size * size }, (_, i) => {
-            const on = Boolean(board?.[i]);
-            return (
-              <button
-                key={i}
-                type="button"
-                className={`pulse-cell ${on ? 'is-on' : ''} ${hint === i ? 'is-hint' : ''}`}
-                aria-label={`第 ${Math.floor(i / size) + 1} 行第 ${(i % size) + 1} 列，${on ? '亮' : '灭'}${hint === i ? '，建议按这里' : ''}`}
-                aria-pressed={on}
-                disabled={!ready || won}
-                onClick={() => press(i)}
-              >
-                <span aria-hidden="true" />
-              </button>
-            );
-          })}
-        </fieldset>
+          size={size}
+          lit={(i) => !!board?.[i]}
+          hint={hint}
+          disabled={!ready || won}
+          press={press}
+        />
         <output className="pulse-feedback" aria-live="polite">
           {won && current ? (
             <>
@@ -198,6 +201,7 @@ function PulseDailySession({ ready }: { ready: boolean }) {
             disabled={!ready || moves === 0 || won}
             onClick={() => {
               setHint(null);
+              cue('undo');
               if (run) setRun(run.presses.slice(0, -1), run.hints);
             }}
           >
@@ -210,6 +214,7 @@ function PulseDailySession({ ready }: { ready: boolean }) {
             disabled={!ready || moves === 0}
             onClick={() => {
               setHint(null);
+              cue('reset');
               setRun([], 0);
             }}
           >
@@ -225,6 +230,7 @@ function PulseDailySession({ ready }: { ready: boolean }) {
               const solution = solveDaily(board, size);
               if (!solution?.length) return;
               if (hint === null) setRun(run.presses, run.hints + 1);
+              cue('hint');
               setHint(solution[0]);
             }}
           >

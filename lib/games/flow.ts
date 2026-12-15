@@ -182,6 +182,37 @@ export function extendPath(
   return next;
 }
 
+/** Interpolate a straight swipe between sampled pointer positions. Never
+ * guess a turn or tunnel through another endpoint, even on fast devices. */
+export function extendStroke(
+  p: FlowPuzzle,
+  paths: Paths,
+  colour: number,
+  cell: number,
+): Paths | null {
+  const head = paths[colour]?.at(-1);
+  if (
+    head === undefined ||
+    !Number.isInteger(cell) ||
+    cell < 0 ||
+    cell >= p.size ** 2
+  )
+    return null;
+  if (paths[colour].includes(cell)) return extendPath(p, paths, colour, cell);
+  const vertical = head % p.size === cell % p.size;
+  if (!vertical && Math.floor(head / p.size) !== Math.floor(cell / p.size))
+    return null;
+  const step = Math.sign(cell - head) * (vertical ? p.size : 1);
+  let next = paths;
+  for (let at = head; at !== cell; at += step) {
+    const advanced = extendPath(p, next, colour, at + step);
+    if (!advanced) break;
+    next = advanced;
+    if (isComplete(p, next[colour], colour)) break;
+  }
+  return next === paths ? null : next;
+}
+
 export type FlowStatus = {
   connected: number;
   filled: number;

@@ -1,0 +1,187 @@
+.atlas-audio {
+  display: flex;
+  align-items: center;
+}
+.atlas-utility,
+.game-page .game-page-head .game-rules-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  font: 550 14px/1.35 var(--font-sans);
+  padding: 0 13px;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    background-color var(--dur-fast),
+    border-color var(--dur-fast);
+}
+.atlas-utility:hover,
+.game-page .game-page-head .game-rules-trigger:hover,
+.atlas-utility[data-on='true'] {
+  color: var(--desk-color, var(--accent));
+  border-color: currentColor;
+}
+.atlas-pop {
+  position: fixed;
+  inset: 0;
+  padding: 0 22px 22px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 27px 92px -12px #060c1c65;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  max-width: min(438px, calc(100vw - 24px));
+  width: 100%;
+  max-height: calc(100dvh - 36px);
+  margin: auto;
+  font: 400 15px/1.65 var(--font-sans);
+  text-align: left;
+  overscroll-behavior: contain;
+}
+.atlas-pop::backdrop {
+  background: #01112680;
+  backdrop-filter: blur(4px);
+}
+body:has(.atlas-pop[open]) {
+  overflow: hidden;
+}
+.atlas-pop :where(button) {
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  border: 0;
+}
+.atlas-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 2;
+  min-height: 62px;
+}
+.atlas-pop-head strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+.atlas-pop .atlas-pop-head button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  width: 44px;
+  margin-right: -9px;
+  color: var(--ink-soft);
+  border: 0;
+  background: none;
+}
+.atlas-pop-head button:hover {
+  color: var(--accent);
+}
+.atlas-track {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.atlas-track strong,
+.atlas-track small {
+  display: block;
+}
+.atlas-track i {
+  width: 100px;
+  aspect-ratio: 1.38;
+  background: center / cover;
+  border-radius: 7px;
+}
+.atlas-track strong {
+  font-size: 20px;
+}
+.atlas-mix p,
+.atlas-track small {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.atlas-mix p {
+  margin: 10px 0 0;
+}
+.atlas-channel {
+  display: grid;
+  gap: 3px;
+  padding: 7px 0 14px;
+  border-block-start: 1px solid var(--line);
+}
+.atlas-channel label,
+.atlas-channel button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  min-height: 44px;
+  gap: 14px;
+  font-weight: 580;
+}
+.atlas-channel b {
+  padding: 3px;
+  background: var(--ink-faint);
+  width: 42px;
+  border-radius: 20px;
+}
+.atlas-channel b::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: block;
+  background: var(--paper);
+  transition: transform var(--dur) var(--ease);
+}
+.atlas-channel [aria-checked='true'] b {
+  background: var(--desk-color, var(--accent));
+}
+.atlas-channel [aria-checked='true'] b::before {
+  transform: translateX(18px);
+}
+.atlas-channel input {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--desk-color, var(--accent));
+  min-height: 36px;
+  cursor: pointer;
+}
+.atlas-channel span {
+  flex: none;
+  width: 5ch;
+  text-align: right;
+  font: 500 14px/1.5 var(--font-mono);
+}
+@media (max-width: 700px) {
+  .atlas-utility,
+  .game-page .game-page-head .game-rules-trigger {
+    min-height: 42px;
+    padding: 0 9px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .atlas-audio .atlas-utility {
+    width: 42px;
+  }
+  .atlas-audio .atlas-utility span {
+    display: none;
+  }
+  .atlas-pop {
+    padding-inline: 16px;
+  }
+}

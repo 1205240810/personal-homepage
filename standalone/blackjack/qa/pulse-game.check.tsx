@@ -380,6 +380,19 @@ describe('Signal Pulse daily challenge', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('试按只预览自己和相邻灯，确认后只计一次', () => {
+    render(<PulseGame />);
+    fireEvent.click(screen.getByRole('button', { name: '试按' }));
+    const before = localStorage.getItem(PULSE_PROGRESS_KEY);
+    fireEvent.click(boardButtons()[0]);
+    expect(document.querySelectorAll('.pulse-cell.is-affected')).toHaveLength(
+      3,
+    );
+    expect(localStorage.getItem(PULSE_PROGRESS_KEY)).toBe(before);
+    fireEvent.click(screen.getByRole('button', { name: '确认翻转' }));
+    expect(readSaved().history).toHaveLength(2);
+  });
+
   it('plays daily boards beside all thirty fixed levels with independent progress and stars', () => {
     const finalLevel = PULSE_LEVELS[29];
     const fixedSave = JSON.stringify(createPulseProgress(finalLevel.id));

@@ -1,27 +1,104 @@
-.laser {
-  --laser-beam: #e11d48;
-  --laser-piece: var(--games-accent, #6f7f2e);
+.laser .kit-row {
+  gap: 6px;
 }
-html[data-theme='tech'] .laser {
-  --laser-beam: #ff4d8d;
+.game-page .laser .puzzle-wing .kit-head .kit-row > * {
+  padding-inline: 5px;
+  font-size: 13px;
 }
-.laser-levels button {
+.game-page .laser .laser-levels {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  align-items: stretch;
+}
+.game-page .laser .laser-levels button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-direction: column;
-  gap: 0;
-  min-width: 52px;
+  gap: 1px;
+  font: 600 15px/1.3 var(--font-mono);
+  padding: 4px 0 2px;
+  aspect-ratio: 1;
+  min-height: 45px;
+  width: 100%;
+}
+.laser-levels button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--desk-color);
 }
 .laser-levels small {
-  font-size: 0.7rem;
-  color: var(--games-accent, #6f7f2e);
+  font-size: 9px;
+  color: var(--desk-color);
+  line-height: 1.3;
+}
+.game-page .laser .kit-brief {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.laser .kit-brief p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.laser .kit-brief p:first-child {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.laser .kit-brief p:first-child strong {
+  font-size: 17px;
+  color: var(--ink);
+  font-weight: 680;
+}
+.laser .kit-brief .game-result {
+  width: 100%;
+  margin-block: 4px;
+}
+.laser [role='toolbar'] {
+  width: 100%;
+}
+.game-page .laser [role='toolbar'] button {
+  flex: auto;
+  justify-content: center;
+  font-size: 13px;
+  gap: 4px;
+  padding: 6px 8px;
+}
+.laser [role='toolbar'] button b {
+  font-family: var(--font-mono);
+}
+.laser-note {
+  min-height: 24px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.laser-note[data-warn='true'] {
+  color: var(--kit-bad);
 }
 .laser-board {
   position: relative;
+  isolation: isolate;
   width: min(100%, 560px);
   margin: 0 auto;
-  border: 1px solid var(--games-rule, #cfd3c9);
-  border-radius: 6px;
-  background-color: var(--games-paper, #f6f5f1);
+  border: 3px solid #262842;
+  border-radius: 12px;
   overflow: hidden;
+  background:
+    radial-gradient(ellipse at 22% 20%, #40397080, transparent 66%),
+    linear-gradient(142deg, #1f2139, #11132d);
+  box-shadow:
+    0 3px 0 #100d21,
+    0 7px 18px -6px #0b08386b;
 }
 .laser-svg,
 .laser-grid {
@@ -35,77 +112,115 @@ html[data-theme='tech'] .laser {
 }
 .laser-grid {
   display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  touch-action: manipulation;
 }
-.kit .laser-grid button {
+.kit .laser-grid button,
+.kit .laser-grid button:active:not(:disabled) {
   min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
   outline-offset: -3px;
+  outline-color: #ccfdff;
   background: transparent;
-  box-shadow: inset 0 0 0 0.5px var(--games-rule, #cfd3c9);
+  box-shadow: inset 0 0 0 0.5px #a9b3ff39;
+  position: relative;
+  justify-content: center;
 }
-.kit .laser-grid button:active:not(:disabled) {
-  transform: none;
-  box-shadow: inset 0 0 0 0.5px var(--games-rule, #cfd3c9);
+.kit .laser-board[data-tool='erase'] button {
+  cursor: crosshair;
 }
-.kit .laser-grid button:hover {
-  background: color-mix(in srgb, var(--games-accent, #6f7f2e) 10%, transparent);
+.kit .laser-board[data-tool='erase'] .is-empty {
+  cursor: default;
 }
-.laser-wall {
-  fill: var(--games-muted, #626b61);
-  opacity: 0.75;
+.kit
+  .laser-board:not([data-tool='erase'])
+  button.is-empty:focus-visible::after {
+  content: '';
+  width: 75%;
+  height: 5%;
+  background: #b1eaff8c;
+  border-radius: 8px;
+  transform: rotate(-45deg);
 }
-.laser-source {
-  fill: var(--laser-beam);
-}
-.laser-target {
-  fill: none;
-  stroke: var(--games-ink, #282d29);
-  stroke-width: 0.07;
-}
-.laser-target.is-hit {
-  fill: var(--laser-beam);
-  stroke: var(--laser-beam);
-  filter: drop-shadow(0 0 0.15px var(--laser-beam));
-}
-.laser-piece line {
-  stroke: var(--games-ink, #282d29);
-  stroke-width: 0.12;
-  stroke-linecap: round;
-}
-.laser-piece.is-mine line {
-  stroke: var(--laser-piece);
-}
-.laser-piece rect {
-  fill: color-mix(in srgb, var(--laser-piece) 15%, transparent);
-  stroke: var(--laser-piece);
-  stroke-width: 0.04;
-  stroke-dasharray: 0.08 0.06;
-}
-.laser-piece.is-locked line {
-  stroke-dasharray: 0.2 0.08;
-}
-.laser-beam {
-  stroke: var(--laser-beam);
-  stroke-width: 0.08;
-  stroke-linecap: round;
-  opacity: 0.85;
-  animation: laser-pulse 1.4s ease-in-out infinite;
-}
-@keyframes laser-pulse {
-  50% {
-    opacity: 0.55;
+@media (hover: hover) {
+  .kit .laser-grid button:hover {
+    background-color: #e1e0ff12;
+  }
+  .kit .laser-board:not([data-tool='erase']) button.is-empty:hover::after {
+    content: '';
+    width: 75%;
+    height: 5%;
+    background: #b1eaff73;
+    border-radius: 8px;
+    transform: rotate(-45deg);
+  }
+  .laser-board[data-tool='split'] button.is-empty:hover::before {
+    content: '';
+    position: absolute;
+    inset: 16%;
+    border: 1px solid #8efbe3b8;
   }
 }
-.laser-done button {
-  margin-left: 10px;
+@media (prefers-reduced-motion: no-preference) {
+  .optic-arm {
+    transition: transform 0.23s cubic-bezier(0.22, 1.37, 0.56, 1);
+  }
+  .laser-piece.is-mine .optic-arm {
+    animation: optic-set 0.16s ease-out;
+  }
+  .laser-target.is-hit circle:last-child {
+    animation: optic-bloom 0.46s ease-out;
+  }
+  .laser-beam line:last-child {
+    animation: optic-beat 2.5s ease-in-out infinite;
+  }
 }
-.laser-icon {
-  font-weight: 700;
+@keyframes optic-beat {
+  50% {
+    opacity: 0.58;
+  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .laser-beam {
-    animation: none;
+@keyframes optic-bloom {
+  from {
+    transform: scale(0.2);
+  }
+  62% {
+    transform: scale(1.5);
+  }
+}
+@keyframes optic-set {
+  from {
+    opacity: 0.25;
+  }
+}
+@media (max-width: 800px) {
+  .laser .puzzle-bench {
+    order: 0;
+  }
+  .game-page .laser .laser-levels {
+    order: 4;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .game-page .laser .laser-levels button {
+    aspect-ratio: auto;
+    min-height: 46px;
+  }
+  .game-page .laser .kit-row[role='toolbar'] {
+    gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .game-page .laser .kit-row[role='toolbar'] button {
+    min-height: 42px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .laser .kit-brief .kit-stats {
+    font-size: 13px;
+  }
+  .laser-note {
+    font-size: 12px;
   }
 }
