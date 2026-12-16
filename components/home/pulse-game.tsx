@@ -203,7 +203,7 @@ function PulseGameSession({ ready }: { ready: boolean }) {
                   </button>
                   <button
                     type="button"
-                    aria-label="重新开始当前灯阵，保留已完成关卡和最佳记录"
+                    aria-label="重新开始本关，保留已完成关卡和最佳记录"
                     onClick={() => {
                       focusTarget.current = 'board';
                       start(level);
@@ -234,17 +234,15 @@ function PulseGameSession({ ready }: { ready: boolean }) {
                 );
                 const first = levels[0];
                 const last = levels[levels.length - 1];
+                const range = `${String(first.id).padStart(2, '0')}–${String(last.id).padStart(2, '0')}`;
                 return (
                   <ToggleGroupItem
                     value={String(item.id)}
                     key={item.id}
-                    aria-label={`${item.name}，第 ${first.id} 至 ${last.id} 关，${first.size} × ${first.size}`}
+                    aria-label={`${item.label} ${range} 关，${item.name}，${first.size} × ${first.size}`}
                   >
                     <span>{item.label}</span>
-                    <small>
-                      {String(first.id).padStart(2, '0')}–
-                      {String(last.id).padStart(2, '0')}
-                    </small>
+                    <small>{range}</small>
                   </ToggleGroupItem>
                 );
               })}
@@ -269,7 +267,7 @@ function PulseGameSession({ ready }: { ready: boolean }) {
                         key={item.id}
                         aria-label={`第 ${i + 1} 关：${item.name}${results[item.id] ? `，已完成，${starsFor(results[item.id].moves, item.par)} 星` : ''}`}
                       >
-                        <span>{String(i + 1).padStart(2, '0')}</span>
+                        <span>{i + 1}</span>
                         {results[item.id] && (
                           <Check size={10} aria-hidden="true" />
                         )}
@@ -330,7 +328,7 @@ function PulseGameSession({ ready }: { ready: boolean }) {
               <button
                 type="button"
                 ref={resetButton}
-                aria-label="重置当前灯阵，保留已完成关卡和最佳记录"
+                aria-label="重来，保留已完成关卡和最佳记录"
                 disabled={!ready}
                 onClick={() => start(level)}
               >

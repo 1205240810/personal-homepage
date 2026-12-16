@@ -408,7 +408,7 @@
   font-size: 12px;
   white-space: nowrap;
 }
-:is(#workbench, .signal-stage) .pulse-chapter-description {
+:where(#workbench, .signal-stage) .pulse-chapter-description {
   margin: 0 0 14px;
   color: #657259;
   font-size: 12px;

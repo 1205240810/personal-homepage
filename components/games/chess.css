@@ -303,6 +303,9 @@ html[data-theme='tech'] .kit .chess-sq.is-dark {
     monospace;
   pointer-events: none;
 }
+.chess-coord::before {
+  content: attr(data-axis);
+}
 .chess-coord.is-rank {
   top: 4%;
   left: 4%;

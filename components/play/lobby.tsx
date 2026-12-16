@@ -87,12 +87,12 @@ export function Lobby<V>({
       <section className="play-lobby" aria-label="联机房间">
         <div className="play-postcard" aria-hidden="true" />
         <div className="play-card play-new">
-          <h3>
+          <h2>
             <UsersRound aria-hidden="true" size={22} />
             开一个房间
-          </h3>
+          </h2>
           <p className="play-instructions">
-            建房后发链接给朋友，或分享六位房间码。
+            建房后把邀请链接或房间码发给朋友。
           </p>
           {options && (
             <div className="play-options" data-kind={game}>
@@ -121,13 +121,11 @@ export function Lobby<V>({
             }
           }}
         >
-          <h3>
+          <h2>
             <Ticket size={23} aria-hidden="true" />
             加入房间
-          </h3>
-          <p className="play-instructions">
-            已有邀请？粘贴链接，或输入房间码。
-          </p>
+          </h2>
+          <p className="play-instructions">粘贴邀请链接，或输入六位房间码。</p>
           <label className="play-code">
             <span>房间码</span>
             <input

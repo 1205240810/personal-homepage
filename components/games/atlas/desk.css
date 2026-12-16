@@ -1,13 +1,17 @@
 /* Game-specific pigments are paired for the two host themes. The artwork
    itself stays in its natural palette. */
 .game-page[data-game] {
+  --desk-art: var(--desk-cover);
   --tone: #1a5b67;
   --moon: #79e4da;
   --desk-color: var(--tone);
   --desk-tint: color-mix(in srgb, var(--desk-color) 9%, var(--paper));
+  font-variant-numeric: tabular-nums;
+}
+.game-page .game-stage {
   --games-accent: var(--desk-color);
   --accent: var(--desk-color);
-  font-variant-numeric: tabular-nums;
+  position: relative;
 }
 html[data-theme='tech'] .game-page[data-game] {
   --desk-color: var(--moon);
@@ -112,23 +116,6 @@ html[data-theme='tech'] .game-page[data-game] {
   --tone: #8c314c;
   --moon: #ffb1bd;
 }
-.game-page[data-game] .game-page-head {
-  margin-block: 0 16px;
-  padding-bottom: 16px;
-  gap: 9px;
-}
-.game-page .game-page-location {
-  height: 42px;
-  gap: 12px;
-  flex-wrap: nowrap;
-}
-.game-page .game-page-location,
-.game-page .game-page-location .games-breadcrumb {
-  white-space: nowrap;
-}
-.game-page .game-go-online {
-  font-weight: 600;
-}
 .desk-heading {
   display: flex;
   gap: 16px;
@@ -137,18 +124,25 @@ html[data-theme='tech'] .game-page[data-game] {
   min-width: 0;
 }
 .desk-thumbnail {
-  width: clamp(110px, 10vw, 150px);
-  height: 80px;
+  width: 96px;
+  height: 64px;
   flex: none;
   background: var(--surface-sunk) var(--desk-tile) center/cover;
   border-radius: 8px;
   box-shadow: var(--shadow-1);
 }
-.game-page .desk-heading h1 {
-  font-size: clamp(25px, 2.25vw, 33px);
-  font-weight: 730;
-  margin: 0;
-  letter-spacing: -0.026em;
+/* Most large boards already show the cover in their sidebar. */
+@media (min-width: 761px) {
+  .game-page:not(
+      [data-game='timeloop'],
+      [data-game='rulewords'],
+      [data-game='brocade'],
+      [data-game='expedition']
+    )
+    .desk-thumbnail,
+  .game-page[data-mode='online'] .desk-thumbnail {
+    display: none;
+  }
 }
 .desk-heading p {
   margin: 4px 0 0;
@@ -156,21 +150,6 @@ html[data-theme='tech'] .game-page[data-game] {
   line-height: 1.65;
   color: var(--ink-soft);
   text-wrap: pretty;
-}
-.game-page .game-page-head .game-rules-trigger {
-  margin-left: 0;
-}
-.game-page .game-rules-mark {
-  background: var(--desk-tint);
-  color: var(--desk-color);
-  width: 19px;
-  height: 19px;
-}
-.game-page .game-page-head .game-rules-panel {
-  margin-top: 4px;
-}
-.game-page .game-stage {
-  position: relative;
 }
 .game-page .kit-head {
   align-items: center;
@@ -215,64 +194,14 @@ html[data-theme='tech'] .game-page[data-game] {
   position: relative;
   border-radius: 10px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .game-page .game-result.is-win .game-result-icon {
-    animation: desk-win 0.48s var(--ease);
-  }
-  .game-page .game-result.is-lose .game-result-icon {
-    animation: desk-lose 0.28s ease-in-out;
-  }
-}
-@keyframes desk-win {
-  0% {
-    opacity: 0;
-    transform: rotate(-35deg) scale(0.4);
-  }
-  60% {
-    transform: rotate(10deg) scale(1.2);
-  }
-}
-@keyframes desk-lose {
-  30% {
-    transform: translateX(-3px);
-  }
-  65% {
-    transform: translateX(3px);
-  }
-}
 @media (max-width: 940px) {
-  .desk-thumbnail {
-    width: 89px;
-    height: 72px;
-  }
-  .desk-heading {
-    gap: 12px;
-  }
-  .game-page .game-page-head .game-rules-trigger,
-  .game-page .atlas-utility {
+  .game-page .atlas-utility,
+  .game-page .game-rules-trigger {
+    padding-inline: 6px;
     font-size: 13px;
-    padding-inline: 9px;
-  }
-  .game-page .atlas-audio .atlas-utility {
-    width: 42px;
-  }
-  .game-page .atlas-audio .atlas-utility span {
-    display: none;
   }
 }
 @media (max-width: 760px) {
-  .game-page[data-game] .game-page-head {
-    gap: 5px;
-    margin-block: 0 12px;
-    padding-bottom: 10px;
-  }
-  .game-page .game-page-location {
-    font-size: 12px;
-    gap: 7px;
-  }
-  .game-page .game-page-location span {
-    padding-left: 8px;
-  }
   .game-page .kit .kit-row :is(button, select),
   .game-page .kit-head > select {
     min-height: 44px;
@@ -316,28 +245,19 @@ html[data-theme='tech'] .game-page[data-game] {
     margin-right: auto;
     white-space: nowrap;
   }
-  .game-page .game-page-head .game-rules-panel {
-    order: 3;
-  }
   .game-page .desk-thumbnail {
     width: 50px;
     height: 42px;
     margin-right: 3px;
     border-radius: 6px;
   }
-  .game-page .game-page-head .game-rules-label {
+  .game-page:is(
+      [data-game='hanami'],
+      [data-game='bazaar'],
+      [data-game='junqi']
+    )[data-mode='solo']
+    .desk-thumbnail {
     display: none;
-  }
-  .game-page[data-game] .game-page-head .game-rules-trigger {
-    gap: 0;
-    width: 42px;
-    justify-content: center;
-    padding-inline: 0;
-  }
-  .game-page .game-rules-mark {
-    font-size: 15px;
-    width: 21px;
-    height: 21px;
   }
   .game-page .game-go-online {
     gap: 3px;
@@ -352,6 +272,12 @@ html[data-theme='tech'] .game-page[data-game] {
   }
   .game-page .game-page-location {
     gap: 5px;
+  }
+}
+/* Small surfaces at normal pixel density share the directory thumbnail. */
+@media (max-resolution: 1.25dppx) and (max-width: 420px) {
+  .game-page[data-game] {
+    --desk-art: var(--desk-tile);
   }
 }
 @media (pointer: coarse) {

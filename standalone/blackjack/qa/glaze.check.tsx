@@ -73,6 +73,11 @@ describe('琉璃坊交互状态', () => {
     const take = screen.getByRole('button', { name: /^案台的.*共 3 块/ });
     fireEvent.click(take);
     expect(place().getAttribute('aria-label')).toContain('碎 2 块，新增扣分 4');
+    const discard = screen.getByRole('button', {
+      name: '全弃 -6 分，碎瓷区已有 0 块',
+    });
+    expect(discard.textContent).toContain('全弃 -6');
+    expect(discard.title).toContain('本手新增扣分 6');
     fireEvent.click(screen.getByRole('button', { name: '取消' }));
     expect(screen.queryByRole('button', { name: /：放这里/ })).toBeNull();
     expect(onMove).not.toHaveBeenCalled();

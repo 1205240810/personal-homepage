@@ -99,7 +99,7 @@ html[data-theme='tech'] :is(#workbench, .signal-stage) .pulse-game .pulse-cell:f
 html[data-theme='tech'] :is(#workbench, .signal-stage) .pulse-storage {
     color: #b0c2d8
 }
-html[data-theme='tech'] :is(#workbench, .signal-stage) .pulse-chapter-description {
+html[data-theme='tech'] :where(#workbench, .signal-stage) .pulse-chapter-description {
     color: #b0c2d8
 }
 /*  components/games/standalone-game-room.css  */

@@ -1,5 +1,6 @@
 import { GamePageFrame } from '@/components/games/game-room';
 import { HanamiGame } from '@/components/games/hanami/local';
+import { preloadScene } from '@/components/games/table-art';
 import { getGame } from '@/lib/games/catalog';
 
 export const metadata = {
@@ -14,6 +15,7 @@ export default async function Page({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { from } = await searchParams;
+  preloadScene('hanami');
   return (
     <GamePageFrame game={getGame('hanami')} fromExplore={from === 'explore'}>
       <HanamiGame fromExplore={from === 'explore'} />

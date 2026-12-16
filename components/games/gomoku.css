@@ -238,13 +238,13 @@ html[data-theme='tech'] .kit .go-board.gomoku-board {
     inset 0 2px 3px #89ecd53b,
     0 14px 30px -20px #000b;
 }
-.gomoku-board .go-number,
-.gomoku-board .go-letter {
+.gomoku-board .go-numbers,
+.gomoku-board .go-letters {
   color: #e0dfb6;
   font-size: clamp(8px, 1.95cqi, 11px);
   font-weight: 500;
 }
-.gomoku-board .go-number {
+.gomoku-board .go-numbers {
   width: var(--gm-inset);
 }
 .gomoku-board .go-pt.is-star {

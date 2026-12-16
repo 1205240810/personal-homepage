@@ -44,7 +44,6 @@
   margin-inline: auto;
 }
 .games-footer a,
-.games-breadcrumb,
 .game-go-online {
   min-height: 44px;
   display: inline-flex;
@@ -52,7 +51,6 @@
   gap: 7px;
 }
 .games-footer a:hover,
-.games-breadcrumb:hover,
 .game-go-online {
   color: var(--accent);
 }
@@ -67,17 +65,16 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-top: clamp(8px, 1.5vw, 24px);
-  margin-bottom: 24px;
-  padding-bottom: 19px;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
 }
 .game-page-location {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0 12px;
+  gap: 12px;
+  white-space: nowrap;
   width: 100%;
   color: var(--games-muted);
   font-size: 13px;
@@ -89,15 +86,12 @@
 }
 .game-go-online {
   margin-left: auto;
+  font-weight: 600;
 }
 .game-page-head h1 {
   margin: 0;
-  font: 700 clamp(26px, 3.25vw, 44px)/1.2 var(--font-sans);
-  letter-spacing: -0.04em;
-  margin-right: auto;
-}
-.game-page-head .game-rules-panel {
-  margin-top: 14px;
+  font: 730 clamp(25px, 2.25vw, 33px)/1.2 var(--font-sans);
+  letter-spacing: -0.026em;
 }
 .game-page-note {
   margin-top: 32px;
@@ -132,11 +126,7 @@
     padding-left: 8px;
   }
   .game-page-head h1 {
-    font-size: clamp(20px, 6.2vw, 27px);
-  }
-  .game-page-head .game-rules-trigger {
-    margin: 0 0 0 auto;
-    padding-inline: 8px;
+    font-size: clamp(19px, 5.2vw, 24px);
   }
   .games-footer {
     margin-top: 24px;

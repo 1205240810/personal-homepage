@@ -176,7 +176,7 @@ export function SoundControl({
         ref={target}
         type="button"
         className="atlas-utility"
-        aria-label={musicOnly ? '音乐设置' : '音乐和音效设置'}
+        aria-label={musicOnly ? '声音设置，背景音乐' : '声音设置，音乐和音效'}
         aria-haspopup="dialog"
         title={score.title + ' · 音频设置'}
         data-on={mix.music || (!musicOnly && mix.sound)}

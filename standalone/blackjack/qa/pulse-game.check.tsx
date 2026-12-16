@@ -145,10 +145,14 @@ describe('Signal Pulse browser-local sessions', () => {
     fireEvent.click(screen.getByRole('button', { name: '提示' }));
     fireEvent.click(boardButtons()[readSaved().hint]);
     expect(readSaved().results[1]).toEqual({ moves: 1, hints: 1 });
-    fireEvent.click(screen.getByRole('button', { name: /重置当前灯阵/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^重来，保留已完成关卡和最佳记录$/ }),
+    );
     fireEvent.click(boardButtons()[5]);
     expect(readSaved().results[1]).toEqual({ moves: 1, hints: 0 });
-    fireEvent.click(screen.getByRole('button', { name: /重置当前灯阵/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^重来，保留已完成关卡和最佳记录$/ }),
+    );
     fireEvent.click(screen.getByRole('button', { name: '提示' }));
     fireEvent.click(boardButtons()[readSaved().hint]);
     expect(readSaved().results[1]).toEqual({ moves: 1, hints: 0 });
@@ -161,7 +165,11 @@ describe('Signal Pulse browser-local sessions', () => {
     expect(
       screen.getByRole('button', { name: /第 1 关：一点微光，已完成/ }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /重新开始当前灯阵/ }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /^重新开始本关，保留已完成关卡和最佳记录$/,
+      }),
+    );
     expect(document.activeElement).toBe(boardButtons()[0]);
     expect(boardValue()).toBe(PULSE_LEVELS[1].board);
     expect(readSaved().levelId).toBe(2);
@@ -196,7 +204,9 @@ describe('Signal Pulse browser-local sessions', () => {
         (level) => level.chapter === chapter.id,
       );
       const chapterButton = within(chapters).getByRole('button', {
-        name: new RegExp(`^${chapter.name}，`),
+        name: new RegExp(
+          `^${chapter.label} ${levels[0].id}–${levels.at(-1)!.id} 关，${chapter.name}，`,
+        ),
       });
       expect(chapterButton.textContent).toContain(chapter.label);
       expect(chapterButton.textContent).toContain(
@@ -302,16 +312,18 @@ describe('Signal Pulse browser-local sessions', () => {
     ).toBeNull();
     expect(Object.keys(readSaved().results)).toHaveLength(30);
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: /重置当前灯阵/ }),
+      screen.getByRole('button', { name: /^重来，保留已完成关卡和最佳记录$/ }),
     );
     first.unmount();
     mountGame('room');
     expect(screen.getByText(/已恢复第 30 关的通关记录/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '继续游戏' }));
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: /重置当前灯阵/ }),
+      screen.getByRole('button', { name: /^重来，保留已完成关卡和最佳记录$/ }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /重置当前灯阵/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /^重来，保留已完成关卡和最佳记录$/ }),
+    );
     expect(boardValue()).toBe(PULSE_LEVELS.at(-1)!.board);
     expect(Object.keys(readSaved().results)).toHaveLength(30);
   });

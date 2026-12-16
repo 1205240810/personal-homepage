@@ -4,7 +4,8 @@
   width: var(--portrait, 60px);
   flex: none;
   border-radius: 50%;
-  background: #19424e url('/art/arcade/atlas/crew.webp') 0 0/300% 300% no-repeat;
+  background: #19424e url('/art/arcade/atlas/web/crew.webp') 0 0/300% 300%
+    no-repeat;
   box-shadow:
     inset 0 0 0 1px #29111d2b,
     0 0 0 1px #f6dca2a6,

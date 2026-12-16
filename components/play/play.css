@@ -17,10 +17,8 @@
 .play-postcard {
   align-self: stretch;
   min-height: 302px;
-  border-radius: 13px;
-  background: var(--desk-tint) url('/art/arcade/atlas/cafe.webp') center
-    53%/cover;
-  box-shadow: var(--shadow-2);
+  border-radius: var(--radius-lg);
+  background: var(--desk-tint) var(--desk-art) center 50%/cover;
 }
 .play-wide {
   grid-column: 1/-1;
@@ -79,11 +77,11 @@
   font-size: 13px;
 }
 .play-reminder svg,
-.play-card h3 svg {
+.play-card h2 svg {
   flex: none;
   color: var(--desk-color);
 }
-.play-card h3 {
+.play-card h2 {
   margin: 0;
   display: flex;
   align-items: center;
@@ -356,7 +354,7 @@
   }
   .play-postcard {
     grid-column: 1/-1;
-    min-height: 190px;
+    min-height: 154px;
     background-size: cover;
     background-position: center 60%;
   }
@@ -371,20 +369,18 @@
     gap: 15px;
   }
   .play-postcard {
-    min-height: clamp(98px, 31vw, 156px);
-    border-radius: 9px;
-    background-position: center 56%;
+    display: none;
   }
   .play-card {
     padding: 0;
     gap: 10px;
     border: none;
   }
-  .play-card h3 {
+  .play-card h2 {
     font-size: 19px;
     gap: 8px;
   }
-  .play-card h3 svg {
+  .play-card h2 svg {
     width: 19px;
   }
   .play-join {
@@ -394,7 +390,7 @@
     align-items: end;
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .play-join :is(h3, .play-instructions, #play-code-error) {
+  .play-join :is(h2, .play-instructions, #play-code-error) {
     grid-column: 1/-1;
   }
   .play-join .play-code {

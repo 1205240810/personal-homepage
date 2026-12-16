@@ -1,6 +1,3 @@
-.atlas-learn svg {
-  color: var(--desk-color, var(--accent));
-}
 .atlas-lesson {
   --practice: var(--desk-color, var(--accent));
 }
@@ -129,36 +126,7 @@
   padding: 0 18px;
   border-radius: 7px;
 }
-.standalone-room .game-rules-bar,
-.poker-immersive .game-rules-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.standalone-room .game-rules-bar .game-rules,
-.poker-immersive .game-rules-bar .game-rules {
-  display: contents;
-}
-.standalone-room .game-rules-bar .game-rules-panel,
-.poker-immersive .game-rules-bar .game-rules-panel {
-  order: 3;
-  flex-basis: 100%;
-}
-.standalone-room .game-rules-trigger,
-.blackjack-room-shell .game-rules-trigger {
-  background: var(--paper);
-  border-radius: 8px;
-  font-weight: 540;
-}
 @media (max-width: 640px) {
-  .atlas-learn > span {
-    display: none;
-  }
-  .atlas-learn.atlas-utility {
-    min-width: 42px;
-    padding-inline: 8px;
-  }
   .atlas-options {
     gap: 5px;
   }

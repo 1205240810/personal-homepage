@@ -457,10 +457,6 @@
   }
 }
 /* Hold'em online */
-.ph-salon .play-postcard {
-  background-image: url('/art/arcade/atlas/liner.webp');
-  background-position: 71% 50%;
-}
 .ph-felt {
   --pt-glass: #062432e8;
   --pt-sheet: #103b49;

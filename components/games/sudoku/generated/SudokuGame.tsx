@@ -45,6 +45,8 @@ export type SudokuGameProps = {
   className?: string;
   globalKeyboard?: boolean;
   hostPaused?: boolean;
+  /** Individual landscapes for the website. The portable edition uses its embedded sheet. */
+  sceneUrl?: (index: number) => string;
 };
 type Puzzle = (typeof bank)[number];
 const seasons = [
@@ -57,9 +59,17 @@ const seasons = [
   '初雪',
   '湖月',
 ];
-const landscape = (i: number) => ({
-  backgroundPosition: ((i % 4) * 100) / 3 + '% ' + (i >= 4 ? 100 : 0) + '%',
-});
+const landscape = (i: number, sceneUrl?: SudokuGameProps['sceneUrl']) =>
+  sceneUrl
+    ? {
+        backgroundImage: `url(${sceneUrl(i)})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }
+    : {
+        backgroundPosition:
+          ((i % 4) * 100) / 3 + '% ' + (i >= 4 ? 100 : 0) + '%',
+      };
 const labels = { easy: '入门', medium: '进阶', hard: '挑战' };
 const formatTime = (n: number) =>
   `${Math.floor(n / 60)
@@ -68,6 +78,7 @@ const formatTime = (n: number) =>
 export function SudokuGame({
   onExit,
   onComplete,
+  sceneUrl,
   persist = true,
   className = '',
   globalKeyboard = false,
@@ -175,6 +186,9 @@ export function SudokuGame({
     visiblePuzzles[0] ??
     null;
   const completedCount = Object.keys(progress.solved).length;
+  const remaining = Array<number>(10).fill(9);
+  for (const digit of state.grid)
+    if (digit > 0 && remaining[digit]) remaining[digit]--;
   const currentLevelPuzzles = bank.filter(
     (p) => p.difficulty === puzzle.difficulty,
   );
@@ -524,17 +538,13 @@ export function SudokuGame({
     if (hint.eliminate) setShowCandidates(true);
   }
   return (
-    <section
-      ref={root}
-      className={`sg ${className}`}
-      aria-label="九间数独练习室"
-    >
+    <main ref={root} className={`sg ${className}`} aria-label="九间数独练习室">
       <div className="sg-shell" inert={modal ? true : undefined}>
         <header className="sg-header">
           <div className="sg-brand">
             <span
               className="sg-mark"
-              style={landscape(season)}
+              style={landscape(season, sceneUrl)}
               aria-hidden="true"
             />
             <div>
@@ -544,7 +554,8 @@ export function SudokuGame({
               </p>
             </div>
           </div>
-          <div className="sg-tour" aria-label={'本景已完成 ' + cleared + ' 题'}>
+          <div className="sg-tour">
+            <span className="sg-visually-hidden">本景已完成 {cleared} 题</span>
             {tour.map(({ id }, i) => (
               <i
                 aria-hidden="true"
@@ -557,16 +568,18 @@ export function SudokuGame({
             ))}
           </div>
           <div className="sg-header-actions">
+            <span hidden id={`${uniqueId}-progress`}>
+              已完成 {completedCount} / {bank.length} 题
+            </span>
             <button
               type="button"
               className="sg-new"
               aria-label="题库 · 开启新一局"
+              aria-describedby={`${uniqueId}-progress`}
+              data-progress={`${completedCount}/${bank.length}`}
               onClick={openLibrary}
             >
-              题库{' '}
-              <span>
-                {completedCount}/{bank.length}
-              </span>
+              题库
             </button>
             <button
               type="button"
@@ -586,7 +599,7 @@ export function SudokuGame({
           </div>
         </header>
         <div className="sg-layout">
-          <main className="sg-play">
+          <div className="sg-play">
             <div className="sg-gamebar">
               <div className="sg-level">
                 <span className="sg-dot" />
@@ -819,7 +832,7 @@ export function SudokuGame({
                 连填 <small>{repeat ? ink || '开' : '关'}</small>
               </button>
             </div>
-            <div className="sg-keypad" aria-label="数字输入">
+            <fieldset className="sg-keypad" aria-label="数字输入">
               {digits.map((d) => (
                 <button
                   type="button"
@@ -828,17 +841,22 @@ export function SudokuGame({
                   onClick={() => keyDigit(d)}
                   data-repeat={repeat && ink === d}
                   data-full={
-                    state.grid.filter((v) => v === d).length === 9 &&
-                    !bad.some((i) => state.grid[i] === d)
+                    remaining[d] === 0 && !bad.some((i) => state.grid[i] === d)
                   }
                   aria-pressed={repeat ? ink === d : undefined}
                   aria-label={`${repeat ? '连填' : '填入'} ${d}`}
+                  aria-describedby={`${uniqueId}-left-${d}`}
+                  data-remaining={remaining[d]}
                 >
                   <span>{d}</span>
-                  <small>
-                    {Math.max(0, 9 - state.grid.filter((v) => v === d).length)}
-                  </small>
                 </button>
+              ))}
+            </fieldset>
+            <div hidden>
+              {digits.map((d) => (
+                <span key={d} id={`${uniqueId}-left-${d}`}>
+                  还需 {remaining[d]} 个
+                </span>
               ))}
             </div>
             <p className="sg-key-help">
@@ -886,10 +904,10 @@ export function SudokuGame({
             <output className="sg-notice" aria-live="polite">
               {notice}
             </output>
-          </main>
+          </div>
           <aside className="sg-sidebar">
             <div key={season} className="sg-landscape">
-              <div aria-hidden="true" style={landscape(season)} />
+              <div aria-hidden="true" style={landscape(season, sceneUrl)} />
               <span>
                 {seasons[season]}
                 <small>{cleared} / 10</small>
@@ -1180,7 +1198,7 @@ export function SudokuGame({
                       aria-pressed={chapter === i}
                       onClick={() => filterChapter(chapter === i ? null : i)}
                     >
-                      <span style={landscape(i)} />
+                      <span style={landscape(i, sceneUrl)} />
                       {name}
                       <small>
                         {
@@ -1341,7 +1359,7 @@ export function SudokuGame({
           </dialog>
         </div>
       )}
-    </section>
+    </main>
   );
 }
 function AudioControls({

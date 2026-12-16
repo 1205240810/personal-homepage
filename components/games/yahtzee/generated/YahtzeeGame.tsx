@@ -67,6 +67,8 @@ export type YahtzeeGameProps = {
   className?: string;
   globalKeyboard?: boolean;
   hostPaused?: boolean;
+  /** Individual harbor views for the website. The portable edition uses its embedded sheet. */
+  sceneUrl?: (index: number) => string;
 };
 const pipPlaces: Record<number, number[]> = {
   1: [4],
@@ -151,20 +153,33 @@ function Die({
     </button>
   );
 }
-function Seascape({ index }: { index: number }) {
+type SceneUrl = YahtzeeGameProps['sceneUrl'];
+function viewStyle(index: number, sceneUrl: SceneUrl) {
+  return sceneUrl
+    ? {
+        backgroundImage: `url(${sceneUrl(index)})`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+      }
+    : printStyle(index);
+}
+
+function Seascape({ index, sceneUrl }: { index: number; sceneUrl: SceneUrl }) {
   return (
     <div className="yd-sea" aria-hidden="true">
-      <div key={index} style={printStyle(index)} />
+      <div key={index} style={viewStyle(index, sceneUrl)} />
     </div>
   );
 }
 function SailingSchool({
+  sceneUrl,
   index,
   done,
   setIndex,
   finish,
   sound,
 }: {
+  sceneUrl: SceneUrl;
   index: number;
   done: number[];
   setIndex: (i: number) => void;
@@ -208,7 +223,7 @@ function SailingSchool({
               )
             }
           >
-            <span style={printStyle(i)} />
+            <span style={viewStyle(i, sceneUrl)} />
             <b>{name}</b>
             <small>
               {[0, 1].map((n) => (
@@ -234,7 +249,7 @@ function SailingSchool({
         ))}
       </div>
       <div className="yd-felt">
-        <Seascape index={port} />
+        <Seascape index={port} sceneUrl={sceneUrl} />
         <h3>目标 · {goalName(question.goal)}</h3>
         <div className="yd-dices">
           {question.dice.map((d, i) => (
@@ -358,6 +373,7 @@ function Navigator({ state }: { state: State }) {
 export function YahtzeeGame({
   onExit,
   onComplete,
+  sceneUrl,
   persist = true,
   className = '',
   globalKeyboard = false,
@@ -795,19 +811,22 @@ export function YahtzeeGame({
             </h1>
           </div>
           <div className="yd-header-actions">
+            <span id={`${dialogTitle}-completed`} hidden>
+              已完成 {done.length} / {courses.length} 题
+            </span>
             <button
               className="yd-training"
               aria-label="留骰练习"
+              aria-describedby={`${dialogTitle}-completed`}
+              data-progress={`${done.length}/${courses.length}`}
               disabled={!ready}
               onClick={(event) => openDialog('school', event.currentTarget)}
             >
-              留骰练习{' '}
-              <small>
-                {done.length}/{courses.length}
-              </small>
+              留骰练习
             </button>
             {onExit && (
               <button
+                className="yd-exit"
                 onClick={() => {
                   pauseRef.current = true;
                   audio.current?.pause();
@@ -876,7 +895,7 @@ export function YahtzeeGame({
               <span className="yd-roll-count">{state.rolls} / 3 次投掷</span>
             </output>
             <div className="yd-felt">
-              <Seascape index={port} />
+              <Seascape index={port} sceneUrl={sceneUrl} />
               <div className="yd-watermark">
                 <span>航段 {port + 1} / 8</span>
                 <strong>{harbors[port]}</strong>
@@ -1319,6 +1338,7 @@ export function YahtzeeGame({
                 </header>
                 {courseError && <p role="alert">练习记录暂时无法保存。</p>}
                 <SailingSchool
+                  sceneUrl={sceneUrl}
                   index={index}
                   done={done}
                   setIndex={setIndex}

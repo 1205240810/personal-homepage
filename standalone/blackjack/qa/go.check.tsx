@@ -113,6 +113,26 @@ describe('围棋', () => {
     expect(document.querySelectorAll('.go-pt').length).toBe(169);
   });
 
+  it.each([9, 13, 19])('%i 路的边线坐标和交点名称一致，列名跳过 I', (n) => {
+    const { container } = render(<GoGame />);
+    fireEvent.change(screen.getByLabelText('棋盘'), {
+      target: { value: String(n) },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '执黑开局' }));
+    const labels = (axis: string) =>
+      Array.from(
+        container.querySelectorAll('.go-' + axis + ' i'),
+        (node) => node.textContent,
+      );
+    const letters = 'ABCDEFGHJKLMNOPQRST'.slice(0, n);
+    expect(labels('letters')).toEqual(Array.from(letters));
+    expect(labels('numbers')).toEqual(
+      Array.from({ length: n }, (_, i) => String(n - i)),
+    );
+    expect(pt(0).getAttribute('aria-label')).toBe('A' + n);
+    expect(pt(n * n - 1).getAttribute('aria-label')).toBe(letters[n - 1] + '1');
+  });
+
   it('键盘：方向键移动焦点', () => {
     render(<GoGame />);
     pt(40).focus();

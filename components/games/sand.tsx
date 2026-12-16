@@ -1,4 +1,5 @@
 'use client';
+import { createCanvasLoop } from './canvas-loop';
 import {
   useEffect,
   useRef,
@@ -125,7 +126,7 @@ export function FallingSand() {
   const [notice, setNotice] = useState('');
   const [step, setStep] = useState(0);
   const time = useRef(0);
-  const dirty = useRef(true);
+  const redraw = useRef<() => void>(() => {});
   const nib = useRef<HTMLSpanElement>(null);
   const strokeId = useRef<number | null>(null);
   const study = GARDENS.find((row) => row.id === garden);
@@ -148,7 +149,7 @@ export function FallingSand() {
     setStep(n);
     setGarden(id);
     setCounts(countElements(s));
-    dirty.current = true;
+    redraw.current();
   }
   function undo() {
     const last = history.current.pop();
@@ -179,7 +180,7 @@ export function FallingSand() {
     stepSand(sim(), rngRef.current);
     setStep(++time.current);
     setCounts(countElements(sim()));
-    dirty.current = true;
+    redraw.current();
     cue('tick');
     setNotice('已推进一帧，画布暂停');
   }
@@ -214,7 +215,8 @@ export function FallingSand() {
   const live = useRef({ running, speed, element, brush });
   useEffect(() => {
     live.current = { running, speed, element, brush };
-  });
+    redraw.current();
+  }, [running, speed, element, brush]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -227,14 +229,11 @@ export function FallingSand() {
     if (!octx) return;
     if (!simRef.current) simRef.current = growGarden('bay');
     const pal = sandPalette(theme === 'tech');
-    dirty.current = true;
     setCounts(countElements(simRef.current));
     const img = octx.createImageData(SAND_W, SAND_H);
     const r = rngRef.current;
-    let raf = 0;
     let frames = 0;
     const frame = () => {
-      raf = requestAnimationFrame(frame);
       const s = simRef.current!;
       const l = live.current;
       const p = pointer.current;
@@ -246,15 +245,6 @@ export function FallingSand() {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       const cw = Math.round(canvas.clientWidth * dpr),
         ch = Math.round(canvas.clientHeight * dpr);
-      if (
-        !l.running &&
-        !p?.down &&
-        !dirty.current &&
-        cw === canvas.width &&
-        ch === canvas.height
-      )
-        return;
-      dirty.current = false;
       paintSand(img.data, s, pal);
       octx.putImageData(img, 0, 0);
       if (canvas.width !== cw || canvas.height !== ch) {
@@ -272,9 +262,21 @@ export function FallingSand() {
         setCounts(countElements(s));
         setStep(time.current);
       }
+      return l.running || !!p?.down;
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    const loop = createCanvasLoop(frame);
+    redraw.current = loop.request;
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(loop.request)
+        : null;
+    ro?.observe(canvas);
+    window.addEventListener('resize', loop.request);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', loop.request);
+      loop.dispose();
+    };
   }, [theme]);
 
   function toGrid(e: { clientX: number; clientY: number }): [number, number] {
@@ -298,7 +300,7 @@ export function FallingSand() {
     preview([x, y]);
     pointer.current = { x, y, px: x, py: y, down: true };
     paint(sim(), x, y, brush, element, rngRef.current);
-    dirty.current = true;
+    redraw.current();
     cue(element === EMPTY ? 'erase' : 'place', element);
   }
   function onMove(e: RPointerEvent<HTMLCanvasElement>) {
@@ -311,7 +313,7 @@ export function FallingSand() {
     p.y = y;
     if (!running) {
       paintStroke(sim(), p, brush, element, rngRef.current);
-      dirty.current = true;
+      redraw.current();
     }
   }
   function finish() {
@@ -320,7 +322,7 @@ export function FallingSand() {
     if (p.down) paintStroke(sim(), p, brush, element, rngRef.current);
     pointer.current = null;
     strokeId.current = null;
-    dirty.current = true;
+    redraw.current();
     setCursor([
       Math.max(0, Math.min(SAND_W - 1, p.x)),
       Math.max(0, Math.min(SAND_H - 1, p.y)),
@@ -365,7 +367,7 @@ export function FallingSand() {
   }
   function stampCursor(x: number, y: number) {
     remember();
-    dirty.current = true;
+    redraw.current();
     preview([x, y]);
     cue(element === EMPTY ? 'erase' : 'place', element);
     paint(sim(), x, y, brush, element, rngRef.current);

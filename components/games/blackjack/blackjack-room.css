@@ -3,29 +3,18 @@
   background: var(--paper);
   color: var(--ink);
 }
-.blackjack-room-shell .game-rules-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-}
-.blackjack-room-shell .game-rules {
-  display: contents;
-}
-.blackjack-room-shell .game-rules-panel {
-  order: 1;
-  flex-basis: 100%;
-}
 .blackjack-room-online {
-  margin-left: auto;
   display: inline-flex;
   min-height: 44px;
-  gap: 5px;
+  gap: 0;
   align-items: center;
   color: var(--accent);
   font-size: 14px;
   font-weight: 550;
+  margin-right: 10px;
+}
+.blackjack-room-online svg {
+  margin-left: 4px;
 }
 .blackjack-room-online:hover {
   text-decoration: underline;
@@ -63,7 +52,6 @@
   color: var(--ink-soft);
 }
 .blackjack-room-loading {
-  min-height: calc(100svh - 104px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -108,18 +96,12 @@
   }
 }
 
-@media (max-width: 365px) {
-  .blackjack-room-shell .game-rules-bar {
-    gap: 5px;
-    padding-inline: 10px;
+@media (max-width: 425px) {
+  .blackjack-room-online {
+    font-size: 13px;
+    margin-right: 0;
   }
-  .blackjack-room-shell .game-rules-trigger {
-    font-size: 12px;
-    padding-inline: 6px;
-    gap: 4px;
-  }
-  .blackjack-room-shell .blackjack-room-online {
-    font-size: 12px;
-    gap: 1px;
+  .blackjack-room-online span {
+    display: none;
   }
 }

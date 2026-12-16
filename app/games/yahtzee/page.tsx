@@ -13,7 +13,10 @@ export default async function YahtzeePage({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { from } = await searchParams;
-  preload('/art/arcade/atlas/regatta.webp', { as: 'image' });
+  preload('/art/arcade/atlas/web/regatta-0.webp', {
+    as: 'image',
+    fetchPriority: 'high',
+  });
   return (
     <>
       <RecentGameMark gameId="yahtzee" />

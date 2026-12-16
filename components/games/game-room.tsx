@@ -1,5 +1,6 @@
 /* oxlint-disable nextjs/no-html-link-for-pages -- Full navigation releases games and avoids Vinext prefetch errors. */
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { RoomBack } from './room-back';
+import { ArrowUpRight } from 'lucide-react';
 import type { ReactNode, CSSProperties } from 'react';
 import type { GameDefinition } from '@/lib/games/catalog';
 import { IcpFilingLink } from '@/components/icp-filing-link';
@@ -70,11 +71,7 @@ export function GamePageFrame({
   daily?: boolean;
 }) {
   const suffix = fromExplore ? '?from=explore' : '';
-  const backMode = online ? 'online' : daily ? 'daily' : '';
-  const back =
-    '/games' +
-    suffix +
-    (backMode ? (suffix ? '&' : '?') + 'mode=' + backMode : '');
+  const mode = online ? 'online' : daily ? 'daily' : 'solo';
   const objective = online ? ONLINE_OPENERS[game.id] : LESSONS[game.id].start;
   const score =
     game.id === 'stud' || game.id === 'yahtzee' || game.id === 'sudoku'
@@ -84,10 +81,7 @@ export function GamePageFrame({
     <>
       <header className="game-page-head">
         <div className="game-page-location">
-          <a className="games-breadcrumb" href={back}>
-            <ArrowLeft size={15} aria-hidden="true" />
-            返回游戏室
-          </a>
+          <RoomBack fromExplore={fromExplore} mode={mode} />
           <span>
             {online ? game.online?.format : daily ? '今日挑战' : game.category}
           </span>
@@ -124,11 +118,11 @@ export function GamePageFrame({
         data-game={game.id}
         style={
           {
-            '--desk-art': `url(/art/arcade/atlas/${game.id}.webp)`,
+            '--desk-cover': `url(/art/arcade/atlas/${game.id}.webp)`,
             '--desk-tile': `url(/art/arcade/atlas/${game.id}-sm.webp)`,
           } as CSSProperties
         }
-        data-mode={online ? 'online' : daily ? 'daily' : 'solo'}
+        data-mode={mode}
       >
         {score ? <GameAudio id={score}>{content}</GameAudio> : content}
         <GamesFooter />

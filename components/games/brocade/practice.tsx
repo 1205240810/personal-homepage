@@ -100,18 +100,16 @@ export function SilkPractice() {
               type="button"
               key={g}
               disabled={grade === true || used[g] >= p.tokens[g]}
-              aria-label={
-                '放入' + name + '，剩 ' + (p.tokens[g] - used[g]) + ' 枚'
-              }
+              aria-label={`放入${name}，余 ${p.tokens[g] - used[g]} 枚`}
               onClick={() => {
                 put([...pick, g]);
                 mark(null);
                 cue('chip', g);
               }}
             >
-              {g === GOLD ? <Swatch index={5} /> : <Chip g={g} />}
+              {g === GOLD ? <Swatch index={5} /> : <Chip g={g} labeled />}
               <span>{name}</span>
-              <b>×{p.tokens[g] - used[g]}</b>
+              <b>余 {p.tokens[g] - used[g]}</b>
             </button>
           ))}
         </div>

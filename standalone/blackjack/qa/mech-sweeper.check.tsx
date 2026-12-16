@@ -51,11 +51,16 @@ describe('机甲扫雷', () => {
   it('从扫描起点开局，扫开全部安全格后通关并保存记录', () => {
     mount();
     const field = todayField();
-    expect(cells()).toHaveLength(64);
-    expect(label(field.start)).toMatch(/扫描起点/);
-    fireEvent.click(cells()[field.start]);
+    // Each cell keeps its node throughout a round. Read the current label
+    // after each reveal without repeating the whole board's role query.
+    const board = cells();
+    expect(board).toHaveLength(64);
+    expect(board[field.start].getAttribute('aria-label')).toMatch(/扫描起点/);
+    fireEvent.click(board[field.start]);
     field.mines.forEach((mine, i) => {
-      if (!mine && /未扫描/.test(label(i))) fireEvent.click(cells()[i]);
+      const cell = board[i];
+      if (!mine && cell.getAttribute('aria-label')?.includes('未扫描'))
+        fireEvent.click(cell);
     });
     expect(screen.getByText(/检修完成/)).toBeTruthy();
     expect(screen.getByText(/，零短路。/)).toBeTruthy();
@@ -86,8 +91,11 @@ describe('机甲扫雷', () => {
           ?.textContent,
       ).toBe('1');
       // The rescued fault moved; find two faults that are still hidden.
+      const board = cells();
       const hidden = faults.filter(
-        (i) => i !== faults[0] && /未扫描/.test(label(i)),
+        (i) =>
+          i !== faults[0] &&
+          board[i].getAttribute('aria-label')?.includes('未扫描'),
       );
       expect(hidden.length).toBeGreaterThanOrEqual(2);
       fireEvent.click(cells()[hidden[0]]);
@@ -118,7 +126,9 @@ describe('机甲扫雷', () => {
 
     const target = field.start;
     fireEvent.pointerDown(cells()[target], { pointerType: 'touch' });
-    act(() => vi.advanceTimersByTime(500));
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
     fireEvent.pointerUp(cells()[target], { pointerType: 'touch' });
     fireEvent.click(cells()[target]);
     expect(label(target)).toMatch(/检修旗/);

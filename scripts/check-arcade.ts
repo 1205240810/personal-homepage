@@ -67,6 +67,31 @@ void test('每款游戏都有独立插画、练习和联机开场说明', () => 
     assert(!images.has(key), file);
     images.add(key);
   }
+  for (const name of [
+    'astrolabe',
+    'crew',
+    'damask',
+    'day',
+    'equinox',
+    'liner',
+    'night',
+    'nightingale',
+    'opera',
+    'quay',
+    'silkroad',
+    'teahouse',
+    ...['seasons', 'regatta'].flatMap((sheet) =>
+      Array.from({ length: 8 }, (_, i) => sheet + '-' + i),
+    ),
+  ]) {
+    const file = 'public/art/arcade/atlas/web/' + name + '.webp';
+    const data = readFileSync(file);
+    assert.equal(data.toString('ascii', 8, 12), 'WEBP', file);
+    assert.ok(data.length > 1000 && data.length <= 160 * 1024, file);
+    const key = data.toString('hex', 20, 120);
+    assert(!images.has(key), file);
+    images.add(key);
+  }
   const examples = new Set<string>();
   for (const { id, online } of GAMES) {
     const l = LESSONS[id];

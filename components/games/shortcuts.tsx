@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { isGameKey } from './game-key';
 
 /**
  * Shared single-key shortcuts for every game page. A game opts a button in
@@ -15,9 +16,7 @@ export function GameStage({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode === 229)
-        return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!isGameKey(e)) return;
       const t = e.target;
       if (!(t instanceof HTMLElement) || !ref.current?.contains(t)) return;
       if (

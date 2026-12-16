@@ -14,7 +14,7 @@
 }
 .hn-portrait,
 .hn-card.is-back:before {
-  background-image: url('/art/arcade/atlas/teahouse.webp');
+  background-image: url('/art/arcade/atlas/web/teahouse.webp');
   background-size: 400% 200%;
   background-repeat: no-repeat;
 }

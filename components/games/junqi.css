@@ -198,7 +198,7 @@ html[data-theme='tech'] .jq-hq path {
   border-radius: 50%;
   background: var(--jq-target);
   box-shadow: 0 0 0 0.9cqw color-mix(in srgb, var(--jq-target) 22%, transparent);
-  animation: jq-pulse 1.4s ease-in-out infinite;
+  animation: jq-pulse 0.7s ease-in-out;
 }
 .kit .jq-cell.is-attack::after {
   content: '';
@@ -207,7 +207,7 @@ html[data-theme='tech'] .jq-hq path {
   border-radius: 8px;
   border: 2px solid var(--jq-attack);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--jq-attack) 20%, transparent);
-  animation: jq-pulse 1.4s ease-in-out infinite;
+  animation: jq-pulse 0.7s ease-in-out;
 }
 .kit .jq-cell.is-hint::before {
   content: '';
@@ -222,7 +222,7 @@ html[data-theme='tech'] .jq-hq path {
   inset: 10% 6%;
   border-radius: 8px;
   border: 2px solid var(--kit-bad);
-  animation: jq-pulse 1s ease-in-out infinite;
+  animation: jq-pulse 0.7s ease-in-out;
 }
 .kit .jq-cell.is-over::before {
   content: '';
@@ -234,7 +234,7 @@ html[data-theme='tech'] .jq-hq path {
 }
 @keyframes jq-pulse {
   50% {
-    opacity: 0.55;
+    opacity: 0.72;
   }
 }
 

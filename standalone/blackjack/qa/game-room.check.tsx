@@ -8,12 +8,21 @@ import {
 } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installDialogMock } from './dialog';
 import { Lobby } from '../../../components/play/lobby';
 import { PlayClient } from '../../../lib/multiplayer/client';
 import { GameRoom, GamePageFrame } from '../../../components/games/game-room';
 import { RecentGames } from '../../../components/games/recent-games';
 import { GAMES, getGame } from '../../../lib/games/catalog';
 import { RECENT_GAMES_KEY } from '../../../lib/games/recent';
+
+installDialogMock();
+function openRecent() {
+  const trigger = screen.getByRole('button', { name: '最近玩过' });
+  expect(screen.queryByRole('dialog', { name: '最近玩过' })).toBeNull();
+  fireEvent.click(trigger);
+  return screen.getByRole('dialog', { name: '最近玩过' });
+}
 
 beforeEach(() => {
   localStorage.clear();
@@ -197,7 +206,7 @@ describe('game room shortcuts', () => {
       ).toBe(false);
     }
 
-    fireEvent.click(screen.getByRole('button', { name: '棋类' }));
+    fireEvent.click(screen.getByRole('button', { name: /^棋类(?:\s*\d+)?$/ }));
     expect(shortcut()).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: /联机对战/ }));
     expect(shortcut()?.getAttribute('href')).toBe(url);
@@ -232,11 +241,27 @@ describe('game room shortcuts', () => {
     ]);
   });
 
+  it('clears search on Escape without dismissing an input method or losing keyboard focus', () => {
+    render(<GameRoom />);
+    const field = screen.getByRole('searchbox');
+    field.focus();
+    fireEvent.change(field, { target: { value: '围棋' } });
+    for (const extra of [{ isComposing: true }, { keyCode: 229 }]) {
+      fireEvent.keyDown(field, { key: 'Escape', ...extra });
+      expect(new URL(location.href).searchParams.get('q')).toBe('围棋');
+    }
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(new URL(location.href).searchParams.has('q')).toBe(false);
+    expect(document.activeElement).toBe(field);
+  });
+
   it('combines category and normalized search, restores a shared filter, and offers recovery from empty results', () => {
     history.replaceState(null, '', '/games?from=explore&group=棋类&q=陆战');
     render(<GameRoom fromExplore />);
     expect(
-      screen.getByRole('button', { name: '棋类' }).getAttribute('aria-pressed'),
+      screen
+        .getByRole('button', { name: /^棋类(?:\s*\d+)?$/ })
+        .getAttribute('aria-pressed'),
     ).toBe('true');
     expect(
       screen.getByRole('link', { name: '军棋' }).getAttribute('href'),
@@ -252,7 +277,7 @@ describe('game room shortcuts', () => {
         .getByRole('button', { name: '随机玩一款' })
         .hasAttribute('disabled'),
     ).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: '全部' }));
+    fireEvent.click(screen.getByRole('button', { name: /^全部(?:\s*\d+)?$/ }));
     expect(screen.getByRole('link', { name: '暗牌 21' })).toBeTruthy();
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: '无匹配' },
@@ -278,17 +303,15 @@ describe('game room shortcuts', () => {
     history.replaceState(null, '', '/games#online');
     render(<GameRoom />);
     expect(screen.getByRole('region', { name: '联机对战' })).toBeTruthy();
-    expect(
-      within(screen.getByRole('region', { name: '最近玩过' }))
-        .getByRole('link')
-        .getAttribute('href'),
-    ).toBe('/games/go/online');
+    expect(within(openRecent()).getByRole('link').getAttribute('href')).toBe(
+      '/games/go/online',
+    );
   });
 
   it('renders no recent list on the server or for a first visit', () => {
     expect(renderToString(<RecentGames />)).toBe('');
     render(<RecentGames />);
-    expect(screen.queryByRole('region', { name: '最近玩过' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '最近玩过' })).toBeNull();
   });
 
   it('a game page records the visit and the room shows it newest first', () => {
@@ -305,19 +328,26 @@ describe('game room shortcuts', () => {
     );
     b.unmount();
     render(<GameRoom />);
-    const recent = screen.getByRole('region', { name: '最近玩过' });
+    const recent = openRecent();
     const links = within(recent).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual([
       '信号接力今天',
       '机甲扫雷今天',
     ]);
     expect(links[0].getAttribute('href')).toBe('/games/signal-pulse');
+    fireEvent.click(
+      within(recent).getByRole('button', { name: '关闭最近玩过' }),
+    );
+    expect(recent.hasAttribute('open')).toBe(false);
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: '最近玩过' }),
+    );
   });
 
   it('ignores tampered storage and refreshes on a storage event', () => {
     localStorage.setItem(RECENT_GAMES_KEY, '[{"id":"evil","at":1}]');
     render(<RecentGames />);
-    expect(screen.queryByRole('region', { name: '最近玩过' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '最近玩过' })).toBeNull();
     act(() => {
       localStorage.setItem(
         RECENT_GAMES_KEY,
@@ -327,9 +357,8 @@ describe('game room shortcuts', () => {
         new StorageEvent('storage', { key: RECENT_GAMES_KEY }),
       );
     });
-    expect(
-      within(screen.getByRole('region', { name: '最近玩过' })).getByRole('link')
-        .textContent,
-    ).toBe('九间数独今天');
+    expect(within(openRecent()).getByRole('link').textContent).toBe(
+      '九间数独今天',
+    );
   });
 });

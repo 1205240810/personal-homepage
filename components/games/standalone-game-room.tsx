@@ -1,7 +1,7 @@
 'use client';
 import { SiteHeader } from '@/components/site/site-header';
 
-/* oxlint-disable nextjs/no-html-link-for-pages -- Full navigation releases each game's audio, listeners and AI calculations. */
+import { RoomBack } from './room-back';
 import { useEffect, useState, type ComponentType } from 'react';
 import { GameRules } from './game-rules';
 import { Lesson } from './atlas/lesson';
@@ -12,11 +12,11 @@ import './tables.css';
 
 type ImportedGameId = Extract<GameId, 'sudoku' | 'yahtzee' | 'stud'>;
 type EmbeddedGameProps = {
-  onExit?: () => void;
   persist?: boolean;
   globalKeyboard?: boolean;
   className?: string;
   hostPaused?: boolean;
+  sceneUrl?: (index: number) => string;
 };
 const loaders: Record<
   ImportedGameId,
@@ -30,6 +30,11 @@ const loaders: Record<
     ),
   stud: () =>
     import('./stud/generated/StudGame').then((module) => module.StudGame),
+};
+const views = {
+  sudoku: (i: number) => `/art/arcade/atlas/web/seasons-${i}.webp`,
+  yahtzee: (i: number) => `/art/arcade/atlas/web/regatta-${i}.webp`,
+  stud: undefined,
 };
 const editions = {
   sudoku: 'NINE ROOMS',
@@ -53,7 +58,6 @@ export function StandaloneGameRoom({
   const [rules, showRules] = useState(false);
   const game = getGame(gameId);
   const Game = loaded?.id === gameId ? loaded.Game : null;
-  const returnPath = fromExplore ? '/games?from=explore' : '/games';
 
   useEffect(() => {
     let alive = true;
@@ -80,20 +84,18 @@ export function StandaloneGameRoom({
         label={`${game.title}导航`}
       />
       <div className={`standalone-room standalone-room-${gameId}`}>
-        <div className="game-rules-bar">
-          <a href={returnPath} className="trio-back">
-            ← 游戏室
-          </a>
+        <nav className="game-rules-bar" aria-label="游戏操作">
+          <RoomBack fromExplore={fromExplore} />
           <Lesson id={gameId} onActive={reading} />
           <GameRules gameId={gameId} onModal={showRules} />
-        </div>
+        </nav>
         {Game ? (
           <Game
             persist
+            sceneUrl={views[gameId]}
             hostPaused={lesson || rules}
             globalKeyboard={false}
             className="arcade-integrated-game"
-            onExit={() => window.location.assign(returnPath)}
           />
         ) : (
           <main

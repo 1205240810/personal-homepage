@@ -465,6 +465,9 @@ html[data-theme='tech'] .glaze {
   font: 650 clamp(10px, 2.8cqw, 13px)/1.6 system-ui;
   color: var(--gz-negative);
 }
+.gz-floor-slot i::before {
+  content: attr(data-penalty);
+}
 .kit .gz-floor {
   --t: min(7cqw, 32px);
   display: flex;

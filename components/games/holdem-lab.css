@@ -14,9 +14,7 @@
   --p-serif: Georgia, 'Songti SC', 'STSong', 'Noto Serif SC', serif;
   --p-liner: url('/art/arcade/atlas/liner.webp');
   --p-edge: clamp(12px, 3vw, 48px);
-  background:
-    radial-gradient(ellipse at 80% 0%, var(--p-tint), transparent 65%),
-    var(--p-base);
+  background: var(--p-base);
   color: var(--p-ink);
   min-height: 100dvh;
   display: flex;
@@ -35,6 +33,30 @@ html[data-theme='tech'] .poker-immersive {
   --p-tint: #183b48;
   --p-error: #ffb399;
   --p-bronze: #ffce88;
+}
+.poker-immersive[data-dealt='false']:not(:fullscreen) {
+  --p-base: var(--paper);
+  --p-raised: var(--surface);
+  --p-dim: var(--ink-soft);
+  --p-line: var(--line);
+  --p-ink: var(--ink);
+  --p-accent: var(--accent);
+  --p-tint: var(--surface-sunk);
+  --p-edge: var(--page-gutter);
+  min-height: calc(100svh - 80px);
+}
+@media (max-width: 900px) {
+  .poker-immersive[data-dealt='false']:not(:fullscreen) {
+    min-height: calc(100svh - 66px);
+  }
+}
+@media (max-width: 640px) {
+  .poker-immersive {
+    --p-liner: url('/art/arcade/atlas/web/liner.webp');
+  }
+  .poker-immersive[data-dealt='false']:not(:fullscreen) {
+    --p-edge: 14px;
+  }
 }
 .poker-immersive:fullscreen {
   overflow-y: auto;
@@ -102,7 +124,8 @@ html[data-theme='tech'] .poker-immersive {
   flex-wrap: wrap;
   justify-content: flex-start;
 }
-.poker-table-title strong {
+.poker-table-title :is(strong, h1) {
+  margin: 0;
   font-weight: 690;
   font-size: 18px;
   letter-spacing: 0.04em;
@@ -136,48 +159,23 @@ html[data-theme='tech'] .poker-immersive {
 }
 .poker-immersive .game-rules-bar {
   padding: 0;
-  position: static;
   margin: 0;
-  gap: 6px;
-  max-width: none;
+  gap: 4px;
 }
 .poker-immersive .game-rules-bar :is(.atlas-learn, .game-rules-trigger) {
-  padding-inline: 11px;
-  min-height: 42px;
-  font-size: 14px;
-  font-weight: 500;
-  background: var(--p-raised);
-  border: 1px solid var(--p-line);
-  border-radius: 8px;
-  color: var(--p-ink);
+  color: var(--p-dim);
 }
 .poker-immersive .game-rules-bar :is(.atlas-learn, .game-rules-trigger):hover {
+  background: var(--p-tint);
   color: var(--p-accent);
-  border-color: currentColor;
-}
-.poker-immersive .game-rules-bar .game-rules-mark {
-  background: var(--p-accent);
-  color: var(--p-raised);
-}
-@media (min-width: 641px) {
-  .poker-topbar:has(.game-rules-panel) {
-    align-items: center;
-  }
-  .poker-topbar .game-rules-bar {
-    display: contents;
-  }
-  .poker-topbar .game-rules-panel {
-    margin: 0;
-    order: 5;
-    flex: 1 0 100%;
-    max-height: 46dvh;
-    overflow: auto;
-  }
 }
 .poker-main {
   margin: auto;
   padding-block: clamp(15px, 2vw, 30px);
   min-width: 0;
+}
+.poker-immersive[data-dealt='false'] .poker-main {
+  margin-block: 0 auto;
 }
 .poker-start {
   display: grid;
@@ -189,7 +187,7 @@ html[data-theme='tech'] .poker-immersive {
   color: #fff2d3;
   min-height: clamp(370px, min(42vw, 60dvh), 560px);
   padding: clamp(26px, 5.3vw, 76px);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   position: relative;
   isolation: isolate;
   background:
@@ -201,7 +199,7 @@ html[data-theme='tech'] .poker-immersive {
       transparent
     ),
     var(--p-liner) 50% 48%/cover no-repeat #073140;
-  box-shadow: 0 12px 30px -18px #031729ad;
+  box-shadow: var(--shadow-1);
 }
 .poker-bill:before,
 .poker-arena:before {
@@ -211,6 +209,9 @@ html[data-theme='tech'] .poker-immersive {
   pointer-events: none;
   border: 1px solid #ffe1a776;
   border-radius: 12px;
+}
+.poker-bill:before {
+  border-radius: var(--radius-md);
 }
 .poker-bill-copy {
   max-width: 505px;
@@ -1083,7 +1084,7 @@ html[data-theme='tech'] .poker-immersive {
   .poker-table-title svg {
     display: inline;
   }
-  .poker-topbar .poker-table-title strong {
+  .poker-topbar .poker-table-title :is(strong, h1) {
     font-size: 16px;
   }
   .poker-utilities {
@@ -1105,16 +1106,6 @@ html[data-theme='tech'] .poker-immersive {
   .poker-utilities,
   .poker-topbar .game-rules-bar {
     order: 2;
-  }
-  .poker-topbar .game-rules-bar:has(.game-rules-panel:not(dialog)) {
-    flex: 1 0 100%;
-  }
-  .poker-topbar .game-rules-bar :is(.game-rules-trigger, .atlas-learn) {
-    padding: 5px 9px;
-    min-height: 40px;
-    min-width: 40px;
-    font-size: 13px;
-    gap: 5px;
   }
   .poker-manifest {
     gap: 16px;
@@ -1209,7 +1200,7 @@ html[data-theme='tech'] .poker-immersive {
     --p-edge: 9px;
   }
   .poker-back {
-    min-height: 34px;
+    font-size: 13px;
   }
   .poker-topbar {
     gap: 2px 4px;
@@ -1366,9 +1357,6 @@ html[data-theme='tech'] .poker-immersive {
     width: 17px;
     height: 17px;
   }
-  .poker-topbar .game-rules-mark {
-    display: none;
-  }
   .poker-utilities .poker-fullscreen-button {
     display: none;
   }
@@ -1416,7 +1404,7 @@ html[data-theme='tech'] .poker-immersive {
     min-width: 15px;
     line-height: 15px;
   }
-  .poker-table-title strong {
+  .poker-table-title :is(strong, h1) {
     letter-spacing: 0;
   }
   .poker-size-presets button {
@@ -1424,12 +1412,6 @@ html[data-theme='tech'] .poker-immersive {
   }
 }
 @media (max-width: 355px) {
-  .poker-topbar .game-rules-label {
-    display: none;
-  }
-  .poker-topbar .game-rules-mark {
-    display: grid;
-  }
   .poker-topbar .poker-utilities button {
     min-width: 40px;
   }

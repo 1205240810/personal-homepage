@@ -5,7 +5,7 @@
   --bz-post: #fff9e8;
   --bz-line: #d8bd8e;
   --bz-ink: #382818;
-  --bz-merch: url('/art/arcade/atlas/quay.webp');
+  --bz-merch: url('/art/arcade/atlas/web/quay.webp');
 }
 html[data-theme='tech'] .bazaar {
   --bz-wood: #142a34;

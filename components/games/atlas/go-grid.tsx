@@ -169,9 +169,7 @@ export function GoGrid({
       >
         <StoneLines size={n} />
         {Array.from({ length: n * n }, (_, p) => {
-          const x = p % n,
-            y = Math.floor(p / n),
-            c = cells[p],
+          const c = cells[p],
             owner = territory?.[p] ?? 0,
             weight = ownership?.[p] ?? 0;
           const cls = [
@@ -206,16 +204,6 @@ export function GoGrid({
               onFocus={() => aim(p)}
               onKeyDown={(e) => onKey(e, p)}
             >
-              {x === 0 && (
-                <i className="go-number" aria-hidden="true">
-                  {n - y}
-                </i>
-              )}
-              {y === n - 1 && (
-                <i className="go-letter" aria-hidden="true">
-                  {coordName(n, p)[0]}
-                </i>
-              )}
               {!!c && (
                 <span
                   className={`go-stone ${c === BLACK ? 'is-black' : 'is-white'}${dead.has(p) ? ' is-dead' : ''}${last === p ? ' is-last' : ''}${target === p ? ' is-goal' : ''}`}

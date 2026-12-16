@@ -1,5 +1,6 @@
 'use client';
 
+import { RoomBack } from './room-back';
 import { GameRules } from './game-rules';
 import { Lesson } from './atlas/lesson';
 import {
@@ -13,7 +14,6 @@ import {
 /* oxlint-disable nextjs/no-html-link-for-pages -- Full navigation isolates the game lifecycle. */
 import {
   ArrowRight,
-  ArrowLeft,
   Maximize2,
   Minimize2,
   Settings2,
@@ -1885,14 +1885,11 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
       data-dealt={!!state}
       ref={rootRef}
     >
-      <header className="poker-topbar">
-        <a className="poker-back" href={fromExplore ? '/explore' : '/games'}>
-          <ArrowLeft size={16} />
-          <span>{fromExplore ? '返回机甲' : '游戏室'}</span>
-        </a>
+      <nav className="poker-topbar" aria-label="牌桌操作">
+        <RoomBack className="poker-back" fromExplore={fromExplore} />
         <div className="poker-table-title">
           <Anchor size={19} aria-hidden="true" />
-          <strong>德州扑克</strong>
+          {state ? <h1>德州扑克</h1> : <strong>德州扑克</strong>}
           <span>
             {currentConfig.tableSize} 人桌 · {currentConfig.smallBlind}/
             {currentConfig.bigBlind} ·{' '}
@@ -1962,9 +1959,9 @@ export function HoldemLab({ fromExplore = false }: { fromExplore?: boolean }) {
         </div>
         <div className="game-rules-bar">
           <Lesson id="holdem-lab" onActive={readLesson} />
-          <GameRules gameId="holdem-lab" onModal={readRules} notifyInline />
+          <GameRules gameId="holdem-lab" onModal={readRules} />
         </div>
-      </header>
+      </nav>
       <main className="poker-main">
         {!state ? (
           <section className="poker-start" aria-label="远洋牌室">

@@ -1,4 +1,5 @@
 'use client';
+import { createCanvasLoop } from './canvas-loop';
 import {
   useEffect,
   useEffectEvent,
@@ -131,7 +132,7 @@ export function LangtonAnt() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const worldRef = useRef<World | null>(null);
   const viewRef = useRef<View | null>(null);
-  const dirtyRef = useRef(true);
+  const redraw = useRef<() => void>(() => {});
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(
     null,
   );
@@ -190,7 +191,7 @@ export function LangtonAnt() {
         }
       },
     };
-    dirtyRef.current = true;
+    redraw.current();
   });
 
   useEffect(() => {
@@ -232,29 +233,24 @@ export function LangtonAnt() {
       if (camera.current && canvas.clientWidth && canvas.clientHeight)
         viewRef.current = zoomView(canvas, worldRef.current ?? initial);
       fit = next;
-      dirtyRef.current = true;
+      redraw.current();
     };
     resize();
     const ro =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     ro?.observe(canvas);
-    let raf = 0;
     let lastUi = 0;
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
       const w = worldRef.current;
-      if (!w) return;
+      if (!w) return false;
       const l = live.current;
       if (l.running && w.ants.length) {
         stepWorld(w, l.speed);
-        dirtyRef.current = true;
         if (now - lastUi > 120) {
           lastUi = now;
           l.onTick(w);
         }
       }
-      if (!dirtyRef.current) return;
-      dirtyRef.current = false;
       paintWorld(img.data, w, palette);
       octx.putImageData(img, 0, 0);
       const dpr = canvas.width / Math.max(1, canvas.clientWidth);
@@ -289,10 +285,12 @@ export function LangtonAnt() {
       );
       antGrid(ctx, v, w, tech, canvas.clientWidth, canvas.clientHeight);
       drawAnt(ctx, v, w, tech);
+      return l.running && w.ants.length > 0;
     };
-    raf = requestAnimationFrame(frame);
+    const loop = createCanvasLoop(frame);
+    redraw.current = loop.request;
     return () => {
-      cancelAnimationFrame(raf);
+      loop.dispose();
       ro?.disconnect();
     };
   }, [theme, ruleText]);
@@ -302,7 +300,7 @@ export function LangtonAnt() {
     setAutomatic(auto);
     if (auto && canvasRef.current)
       viewRef.current = zoomView(canvasRef.current, world());
-    dirtyRef.current = true;
+    redraw.current();
   }
   function zoomBy(f: number, px?: number, py?: number) {
     lens(false);
@@ -313,12 +311,12 @@ export function LangtonAnt() {
     const cell = Math.max(0.5, Math.min(40, v.cell * f));
     const k = cell / v.cell;
     viewRef.current = { cell, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k };
-    dirtyRef.current = true;
+    redraw.current();
   }
   function fit() {
     lens(false);
     if (canvasRef.current) viewRef.current = fitView(canvasRef.current);
-    dirtyRef.current = true;
+    redraw.current();
   }
   const zoomWheel = useEffectEvent(zoomBy);
   useEffect(() => {
@@ -349,7 +347,7 @@ export function LangtonAnt() {
     setRunning(false);
     setHighway(null);
     setStats({ steps: 0, ants: 1 });
-    dirtyRef.current = true;
+    redraw.current();
   }
   function applyRule(text: string) {
     const r = parseRule(text);
@@ -382,7 +380,7 @@ export function LangtonAnt() {
     cue(n === 1 ? 'tick' : 'move', point(w).state);
     stepWorld(w, n);
     live.current.onTick(w);
-    dirtyRef.current = true;
+    redraw.current();
   }
   function placeAnt(x: number, y: number) {
     const w = world();
@@ -396,7 +394,7 @@ export function LangtonAnt() {
     setHighway(null);
     setStudy(null);
     cue('place', w.ants.length);
-    dirtyRef.current = true;
+    redraw.current();
     setAnnounce(`放下第 ${w.ants.length} 只蚂蚁，位置 (${x}, ${y})`);
   }
   function onPointerDown(e: RPointerEvent<HTMLCanvasElement>) {
@@ -421,7 +419,7 @@ export function LangtonAnt() {
       x: d.vx + e.clientX - d.x,
       y: d.vy + e.clientY - d.y,
     };
-    dirtyRef.current = true;
+    redraw.current();
   }
 
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});

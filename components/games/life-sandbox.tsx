@@ -1,6 +1,8 @@
 'use client';
+import { createCanvasLoop } from './canvas-loop';
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -75,7 +77,7 @@ type Sim = {
   trail: Uint8Array;
   seed: Board | null;
   view: View;
-  dirty: boolean;
+  redraw: () => void;
   hover: [number, number] | null;
 };
 type Today = { year: number; month: number; day: number };
@@ -158,7 +160,7 @@ function makeSim(mode: Mode): Sim {
     trail: new Uint8Array(board.cells.length),
     seed: null,
     view: { cell: 8, x: 0, y: 0 },
-    dirty: true,
+    redraw: () => {},
     hover: null,
   };
 }
@@ -169,7 +171,7 @@ function resizeCanvas(canvas: HTMLCanvasElement, s: Sim, previous: View) {
   canvas.height = Math.round(canvas.clientHeight * dpr);
   const next = fittedView(s, canvas);
   s.view = resizedView(s.view, previous, next, s.board.width, s.board.height);
-  s.dirty = true;
+  s.redraw();
   return next;
 }
 function fittedView(s: Sim, c: HTMLCanvasElement): View {
@@ -201,11 +203,11 @@ function focusZone(s: Sim, c: HTMLCanvasElement, challenge: Challenge) {
     x: c.clientWidth / 2 - (z.x + z.width / 2) * cell,
     y: c.clientHeight / 2 - (z.y + z.height / 2) * cell,
   };
-  s.dirty = true;
+  s.redraw();
 }
 function fitView(s: Sim, c: HTMLCanvasElement) {
   s.view = fittedView(s, c);
-  s.dirty = true;
+  s.redraw();
 }
 
 /** Cells on the segment between two grid points (Bresenham). */
@@ -297,7 +299,10 @@ export function LifeSandbox({
 
   const speedIndex = speedPick ?? (reduced ? 1 : 4);
   const speed = SPEEDS[speedIndex];
-  const daily = ready ? dailyChallenge(today) : null;
+  const daily = useMemo(
+    () => (ready ? dailyChallenge(today) : null),
+    [ready, today],
+  );
   const challenge: Challenge | null =
     mode !== 'challenge'
       ? null
@@ -314,7 +319,7 @@ export function LifeSandbox({
   }
   function sync() {
     const s = sim();
-    s.dirty = true;
+    s.redraw();
     setCounts((prev) => {
       const pop = population(s.board);
       return prev.population === pop ? prev : { ...prev, population: pop };
@@ -333,7 +338,7 @@ export function LifeSandbox({
     const cell = Math.max(MIN_CELL, Math.min(MAX_CELL, v.cell * factor));
     const k = cell / v.cell;
     s.view = { cell, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k };
-    s.dirty = true;
+    s.redraw();
   }
 
   // Canvas size + render loop + simulation clock. Runs once per board/mode.
@@ -369,8 +374,18 @@ export function LifeSandbox({
       turns,
       cursor,
     };
-    if (simRef.current) simRef.current.dirty = true;
-  });
+    simRef.current?.redraw();
+  }, [
+    running,
+    speed,
+    effectiveWrap,
+    challenge,
+    tool,
+    traces,
+    patternId,
+    turns,
+    cursor,
+  ]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -390,7 +405,7 @@ export function LifeSandbox({
     ro?.observe(canvas);
     const recolor = () => {
       colors = readColors(canvas);
-      s.dirty = true;
+      s.redraw();
     };
     window.addEventListener(THEME_EVENT, recolor);
     const mo = new MutationObserver(recolor);
@@ -399,10 +414,7 @@ export function LifeSandbox({
       attributeFilter: ['data-theme'],
     });
 
-    let raf = 0;
-    let last = performance.now();
     let acc = 0;
-    let lastCount = 0;
     const draw = () => {
       if (!ctx || !canvas.clientWidth || !canvas.clientHeight) return;
       const dpr = canvas.width / Math.max(1, canvas.clientWidth);
@@ -545,14 +557,11 @@ export function LifeSandbox({
         ctx.lineWidth = 1;
       }
     };
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      const dt = Math.min(250, now - last);
-      last = now;
+    const loop = createCanvasLoop((_now, elapsed, changed) => {
+      let steps = 0;
       if (runningRef.current) {
-        acc += dt;
+        acc += Math.min(250, elapsed);
         const interval = 1000 / speedRef.current;
-        let steps = 0;
         while (acc >= interval && steps < 4) {
           advance(s, wrapRefLive.current);
           acc -= interval;
@@ -560,26 +569,20 @@ export function LifeSandbox({
         }
         if (acc > interval) acc = 0;
         if (steps) {
-          s.dirty = true;
-          lastCount += steps;
-          const added = lastCount;
-          lastCount = 0;
           const pop = population(s.board);
           setCounts((p) => ({
-            generation: p.generation + added,
+            generation: p.generation + steps,
             population: pop,
           }));
           if (!pop) setRunning(false);
         }
       } else acc = 0;
-      if (s.dirty) {
-        s.dirty = false;
-        draw();
-      }
-    };
-    raf = requestAnimationFrame(frame);
+      if (changed || steps) draw();
+      return runningRef.current;
+    });
+    s.redraw = loop.request;
     return () => {
-      cancelAnimationFrame(raf);
+      loop.dispose();
       ro?.disconnect();
       mo.disconnect();
       window.removeEventListener(THEME_EVENT, recolor);
@@ -601,7 +604,7 @@ export function LifeSandbox({
       setSeedCount(population(s.board));
     }
     advance(s, effectiveWrap);
-    s.dirty = true;
+    s.redraw();
     setCounts((p) => ({
       generation: p.generation + 1,
       population: population(s.board),
@@ -639,7 +642,7 @@ export function LifeSandbox({
       else fitView(s, canvasRef.current);
     }
     s.seed = null;
-    s.dirty = true;
+    s.redraw();
     setRunning(false);
     setResult(null);
     resetCounts();
@@ -676,7 +679,7 @@ export function LifeSandbox({
     };
     s.seed = cloneBoard(s.board);
     setSeedCount(population(s.board));
-    s.dirty = true;
+    s.redraw();
     setWelcome(false);
     setStudy(id);
     setTool('draw');
@@ -705,7 +708,7 @@ export function LifeSandbox({
       y: (c.clientHeight - height * cell) / 2,
     };
     s.seed = null;
-    s.dirty = true;
+    s.redraw();
     setCursor([x, y]);
     resetCounts();
     setAnnounce('已放入滑翔机，播放或单步观察它移动');
@@ -734,7 +737,7 @@ export function LifeSandbox({
       }
     } else
       randomize(s.board, 0.22, lifeRandom((Math.random() * 2 ** 32) >>> 0));
-    s.dirty = true;
+    s.redraw();
     resetCounts();
     setAnnounce('已随机铺满');
   }
@@ -745,7 +748,7 @@ export function LifeSandbox({
     s.board = cloneBoard(s.seed);
     s.spare = new Uint8Array(s.board.cells.length);
     s.seed = null;
-    s.dirty = true;
+    s.redraw();
     setRunning(false);
     resetCounts();
     setAnnounce('回到第 0 代');
@@ -776,7 +779,7 @@ export function LifeSandbox({
       if (nextChallenge && canvasRef.current)
         focusZone(sim(), canvasRef.current, nextChallenge);
       sim().seed = null;
-      sim().dirty = true;
+      sim().redraw();
       setCounts({ generation: 0, population: 0 });
     }
   }
@@ -813,7 +816,7 @@ export function LifeSandbox({
       s.trail[i] = 0;
     }
     s.board.cells[i] = value ? 1 : 0;
-    s.dirty = true;
+    s.redraw();
   }
   function stampAt(x: number, y: number) {
     const s = sim();
@@ -923,7 +926,7 @@ export function LifeSandbox({
       const mx = (a.x + b.x) / 2 - r.left,
         my = (a.y + b.y) / 2 - r.top;
       s.view = { cell, x: mx - (p.cx - p.vx) * k, y: my - (p.cy - p.vy) * k };
-      s.dirty = true;
+      s.redraw();
       return;
     }
     if (g.kind === 'pan' && g.panFrom) {
@@ -932,7 +935,7 @@ export function LifeSandbox({
         x: g.panFrom.vx + e.clientX - g.panFrom.x,
         y: g.panFrom.vy + e.clientY - g.panFrom.y,
       };
-      s.dirty = true;
+      s.redraw();
       return;
     }
     const [x, y] = toCell(e);
@@ -947,7 +950,7 @@ export function LifeSandbox({
       (!s.hover || s.hover[0] !== x || s.hover[1] !== y)
     ) {
       s.hover = [x, y];
-      s.dirty = true;
+      s.redraw();
     }
   }
   function onPointerUp(e: ReactPointerEvent<HTMLCanvasElement>) {
@@ -965,7 +968,7 @@ export function LifeSandbox({
     const s = sim();
     if (s.hover) {
       s.hover = null;
-      s.dirty = true;
+      s.redraw();
     }
   }
   // Wheel zoom needs a non-passive listener to stop the page scrolling.
@@ -989,7 +992,7 @@ export function LifeSandbox({
           y: py - (py - s.view.y) * k,
         };
       } else s.view = { ...s.view, x: s.view.x - e.deltaX };
-      s.dirty = true;
+      s.redraw();
     };
     c.addEventListener('wheel', onWheel, { passive: false });
     return () => c.removeEventListener('wheel', onWheel);
@@ -1030,7 +1033,7 @@ export function LifeSandbox({
       }
       setCursor([nx, ny]);
       toolRef.current.showCursor = true;
-      sim().dirty = true;
+      sim().redraw();
       setAnnounce(
         `第 ${ny + 1} 行第 ${nx + 1} 列，${b.cells[ny * b.width + nx] ? '活' : '空'}`,
       );
@@ -1346,7 +1349,7 @@ export function LifeSandbox({
             onContextMenu={(e) => e.preventDefault()}
             onBlur={() => {
               toolRef.current.showCursor = false;
-              if (simRef.current) simRef.current.dirty = true;
+              simRef.current?.redraw();
             }}
           />
           {mode === 'sandbox' && welcome && counts.population === 0 && (
