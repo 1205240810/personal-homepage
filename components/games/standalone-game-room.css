@@ -33,11 +33,7 @@
   display: inline-flex;
   align-items: center;
 }
-.arcade-integrated-game {
-  min-height: calc(100svh - 148px);
-}
 .standalone-room-loading {
-  min-height: calc(100svh - 148px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -78,42 +74,9 @@
   }
 }
 
-.standalone-room .game-rules-bar {
-  padding-block: 8px;
-}
-.standalone-room .trio-back {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  margin-right: auto;
-  padding: 8px 0;
-}
-.standalone-room .trio-back:hover {
-  color: var(--ink);
-}
 .standalone-room-sudoku {
-  --sg-views: url('/art/arcade/atlas/seasons.webp');
   --desk-color: #15594c;
 }
 html[data-theme='tech'] .standalone-room-sudoku {
   --desk-color: #83e9d0;
-}
-.standalone-room:has(:is(.sg-modal-backdrop, .yd-overlay, .st-modal-shade))
-  > .game-rules-bar {
-  z-index: 0;
-}
-@media (max-width: 460px) {
-  .standalone-room .game-rules-bar {
-    gap: 5px;
-    padding-block: 5px;
-  }
-  .standalone-room .game-rules-bar :is(.atlas-learn, .game-rules-trigger) {
-    font-size: 12px;
-    min-height: 40px;
-    padding: 0 7px;
-    gap: 4px;
-  }
-  .standalone-room .trio-back {
-    font-size: 13px;
-  }
 }

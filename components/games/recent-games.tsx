@@ -1,7 +1,9 @@
 'use client';
 /* oxlint-disable nextjs/no-html-link-for-pages -- Full-document navigation matches the game room cards. */
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { History } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowUpRight, History, X } from 'lucide-react';
+import { useGameDialog } from './atlas/use-game-dialog';
+import './atlas/sound.css';
 import { getGame, type GameId } from '@/lib/games/catalog';
 import {
   RECENT_GAMES_KEY,
@@ -46,37 +48,76 @@ export function RecentGames({
 }) {
   // The raw string is a stable snapshot; it is parsed during render.
   const raw = useSyncExternalStore(subscribe, readRecentRaw, serverSnapshot);
-  const [now] = useState(() => Date.now());
   const recent = parseRecent(raw);
   if (!recent.length) return null;
+  return <HistoryList recent={recent} fromExplore={fromExplore} />;
+}
+
+function HistoryList({
+  recent,
+  fromExplore,
+}: {
+  recent: ReturnType<typeof parseRecent>;
+  fromExplore: boolean;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  const dialog = useGameDialog();
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <section className="room-recent" aria-labelledby="room-recent-title">
-      <h2 id="room-recent-title">
-        <History size={15} strokeWidth={1.6} aria-hidden="true" />
+    <>
+      <button
+        type="button"
+        className="room-history"
+        ref={trigger}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setNow(Date.now());
+          dialog.current?.showModal();
+        }}
+      >
+        <History size={16} aria-hidden="true" />
         最近玩过
-      </h2>
-      <ul>
-        {recent.map((item) => {
-          const definition = getGame(item.id);
-          const game =
-            item.online && definition.online ? definition.online : definition;
-          return (
-            <li key={item.id}>
-              <a href={`${game.href}${fromExplore ? '?from=explore' : ''}`}>
-                <span
-                  aria-hidden="true"
-                  className="room-mini"
-                  style={{
-                    backgroundImage: `url(/art/arcade/atlas/${item.id}-sm.webp)`,
-                  }}
-                />
-                <strong>{game.title}</strong>
-                <span>{relativeDay(item.at, now)}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+      </button>
+      <dialog
+        className="atlas-pop room-recent"
+        ref={dialog}
+        onClose={() => trigger.current?.focus({ preventScroll: true })}
+        aria-labelledby="room-recent-title"
+      >
+        <div className="atlas-pop-head">
+          <h2 id="room-recent-title">最近玩过</h2>
+          <button
+            type="button"
+            aria-label="关闭最近玩过"
+            onClick={() => dialog.current?.close()}
+          >
+            <X size={19} aria-hidden="true" />
+          </button>
+        </div>
+        <ul>
+          {recent.map((item) => {
+            const definition = getGame(item.id);
+            const game =
+              item.online && definition.online ? definition.online : definition;
+            return (
+              <li key={item.id}>
+                <a href={`${game.href}${fromExplore ? '?from=explore' : ''}`}>
+                  <span
+                    aria-hidden="true"
+                    className="room-mini"
+                    style={{
+                      backgroundImage: `url(/art/arcade/atlas/${item.id}-sm.webp)`,
+                    }}
+                  />
+                  <strong>{game.title}</strong>
+                  <span>{relativeDay(item.at, now)}</span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </dialog>
+    </>
   );
 }

@@ -15,6 +15,11 @@ html[data-theme='tech'] .expedition {
   --ex-type: #f4ede1;
   --ex-ink: #e2bd8d;
 }
+@media (max-width: 640px) {
+  .expedition {
+    --ex-print: url('/art/arcade/atlas/web/silkroad.webp');
+  }
+}
 .expedition .r0 {
   --c: #a72e24;
 }

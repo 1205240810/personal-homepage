@@ -165,7 +165,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .optic-arm {
-    transition: transform 0.23s cubic-bezier(0.22, 1.37, 0.56, 1);
+    transition: transform 0.18s var(--ease);
   }
   .laser-piece.is-mine .optic-arm {
     animation: optic-set 0.16s ease-out;
@@ -174,12 +174,12 @@
     animation: optic-bloom 0.46s ease-out;
   }
   .laser-beam line:last-child {
-    animation: optic-beat 2.5s ease-in-out infinite;
+    animation: optic-beat 0.65s ease-out;
   }
 }
 @keyframes optic-beat {
   50% {
-    opacity: 0.58;
+    opacity: 0.75;
   }
 }
 @keyframes optic-bloom {
@@ -187,7 +187,7 @@
     transform: scale(0.2);
   }
   62% {
-    transform: scale(1.5);
+    transform: scale(1.15);
   }
 }
 @keyframes optic-set {

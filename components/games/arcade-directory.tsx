@@ -18,6 +18,13 @@ import {
   X,
 } from 'lucide-react';
 import { GAMES, type GameDefinition, type GameId } from '@/lib/games/catalog';
+import {
+  ARCADE_GROUPS as groups,
+  directoryUrl as filterUrl,
+  type ArcadeFilters as Filters,
+  type ArcadeMode as Mode,
+} from '@/lib/games/room-navigation';
+import { isGameKey } from './game-key';
 import { RecentGames } from './recent-games';
 import { ArcadeStick } from './arcade-stick';
 import { SUNNY, SunnyLink } from './sunny-link';
@@ -28,19 +35,14 @@ const modes = {
   online: { name: '联机对战', games: GAMES.filter((g) => g.online) },
   daily: { name: '今日挑战', games: GAMES.filter((g) => g.daily) },
 };
-type Mode = keyof typeof modes;
 const modeIds = Object.keys(modes) as Mode[];
 const asMode = (value?: string | null): Mode =>
   modeIds.find((m) => m === value) ?? 'solo';
-const groups = [
-  '全部',
-  '牌桌与骰子',
-  '棋类',
-  '策略桌游',
-  '解谜',
-  '模拟',
-] as const;
 type Group = (typeof groups)[number];
+const compactGroups = {
+  牌桌与骰子: '牌桌',
+  策略桌游: '桌游',
+};
 const icons = {
   全部: PanelsTopLeft,
   牌桌与骰子: Dices,
@@ -100,6 +102,25 @@ const normalize = (v: string) =>
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[\s’'·-]/g, '');
+// Only the terms change while typing. Index the shelf once, including
+// familiar names and the multiplayer and daily entry points.
+const keywords = new Map(
+  GAMES.map((game) => [
+    game.id,
+    normalize(
+      [
+        game.title,
+        game.id,
+        game.category,
+        ...shelves[game.id],
+        game.online?.title,
+        game.online && '联机 双人',
+        game.daily,
+        game.daily && '今日挑战 每日题',
+      ].join(' '),
+    ),
+  ]),
+);
 const sunnyKeywords = normalize(
   [SUNNY.title, SUNNY.format, SUNNY.aliases, SUNNY.pitch].join(' '),
 );
@@ -127,8 +148,6 @@ function playRandom(cards: GameCard[]) {
   if (cards.length)
     location.assign(cards[Math.floor(Math.random() * cards.length)].href);
 }
-
-type Filters = { mode: Mode; group: Group; query: string };
 
 // Keep filter entries identifiable after a reload or a round trip into a game.
 const filterState = (url: string | URL) => ({
@@ -161,14 +180,6 @@ function readFilters(): Filters {
     url.searchParams.get('group'),
     url.searchParams.get('q'),
   );
-}
-function filterUrl({ mode, group, query }: Filters, fromExplore: boolean) {
-  const params = new URLSearchParams();
-  if (fromExplore) params.set('from', 'explore');
-  if (mode !== 'solo') params.set('mode', mode);
-  if (group !== '全部') params.set('group', group);
-  if (query) params.set('q', query);
-  return params.size ? '/games?' + params.toString() : '/games';
 }
 
 export function ArcadeDirectory({
@@ -239,19 +250,7 @@ export function ArcadeDirectory({
     terms.every((term) => sunnyKeywords.includes(term));
   const sunnyResult = sunnyMatch && group === '全部';
   const searchResults = modes[mode].games.filter((game) => {
-    const [shelf, caption, aliases] = shelves[game.id];
-    const words = normalize(
-      [
-        game.title,
-        game.id,
-        game.category,
-        shelf,
-        caption,
-        aliases,
-        game.online?.title,
-        game.daily,
-      ].join(' '),
-    );
+    const words = keywords.get(game.id)!;
     return terms.every((t) => words.includes(t));
   });
   const byGroup = (category: Group) =>
@@ -296,7 +295,20 @@ export function ArcadeDirectory({
               type="search"
               aria-label="搜索游戏"
               placeholder="搜索游戏或玩法"
+              enterKeyHint="search"
               value={query}
+              onKeyDown={(e) => {
+                if (!isGameKey(e.nativeEvent)) return;
+                if (e.key === 'Escape' && query) {
+                  e.preventDefault();
+                  update({ ...filters, query: '' });
+                }
+                if (
+                  e.key === 'Enter' &&
+                  window.matchMedia?.('(pointer: coarse)').matches
+                )
+                  e.currentTarget.blur();
+              }}
               onChange={(e) => update({ ...filters, query: e.target.value })}
             />
             {query && (
@@ -322,7 +334,6 @@ export function ArcadeDirectory({
           </button>
         </div>
       </header>
-      <RecentGames fromExplore={fromExplore} />
       <div className="arcade-tools" ref={modeBar}>
         <nav aria-label="游戏模式" className="arcade-modes">
           {modeIds.map((id) => {
@@ -352,12 +363,24 @@ export function ArcadeDirectory({
             );
           })}
         </nav>
-        {!terms.length && group === '全部' && mode !== 'daily' && <SunnyLink />}
-        <output
-          className={terms.length || group !== '全部' ? undefined : 'sr-only'}
-        >
-          {cards.length} 款游戏
-        </output>
+        <div className="arcade-summary">
+          <output
+            className={terms.length || group !== '全部' ? undefined : 'sr-only'}
+          >
+            {cards.length} 款游戏
+          </output>
+          {!terms.length &&
+            group === '全部' &&
+            (mode === 'daily' ? (
+              <span className="arcade-refresh">
+                <CalendarDays size={16} aria-hidden="true" />
+                每天零点换题
+              </span>
+            ) : (
+              <SunnyLink />
+            ))}
+          <RecentGames fromExplore={fromExplore} />
+        </div>
       </div>
       <div className="arcade-collection">
         <div className="arcade-filters">
@@ -378,8 +401,15 @@ export function ArcadeDirectory({
                   }}
                 >
                   <Icon size={17} aria-hidden="true" />
-                  {g}
-                  <span aria-hidden="true">
+                  {g === '牌桌与骰子' || g === '策略桌游' ? (
+                    <>
+                      <span className="arcade-full">{g}</span>
+                      <span className="arcade-short">{compactGroups[g]}</span>
+                    </>
+                  ) : (
+                    g
+                  )}
+                  <span className="arcade-count">
                     {String(
                       byGroup(g).length + Number(g === '全部' && sunnyMatch),
                     ).padStart(2, '0')}
@@ -390,11 +420,9 @@ export function ArcadeDirectory({
           </fieldset>
         </div>
         <section aria-label={modes[mode].name}>
-          {matches.length > 0 && mode !== 'solo' && (
+          {matches.length > 0 && mode === 'online' && (
             <p className="arcade-help">
-              {mode === 'online'
-                ? '选好游戏后创建房间，或用朋友发来的六位房间码加入。'
-                : '选择一款游戏，直接开始今天的题目。每天零点按本地时间换题。'}
+              选好游戏后创建房间，或输入朋友发来的六位房间码。
             </p>
           )}
           {cards.length ? (
@@ -402,18 +430,23 @@ export function ArcadeDirectory({
               {cards.map((game, i) => (
                 <li key={game.id}>
                   <article className="arcade-print">
-                    <div className="arcade-picture">
+                    <picture className="arcade-picture">
+                      <source
+                        media="(max-width: 600px)"
+                        srcSet={`/art/arcade/atlas/${game.id}-sm.webp`}
+                      />
                       <img
                         src={'/art/arcade/atlas/' + game.id + '-sm.webp'}
                         srcSet={`/art/arcade/atlas/${game.id}-sm.webp 384w, /art/arcade/atlas/${game.id}.webp 750w`}
-                        sizes="(max-width: 600px) 34vw, (max-width: 840px) 44vw, (max-width: 1040px) 29vw, (max-width: 1490px) 24vw, 335px"
+                        sizes="(max-width: 840px) 44vw, (max-width: 1040px) 29vw, (max-width: 1440px) 23vw, 335px"
                         alt=""
                         decoding="async"
                         width="750"
                         height="500"
-                        loading={i < 4 ? 'eager' : 'lazy'}
+                        loading={i < 3 ? 'eager' : 'lazy'}
+                        fetchPriority={i < 3 ? 'auto' : 'low'}
                       />
-                    </div>
+                    </picture>
                     <div className="arcade-caption">
                       <h2>
                         <a className="arcade-open" href={game.href}>

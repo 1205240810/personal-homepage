@@ -371,6 +371,8 @@ export function LaserMirrors({
           <button
             type="button"
             aria-label={`镜子 (M)，还剩 ${mirrorsLeft} 块`}
+            aria-keyshortcuts="M"
+            title="镜子 (M)"
             disabled={!level.mirrors}
             aria-pressed={tool === 'mirror'}
             onClick={() => choose('mirror')}
@@ -385,6 +387,8 @@ export function LaserMirrors({
             aria-pressed={tool === 'split'}
             onClick={() => choose('split')}
             aria-label={`分光镜 (S)，还剩 ${splitLeft} 块`}
+            aria-keyshortcuts="S"
+            title="分光镜 (S)"
             disabled={level.splitters === 0}
           >
             <span className="laser-icon" aria-hidden="true">

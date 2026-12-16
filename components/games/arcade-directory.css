@@ -9,9 +9,9 @@
 .arcade-open,
 .arcade-meta,
 .arcade-meta > :is(a, span),
-.room-recent,
-.room-recent h2,
-.room-recent ul,
+.arcade-summary,
+.arcade-refresh,
+.room-history,
 .room-recent a {
   display: flex;
   align-items: center;
@@ -81,10 +81,13 @@ html[data-theme='tech'] .arcade-cover {
   color: var(--ink);
 }
 .arcade-actions {
+  min-width: 0;
   width: min(48%, 460px);
   gap: 12px;
 }
 .arcade-search {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   flex: 1;
   min-width: 0;
   gap: 10px;
@@ -102,7 +105,7 @@ html[data-theme='tech'] .arcade-cover {
   outline-offset: 2px;
 }
 .arcade-search input {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   min-height: 44px;
   border: 0;
@@ -155,22 +158,31 @@ html[data-theme='tech'] .arcade-cover {
   opacity: 0.45;
   cursor: default;
 }
-.room-recent {
-  gap: 0 32px;
-  flex-wrap: wrap;
-  padding-block: 8px;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--line);
+.arcade-summary {
+  gap: clamp(16px, 2vw, 30px);
+  min-height: 44px;
+  font-size: 14px;
+  white-space: nowrap;
 }
-.room-recent h2,
-.room-recent a {
-  gap: 8px;
-  margin: 0;
-  font: 500 14px/1.5 var(--font-sans);
-}
-.room-recent h2,
-.room-recent a span {
+.room-history,
+.arcade-refresh {
+  gap: 7px;
   color: var(--ink-soft);
+}
+.room-history {
+  font: inherit;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.room-history:is(:hover, :focus-visible),
+.room-recent a:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.room-recent h2 {
+  margin: 0;
+  font: 650 18px/1.5 var(--font-sans);
 }
 .room-recent ul,
 .arcade-grid {
@@ -178,29 +190,31 @@ html[data-theme='tech'] .arcade-cover {
   padding: 0;
   margin: 0;
 }
-.room-recent ul {
-  flex-wrap: wrap;
-  gap: 0 26px;
-}
 .room-recent a {
-  min-height: 44px;
+  min-height: 68px;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+}
+.room-recent a strong {
+  font-weight: 600;
+  margin-right: auto;
+}
+.room-recent a span,
+.room-recent a svg {
+  color: var(--ink-soft);
+  font-size: 12px;
+  flex: none;
 }
 .room-mini {
-  width: 36px;
-  height: 32px;
-  border-radius: 5px;
+  width: 60px;
+  height: 44px;
+  border-radius: var(--radius-md);
   background: var(--surface-sunk) center / cover;
 }
-.room-recent a:hover strong,
 .arcade-online:hover {
-  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.room-recent a span {
-  font-size: 12px;
-}
-
 .arcade-tools {
   gap: 14px;
   border-bottom: 1px solid var(--line-strong);
@@ -219,10 +233,6 @@ html[data-theme='tech'] .arcade-cover {
   height: 40px;
   border-radius: var(--radius-sm);
   background: center 54%/cover url('/art/arcade/atlas/sunny-sm.webp');
-  transition: transform var(--dur) var(--ease);
-}
-.arcade-tools .sunny-link:hover::before {
-  transform: rotate(-3deg);
 }
 .arcade-tools .sunny-link strong {
   font-size: 16px;
@@ -242,7 +252,7 @@ html[data-theme='tech'] .arcade-cover {
   transition: color var(--dur-fast);
 }
 .arcade-modes a span,
-.arcade-filters button span {
+.arcade-filters .arcade-count {
   font: 500 13px/1 var(--font-mono);
   color: var(--ink-faint);
 }
@@ -254,7 +264,7 @@ html[data-theme='tech'] .arcade-cover {
   font-weight: 700;
 }
 .arcade-modes a[aria-current] span,
-.arcade-filters button[aria-pressed='true'] span {
+.arcade-filters button[aria-pressed='true'] .arcade-count {
   color: var(--accent);
 }
 .arcade-modes a[aria-current]::after {
@@ -281,6 +291,9 @@ html[data-theme='tech'] .arcade-cover {
   border: 0;
   min-width: 0;
 }
+.arcade-filters .arcade-short {
+  display: none;
+}
 .arcade-filters button {
   position: relative;
   width: 100%;
@@ -296,7 +309,7 @@ html[data-theme='tech'] .arcade-cover {
     color var(--dur-fast),
     background var(--dur-fast);
 }
-.arcade-filters button span {
+.arcade-filters .arcade-count {
   margin-left: auto;
 }
 .arcade-filters button[aria-pressed='true'] {
@@ -324,6 +337,7 @@ html[data-theme='tech'] .arcade-cover {
   height: 100%;
 }
 .arcade-picture {
+  display: block;
   overflow: hidden;
   background: var(--surface-sunk);
   border-radius: 8px;
@@ -366,6 +380,9 @@ html[data-theme='tech'] .arcade-cover {
   position: absolute;
   inset: 0;
 }
+.games-shell .arcade-open:focus-visible {
+  outline: none;
+}
 .arcade-open:focus-visible::after {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
@@ -398,11 +415,11 @@ html[data-theme='tech'] .arcade-cover {
 .arcade-online::before {
   content: '';
   position: absolute;
-  inset: -11px -6px;
+  inset: -7px -5px -14px;
 }
 @media (hover: hover) {
-  .arcade-print:hover .arcade-picture img {
-    transform: scale(1.04);
+  .arcade-print:has(.arcade-open:hover) .arcade-picture img {
+    transform: scale(1.018);
   }
   .arcade-open:hover,
   .arcade-open:hover svg {
@@ -435,7 +452,7 @@ html[data-theme='tech'] .arcade-cover {
     padding: 0 12px;
     justify-content: center;
   }
-  .arcade-filters button span,
+  .arcade-filters .arcade-count,
   .arcade-filters button svg {
     display: none;
   }
@@ -489,44 +506,49 @@ html[data-theme='tech'] .arcade-cover {
   .arcade-tools .sunny-link strong {
     font-size: 14px;
   }
-  .room-recent {
-    gap: 0 20px;
-    padding: 6px 0;
-    margin-bottom: 0;
-    border-top: 0;
+  .arcade-summary {
+    gap: 14px;
   }
-  .room-recent ul {
-    gap: 0 16px;
+  .arcade-tools .sunny-link span {
+    display: none;
   }
-  .room-recent a {
+}
+@media (max-width: 680px) {
+  .arcade-tools {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0;
+  }
+  .arcade-summary {
+    justify-content: space-between;
+    gap: 8px;
     font-size: 13px;
+  }
+  .arcade-tools .sunny-link span {
+    display: inline;
+    font-size: 12px;
+  }
+  .arcade-tools .sunny-link::before,
+  .arcade-tools .sunny-link svg:last-child {
+    display: none;
+  }
+  .arcade-tools .sunny-link svg:first-child {
+    display: block;
+    width: 22px;
   }
 }
 @media (max-width: 600px) {
-  .arcade-tools {
-    flex-wrap: wrap;
-    gap: 0;
-  }
-  .arcade-tools .sunny-link {
-    order: -1;
-    margin: 0 0 3px;
-    width: 100%;
-    gap: 10px;
-  }
-  .arcade-tools .sunny-link svg:last-child {
-    margin-left: auto;
-  }
-  .arcade-tools .sunny-link::before {
-    width: 64px;
-    height: 40px;
-  }
   .arcade-cover {
+    --arcade-art: url('/art/arcade/atlas/web/day.webp');
     min-height: 0;
     background: none;
     padding: 0;
     gap: 12px;
     margin: 14px 0 10px;
     overflow: visible;
+  }
+  html[data-theme='tech'] .arcade-cover {
+    --arcade-art: url('/art/arcade/atlas/web/night.webp');
   }
   .arcade-cover::before {
     top: 0;
@@ -576,13 +598,6 @@ html[data-theme='tech'] .arcade-cover {
     font-size: 16px;
     gap: 6px;
     min-height: 52px;
-  }
-  .arcade-tools output {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   .arcade-collection {
     gap: 0;
@@ -645,14 +660,12 @@ html[data-theme='tech'] .arcade-cover {
     font-size: 12px;
   }
 }
-@media (max-width: 355px) {
-  .arcade-filters fieldset {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+@media (max-width: 384px) {
+  .arcade-filters .arcade-short {
+    display: inline;
   }
-  .arcade-filters button:is(:first-of-type, :last-of-type) {
-    justify-content: center;
-    padding: 0;
+  .arcade-filters .arcade-full {
+    display: none;
   }
   .arcade-modes a {
     font-size: 14px;
@@ -663,5 +676,22 @@ html[data-theme='tech'] .arcade-cover {
 
   .arcade-shuffle {
     padding-inline: 10px;
+  }
+  .room-recent a {
+    gap: 8px;
+    font-size: 14px;
+  }
+  .room-mini {
+    width: 46px;
+    height: 36px;
+  }
+}
+@media (max-width: 355px) {
+  .arcade-search {
+    padding-left: 10px;
+  }
+  .arcade-shuffle svg,
+  .room-recent a svg {
+    display: none;
   }
 }

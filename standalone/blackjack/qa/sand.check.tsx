@@ -6,6 +6,7 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createCanvasLoop } from '../../../components/games/canvas-loop';
 import { FallingSand } from '../../../components/games/sand';
 import { SAND_SAVE_KEY } from '../../../lib/games/sand';
 
@@ -22,6 +23,51 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it('合并画布请求，切到后台后不补算离开期间的时间，销毁后不再排帧', () => {
+  let serial = 0;
+  const frames = new Map<number, FrameRequestCallback>();
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((fn) => {
+    frames.set(++serial, fn);
+    return serial;
+  });
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+    frames.delete(id);
+  });
+  const visibility = vi.spyOn(document, 'hidden', 'get');
+  visibility.mockReturnValue(false);
+  const tick = (now: number) => {
+    expect(frames.size).toBe(1);
+    const [id, fn] = [...frames][0];
+    frames.delete(id);
+    fn(now);
+  };
+  const draw = vi.fn(() => true);
+  const loop = createCanvasLoop(draw);
+  try {
+    loop.request();
+    loop.request();
+    tick(10);
+    tick(26);
+    expect(draw.mock.calls).toEqual([
+      [10, 0, true],
+      [26, 16, false],
+    ]);
+    visibility.mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    loop.request();
+    expect(frames.size).toBe(0);
+    visibility.mockReturnValue(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    tick(2100);
+    expect(draw).toHaveBeenLastCalledWith(2100, 0, true);
+  } finally {
+    loop.dispose();
+  }
+  loop.request();
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(frames.size).toBe(0);
 });
 
 describe('落沙模拟', () => {
@@ -49,14 +95,17 @@ describe('落沙模拟', () => {
     vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
       frames.delete(id);
     });
-    const advance = () =>
+    let now = 0;
+    const advance = () => {
+      // Each edit coalesces into one frame. Idle time must stay unscheduled.
+      expect(frames.size).toBe(1);
       act(() => {
-        for (let i = 0; i < 15; i++) {
-          const [id, callback] = [...frames][0];
-          frames.delete(id);
-          callback(i * 16);
-        }
+        const [id, callback] = [...frames][0];
+        frames.delete(id);
+        callback((now += 16));
       });
+      expect(frames.size).toBe(0);
+    };
     render(<FallingSand />);
     key(' ');
     advance();

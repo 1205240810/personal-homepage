@@ -1,3 +1,4 @@
+import { preloadTable } from '@/components/games/table-art';
 import { preload } from 'react-dom';
 import { RecentGameMark } from '@/components/games/recent-games';
 import { StandaloneGameRoom } from '@/components/games/standalone-game-room';
@@ -13,8 +14,11 @@ export default async function StudPage({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { from } = await searchParams;
-  preload('/art/arcade/atlas/nightingale.webp', { as: 'image' });
-  preload('/art/arcade/atlas/opera.webp', { as: 'image' });
+  preload('/art/arcade/atlas/web/nightingale.webp', {
+    as: 'image',
+    fetchPriority: 'low',
+  });
+  preloadTable('opera');
   return (
     <>
       <RecentGameMark gameId="stud" />

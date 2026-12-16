@@ -638,7 +638,7 @@ export function StudGame({
   const inactive = paused || hidden || modalOpen || hostPaused;
   const audioInactive = useRef(inactive);
   const audio = useRef<GameAudio | null>(null),
-    root = useRef<HTMLDivElement>(null),
+    root = useRef<HTMLElement>(null),
     modal = useRef<HTMLDialogElement>(null),
     reviewPanel = useRef<HTMLElement>(null),
     current = useRef(g),
@@ -946,7 +946,7 @@ export function StudGame({
   const playerReviews = g.reviews.filter((r) => r.seat === 0),
     aiReviews = g.reviews.filter((r) => r.seat === 1);
   return (
-    <div
+    <main
       className={`stud-game ${!paused && ['ready', 'complete'].includes(g.phase) ? 'st-lobby ' : ''}${className}`}
       ref={root}
       tabIndex={-1}
@@ -1013,7 +1013,7 @@ export function StudGame({
               浏览器未能保存进度；请保持本页打开，刷新可能丢失本局。
             </output>
           )}
-          <div className="st-soundbar" aria-label="桌边音乐">
+          <fieldset className="st-soundbar" aria-label="桌边音乐">
             <i aria-hidden="true" className="st-record" style={mural(6)} />
             <button
               className="st-music-toggle"
@@ -1023,7 +1023,9 @@ export function StudGame({
               onClick={() => void toggleAudio('music', !music)}
             >
               <span aria-hidden="true">♫</span>
-              {audioBusy ? '正在开启' : music ? '音乐 开' : '音乐 关'}
+              <span aria-hidden="true">
+                {audioBusy ? '正在开启' : music ? '音乐 开' : '音乐 关'}
+              </span>
             </button>
             <button
               aria-label={sfx ? '关闭牌桌音效' : '打开牌桌音效'}
@@ -1032,7 +1034,7 @@ export function StudGame({
               aria-pressed={sfx}
               onClick={() => void toggleAudio('sfx', !sfx)}
             >
-              音效 {sfx ? '开' : '关'}
+              <span aria-hidden="true">音效 {sfx ? '开' : '关'}</span>
             </button>
             <label htmlFor={musicId}>音量</label>
             <input
@@ -1047,14 +1049,14 @@ export function StudGame({
             />
             <output htmlFor={musicId}>{Math.round(musicVolume * 100)}%</output>
             <small>{music && inactive ? '暂停中' : '《夜莺小夜曲》'}</small>
-          </div>
+          </fieldset>
         </div>
         {audioError && !settings && (
           <output className="st-audio-warning">
             声音暂时无法开启，可以再试；牌局不受影响。
           </output>
         )}
-        <main className="st-layout">
+        <div className="st-layout">
           <section
             className={'st-table' + (g.phase === 'ready' ? ' st-before' : '')}
             aria-label="五张梭哈牌桌"
@@ -1259,10 +1261,7 @@ export function StudGame({
                 </small>
               </div>
             </div>
-            <div
-              className="st-bankbar"
-              aria-label={`你的筹码 ${g.stacks[0]}，对手筹码 ${g.stacks[1]}`}
-            >
+            <div className="st-bankbar" aria-hidden="true">
               <i style={{ width: `${g.stacks[0] / 10}%` }} />
             </div>
           </section>
@@ -1530,7 +1529,7 @@ export function StudGame({
               </ol>
             </details>
           </aside>
-        </main>
+        </div>
         {review && g.phase === 'complete' && (
           <section
             className="st-review"
@@ -1831,7 +1830,7 @@ export function StudGame({
           </button>
         </div>
       )}
-    </div>
+    </main>
   );
 }
 export default StudGame;

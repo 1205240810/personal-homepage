@@ -1,5 +1,27 @@
+/* Reserve the playable area while the saved game and its styles load. The
+   header and toolbar together occupy 140, 126 or 120px at these widths. */
+.standalone-room,
+.blackjack-room-shell {
+  --table-space: calc(100svh - 140px);
+}
+@media (max-width: 900px) {
+  .standalone-room,
+  .blackjack-room-shell {
+    --table-space: calc(100svh - 126px);
+  }
+}
+@media (max-width: 640px) {
+  .standalone-room,
+  .blackjack-room-shell {
+    --table-space: calc(100svh - 120px);
+  }
+}
+.standalone-room :is(.standalone-room-loading, .arcade-integrated-game),
+.blackjack-room-shell :is(.blackjack-room-loading, .bj-lobby) {
+  min-height: var(--table-space);
+}
+
 .standalone-room-yahtzee {
-  --yd-views: url('/art/arcade/atlas/regatta.webp');
   --desk-color: #135e87;
 }
 html[data-theme='tech'] .standalone-room-yahtzee {
@@ -7,7 +29,7 @@ html[data-theme='tech'] .standalone-room-yahtzee {
 }
 .standalone-room-stud {
   --st-opera: url('/art/arcade/atlas/opera.webp');
-  --st-scenes: url('/art/arcade/atlas/nightingale.webp');
+  --st-scenes: url('/art/arcade/atlas/web/nightingale.webp');
   --desk-color: #8b2e46;
 }
 html[data-theme='tech'] .standalone-room-stud {
@@ -15,6 +37,15 @@ html[data-theme='tech'] .standalone-room-stud {
 }
 
 .blackjack-room-shell {
-  --bj-views: url('/art/arcade/atlas/astrolabe.webp');
+  --bj-views: url('/art/arcade/atlas/web/astrolabe.webp');
   --bj-sky: url('/art/arcade/atlas/equinox.webp');
+}
+
+@media (max-width: 640px) {
+  .standalone-room-stud {
+    --st-opera: url('/art/arcade/atlas/web/opera.webp');
+  }
+  .blackjack-room-shell {
+    --bj-sky: url('/art/arcade/atlas/web/equinox.webp');
+  }
 }

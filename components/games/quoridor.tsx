@@ -145,7 +145,7 @@ export function QuoridorPlayers({
           ) : (
             <ArrowDown size={15} aria-hidden="true" />
           )}
-          <span className="qd-stock" aria-label={`剩余 ${state.left[p]} 块墙`}>
+          <span className="qd-stock" aria-hidden="true">
             {Array.from({ length: WALLS }, (_, k) => (
               <b
                 key={k}
@@ -153,7 +153,10 @@ export function QuoridorPlayers({
               />
             ))}
           </span>
-          <span className="kit-help">墙 {state.left[p]}</span>
+          <span className="kit-help">
+            墙 {state.left[p]}
+            <span className="sr-only"> 块剩余</span>
+          </span>
         </span>
       ))}
     </div>

@@ -151,6 +151,13 @@ html[data-theme='tech'] .sg {
   border: 2px solid var(--sg-paper);
   box-shadow: 0 0 0 1px var(--sg-grid);
 }
+.sg-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .sg .sg-tour {
   gap: 6px;
 }
@@ -429,6 +436,12 @@ html[data-theme='tech'] .sg {
 }
 .sg-tools small {
   font-size: 12px;
+}
+.sg-keypad {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin-inline: 0;
 }
 .sg-keypad,
 .sg-check > div {

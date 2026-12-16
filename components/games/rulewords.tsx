@@ -307,8 +307,9 @@ export function RuleWords() {
               style={{
                 transform: `translate(${o.x * 100}%, ${o.y * 100}%)${o.word ? ' scale(0.86)' : ''}`,
               }}
+              role={o.word ? undefined : 'img'}
               title={describe(o)}
-              aria-label={describe(o)}
+              aria-label={o.word ? undefined : describe(o)}
               data-long={(o.word && WORD_NAMES[o.word].length > 1) || undefined}
             >
               {o.word ? WORD_NAMES[o.word] : <TypePiece piece={o.thing!} />}

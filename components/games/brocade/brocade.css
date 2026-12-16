@@ -57,6 +57,11 @@ html[data-theme='tech'] .brocade {
   box-shadow: inset 0 0 0 1px #33233428;
   border-radius: 5px;
 }
+@media (max-width: 640px) {
+  .bc-swatch {
+    background-image: url('/art/arcade/atlas/web/damask.webp');
+  }
+}
 .bc-chip,
 .bc-bonus {
   display: inline-grid;

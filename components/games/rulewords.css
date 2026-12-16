@@ -155,19 +155,11 @@
   .rw-rules li {
     animation: rw-on 0.21s var(--ease);
   }
-  .rw-thing.is-controlled svg {
-    animation: rw-breathe 3s ease-in-out infinite;
-  }
 }
 @keyframes rw-on {
   from {
     transform: translateY(4px);
     opacity: 0.5;
-  }
-}
-@keyframes rw-breathe {
-  50% {
-    transform: translateY(-3%) scale(0.9);
   }
 }
 @media (max-width: 650px) {

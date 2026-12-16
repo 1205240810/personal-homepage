@@ -141,7 +141,7 @@ function PulseDailySession({ ready }: { ready: boolean }) {
               <ToggleGroupItem
                 value={String(s)}
                 key={s}
-                aria-label={`${s} × ${s}${r ? `，已获 ${r.stars} 星` : ''}`}
+                aria-label={`${s} × ${s}${r ? `，已获 ${r.stars} 星` : '，未完成'}`}
               >
                 <span>
                   {s} × {s}

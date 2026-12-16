@@ -13,7 +13,10 @@ export default async function SudokuPage({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { from } = await searchParams;
-  preload('/art/arcade/atlas/seasons.webp', { as: 'image' });
+  preload('/art/arcade/atlas/web/seasons-0.webp', {
+    as: 'image',
+    fetchPriority: 'high',
+  });
   return (
     <>
       <RecentGameMark gameId="sudoku" />

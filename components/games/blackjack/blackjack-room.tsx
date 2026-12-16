@@ -4,6 +4,7 @@ import { SiteHeader } from '@/components/site/site-header';
 /* oxlint-disable nextjs/no-html-link-for-pages -- Full-document navigation releases game audio, timers and Worker ownership. */
 import { useEffect, useState, type ComponentType } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { RoomBack } from '../room-back';
 import { GameRules } from '../game-rules';
 import { Lesson } from '../atlas/lesson';
 import { GameAudio, SoundControl } from '../atlas/sound';
@@ -25,7 +26,6 @@ export function BlackjackRoom({
   const [mixer, mixing] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const returnPath = fromExplore ? '/games?from=explore' : '/games';
 
   useEffect(() => {
     let alive = true;
@@ -53,22 +53,23 @@ export function BlackjackRoom({
       />
       <GameAudio id="blackjack" musicOnly>
         <div className="blackjack-room-shell">
-          <div className="game-rules-bar">
-            <SoundControl onActive={mixing} />
-            <Lesson id="blackjack" onActive={readLesson} />
-            <GameRules gameId="blackjack" onModal={readRules} />
+          <nav className="game-rules-bar" aria-label="游戏操作">
+            <RoomBack fromExplore={fromExplore} />
             <a
               className="blackjack-room-online"
               href={`/games/blackjack/online${fromExplore ? '?from=explore' : ''}`}
             >
-              和朋友单挑 <ArrowUpRight size={16} aria-hidden="true" />
+              <span>和朋友</span>联机{' '}
+              <ArrowUpRight size={14} aria-hidden="true" />
             </a>
-          </div>
+            <SoundControl onActive={mixing} />
+            <Lesson id="blackjack" onActive={readLesson} />
+            <GameRules gameId="blackjack" onModal={readRules} />
+          </nav>
           {Game ? (
             <Game
               hostPaused={lesson || rules || mixer}
               persist
-              onExit={() => window.location.assign(returnPath)}
               className="blackjack-integrated-table"
             />
           ) : (

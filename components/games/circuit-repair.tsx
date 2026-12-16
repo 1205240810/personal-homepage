@@ -598,7 +598,8 @@ function CircuitSession({
         </button>
         <button
           type="button"
-          aria-label="把当前线路恢复到初始状态"
+          aria-label="重来"
+          title="把当前线路恢复到初始状态"
           disabled={
             !ready || (moves === 0 && !solved && !locked.some(Boolean) && !hint)
           }

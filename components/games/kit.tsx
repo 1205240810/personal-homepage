@@ -16,56 +16,70 @@ const noop = () => () => {};
 
 /** Keep desktop boards below the actual controls, including wrapped rows. */
 export function useBoardViewport(boardRef: RefObject<HTMLElement | null>) {
-  // Re-measure after each render: puzzle explanations and status rows can move
-  // the board without a window resize. The observer also covers font/layout changes.
+  const sync = useRef<() => void>(() => {});
   useLayoutEffect(() => {
-    const board = boardRef.current;
-    const kit = board?.closest<HTMLElement>('.kit');
-    if (!board || !kit) return;
-
+    let frame: number | undefined;
+    let layout: { board: HTMLElement; kit: HTMLElement } | undefined;
     const measure = () => {
-      // Use the document position so scrolling never makes the board grow.
+      if (!layout) return;
+      const { board, kit } = layout;
+      // Document coordinates keep the board steady when scrolling.
       const top = board.getBoundingClientRect().top + window.scrollY;
-      const height = `${Math.max(0, Math.floor(window.innerHeight - top - 16))}px`;
+      const height =
+        Math.max(0, Math.floor(window.innerHeight - top - 16)) + 'px';
       if (kit.style.getPropertyValue('--board-available-height') !== height)
         kit.style.setProperty('--board-available-height', height);
     };
-    measure();
-
-    // A sidebar next to the board can wrap when the board shrinks. Updating
-    // its grid track during observer delivery would invalidate an earlier
-    // notification in the same frame, particularly when closing the rules.
-    let frame: number | undefined;
     const schedule = () => {
-      if (frame !== undefined) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = undefined;
-        measure();
-      });
+      // A resize can reflow a sidebar. Avoid resizing its grid mid-delivery.
+      if (frame === undefined)
+        frame = window.requestAnimationFrame(() => {
+          frame = undefined;
+          measure();
+        });
     };
     const observer =
       typeof ResizeObserver === 'function'
         ? new ResizeObserver(schedule)
         : null;
-    if (observer) {
-      // Only watch content before the board, avoiding a size-observer feedback loop.
-      for (let node: Element | null = board; node; node = node.parentElement) {
-        for (
-          let before = node.previousElementSibling;
-          before;
-          before = before.previousElementSibling
-        ) {
-          observer.observe(before);
-        }
+    let watched = new Set<Element>();
+    sync.current = () => {
+      // Reconcile only when a status row, toolbar or the board itself changes.
+      // Moving the keyboard cursor needs no new observers or layout reads.
+      const board = boardRef.current;
+      const kit = board?.closest<HTMLElement>('.kit');
+      const next = new Set<Element>();
+      if (board && kit) {
+        for (let node: Element | null = board; node; node = node.parentElement)
+          for (
+            let before = node.previousElementSibling;
+            before;
+            before = before.previousElementSibling
+          )
+            next.add(before);
       }
-    }
+      if (
+        observer &&
+        layout?.board === board &&
+        layout?.kit === kit &&
+        next.size === watched.size &&
+        [...next].every((el) => watched.has(el))
+      )
+        return;
+      for (const el of watched) if (!next.has(el)) observer?.unobserve(el);
+      for (const el of next) if (!watched.has(el)) observer?.observe(el);
+      watched = next;
+      layout = board && kit ? { board, kit } : undefined;
+      measure();
+    };
     window.addEventListener('resize', measure);
     return () => {
       observer?.disconnect();
       if (frame !== undefined) window.cancelAnimationFrame(frame);
       window.removeEventListener('resize', measure);
     };
-  });
+  }, [boardRef]);
+  useLayoutEffect(() => sync.current());
 }
 
 export const useHydrated = () =>

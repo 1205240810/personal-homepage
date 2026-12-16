@@ -64,5 +64,15 @@ server {
         proxy_set_header Connection "";
         proxy_buffering off;
         proxy_read_timeout 60s;
+
+        # Immutable JS and CSS only. Keep game assets, stream and relay routes separate.
+        location ^~ /_next/static/ {
+            proxy_pass http://127.0.0.1:3000;
+            gzip on;
+            gzip_vary on;
+            gzip_min_length 1024;
+            gzip_comp_level 5;
+            gzip_types text/css application/javascript text/javascript;
+        }
     }
 }

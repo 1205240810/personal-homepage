@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { returnToDirectory } from '../lib/games/room-navigation.ts';
 import { GAMES } from '../lib/games/catalog.ts';
 import {
   MAX_RECENT,
@@ -92,6 +93,37 @@ void test('相对日期按本地日历日计算', () => {
     relativeDay(now + 86_400_000, now),
     '今天',
     '未来时间按今天显示',
+  );
+});
+
+void test('游戏室返回链接只还原同站目录的筛选，不带入房间或任意跳转', () => {
+  const origin = 'https://example.com';
+  const back = (ref: string, explore = false) =>
+    returnToDirectory('online', explore, ref, origin);
+  for (const ref of [
+    '',
+    'invalid',
+    '//example.com/games?q=123',
+    'https://elsewhere.invalid/games?q=123',
+    origin + '/games/go/online?room=K7M2QX',
+    origin + '/games?from=explore&q=123',
+    origin + '/games?room=K7M2QX',
+  ])
+    assert.equal(back(ref), '/games?mode=online');
+  const source =
+    origin + '/games?from=explore&mode=online&group=棋类&q=围棋&room=K7M2QX';
+  assert.equal(
+    decodeURIComponent(back(source, true)),
+    '/games?from=explore&mode=online&group=棋类&q=围棋',
+  );
+  assert.equal(
+    back(origin + '/games?q=21%26mode%3Ddaily'),
+    '/games?q=21%26mode%3Ddaily',
+  );
+  assert.equal(back(origin + '/games?group=错误&q=life'), '/games?q=life');
+  assert.equal(
+    returnToDirectory('daily', true),
+    '/games?from=explore&mode=daily',
   );
 });
 

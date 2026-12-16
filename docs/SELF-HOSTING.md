@@ -151,6 +151,8 @@ sudo systemctl reload nginx
 sudo systemctl status personal-homepage.service --no-pager
 ```
 
+样例为主站 `/_next/static/` 下的脚本和样式启用 gzip。网页流式传输、联机和独立游戏的代理规则保持原样。若更换主站端口，记得同时更新两处 `proxy_pass`。验证时，从页面复制实际的 CSS 或 JS 地址，使用 `curl --compressed -sS -D - -o /dev/null "$asset_url"` 检查超过 1 KiB 的文件是否返回 `Content-Encoding: gzip` 和 `Vary: Accept-Encoding`。
+
 Nginx 将请求交给 `127.0.0.1:3000`，保留真实 Host 和来源协议，覆盖转发地址并清除平台身份请求头。样例关闭代理缓冲以传递流式响应，不添加 SPA 回退或通用缓存；页面和 API 继续由 Node 处理。配置项依据：[Nginx 官方代理模块文档](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)。
 
 网站的 HTTP 测试只需确认云防火墙和系统防火墙允许 TCP 80；现有规则已允许时不重复修改。3000 仅监听本机，无需向公网开放。原有管理端口规则另行保留。

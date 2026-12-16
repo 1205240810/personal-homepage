@@ -3,29 +3,36 @@
   align-items: center;
 }
 .atlas-utility,
-.game-page .game-page-head .game-rules-trigger {
+.game-rules-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 42px;
-  border-radius: 8px;
-  background: var(--paper);
-  border: 1px solid var(--line-strong);
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  border: 0;
+  color: var(--ink-soft);
   font: 550 14px/1.35 var(--font-sans);
-  padding: 0 13px;
-  color: var(--ink);
+  padding: 0 10px;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
     color var(--dur-fast),
-    background-color var(--dur-fast),
-    border-color var(--dur-fast);
+    background-color var(--dur-fast);
 }
-.atlas-utility:hover,
-.game-page .game-page-head .game-rules-trigger:hover,
 .atlas-utility[data-on='true'] {
-  color: var(--desk-color, var(--accent));
-  border-color: currentColor;
+  color: var(--accent);
+}
+.atlas-utility:is(:hover, :focus-visible),
+.game-rules-trigger:is(:hover, :focus-visible) {
+  color: var(--ink);
+  background: var(--surface);
+}
+.atlas-utility:active,
+.game-rules-trigger:active {
+  background: var(--surface-sunk);
 }
 .atlas-pop {
   position: fixed;
@@ -33,9 +40,9 @@
   padding: 0 22px 22px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 27px 92px -12px #060c1c65;
+  box-shadow: var(--shadow-3);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   max-width: min(438px, calc(100vw - 24px));
   width: 100%;
   max-height: calc(100dvh - 36px);
@@ -45,8 +52,7 @@
   overscroll-behavior: contain;
 }
 .atlas-pop::backdrop {
-  background: #01112680;
-  backdrop-filter: blur(4px);
+  background: rgb(5 14 28 / 44%);
 }
 body:has(.atlas-pop[open]) {
   overflow: hidden;
@@ -80,7 +86,8 @@ body:has(.atlas-pop[open]) {
   place-items: center;
   min-height: 44px;
   width: 44px;
-  margin-right: -9px;
+  margin-right: -6px;
+  border-radius: var(--radius-md);
   color: var(--ink-soft);
   border: 0;
   background: none;
@@ -167,19 +174,20 @@ body:has(.atlas-pop[open]) {
   text-align: right;
   font: 500 14px/1.5 var(--font-mono);
 }
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .atlas-utility,
-  .game-page .game-page-head .game-rules-trigger {
-    min-height: 42px;
-    padding: 0 9px;
-    font-size: 13px;
-    gap: 5px;
+  .game-rules-trigger {
+    padding: 0;
+    width: 44px;
   }
-  .atlas-audio .atlas-utility {
-    width: 42px;
-  }
-  .atlas-audio .atlas-utility span {
+  .atlas-utility > span,
+  .game-rules-label {
     display: none;
+  }
+  .atlas-utility > svg,
+  .game-rules-trigger > svg {
+    width: 19px;
+    height: 19px;
   }
   .atlas-pop {
     padding-inline: 16px;

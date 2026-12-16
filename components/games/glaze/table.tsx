@@ -60,16 +60,14 @@ export function Tile({
 }) {
   if (c === 'first')
     return (
-      <span className={`gz-tile is-first ${className}`} aria-label="开窑令">
-        令
+      <span className={`gz-tile is-first ${className}`}>
+        <span className="sr-only">开窑</span>令
       </span>
     );
   return (
-    <span
-      className={`gz-tile c${c}${ghost ? ' is-ghost' : ''} ${className}`}
-      aria-label={COLORS[c].name}
-    >
-      <svg viewBox="0 0 20 20" aria-hidden="true">
+    <span className={`gz-tile c${c}${ghost ? ' is-ghost' : ''} ${className}`}>
+      <svg viewBox="0 0 20 20" aria-hidden={ghost || undefined}>
+        <title>{COLORS[c].name}</title>
         {MOTIFS[c]}
       </svg>
     </span>
@@ -146,7 +144,7 @@ export function BoardView({
                 type="button"
                 className={`gz-line${ok ? ' can-drop' : ''}`}
                 disabled={!ok}
-                aria-label={`料架第 ${r + 1} 层（${l.n}/${r + 1}${l.color !== null ? ` ${COLORS[l.color].name}` : ''}）${ok ? '：放这里，' + text : ''}`}
+                aria-label={`料架第 ${r + 1} 层（${l.n}/${r + 1}${l.color !== null ? ` ${COLORS[l.color].name}` : ''}）${ok ? '：放这里，' + tips + '，' + text : ''}`}
                 title={text || tips || undefined}
                 onClick={() => ok && onLine!(r)}
               >
@@ -178,7 +176,7 @@ export function BoardView({
             );
           })}
         </div>
-        <div className="gz-wall" aria-label="照壁">
+        <section className="gz-wall" aria-label="照壁">
           {b.wall.map((row, r) =>
             row.map((on, c) => (
               <span
@@ -200,7 +198,7 @@ export function BoardView({
               </span>
             )),
           )}
-        </div>
+        </section>
       </div>
       <button
         title={

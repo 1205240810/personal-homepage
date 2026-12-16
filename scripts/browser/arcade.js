@@ -14,6 +14,7 @@ async function arcade(page) {
         viewport: { width, height: mobile ? 844 : 900 },
         isMobile: mobile,
         hasTouch: mobile,
+        deviceScaleFactor: mobile ? 3 : 1,
       });
     try {
       const p = await ctx.newPage();
@@ -47,6 +48,15 @@ async function arcade(page) {
       await p.goto(gameRoom);
       await ready();
       await count(28);
+      const firstImage = p.locator('.arcade-picture img').first();
+      await firstImage.evaluate((image) => image.decode());
+      if (mobile)
+        check(
+          await firstImage.evaluate((img) =>
+            img.currentSrc.endsWith('-sm.webp'),
+          ),
+          'list fetched full-size print on phone',
+        );
       await search.fill('suuny');
       await count(1);
       check(
@@ -92,26 +102,56 @@ async function arcade(page) {
         (await search.inputValue()) === '商队委托',
         'lost search after Back',
       );
+      await press(p.locator('a.arcade-open'));
+      await p.locator('.game-rules-trigger').waitFor();
+      await press(p.locator('.games-breadcrumb'));
+      await ready();
+      await count(1);
+      check(
+        (await search.inputValue()) === '商队委托',
+        'lost search on return',
+      );
+      const historyButton = p.locator('.room-history');
+      await press(historyButton);
+      const historyLink = p.locator(
+        '.room-recent a[href="/games/expedition?from=explore"]',
+      );
+      await historyLink.waitFor();
+      if (mobile) await press(p.locator('.room-recent button'));
+      else await p.keyboard.press('Escape');
+      await historyLink.waitFor({ state: 'hidden' });
+      await p.waitForFunction(() =>
+        document.activeElement?.matches('.room-history'),
+      );
+      await count(1);
       await p.goto(gameRoom + '#online');
       await ready();
       await count(11);
+      const variant = mobile ? 'web/' : '';
       const art = {
-        blackjack: ['astrolabe', 'equinox'],
-        yahtzee: ['regatta'],
-        stud: ['nightingale', 'opera'],
-        sudoku: ['seasons'],
+        blackjack: ['web/astrolabe', variant + 'equinox'],
+        yahtzee: ['web/regatta-0'],
+        stud: ['web/nightingale', variant + 'opera'],
+        sudoku: ['web/seasons-0'],
+        'holdem-lab': [variant + 'liner'],
+        hanami: ['hanami'],
+        bazaar: ['bazaar'],
       };
       for (const [id, names] of Object.entries(art)) {
         await p.goto(site.origin + '/games/' + id);
         const urls = names
           .map((name) => '/art/arcade/atlas/' + name + '.webp')
           .sort();
+        await p.locator('.game-rules-trigger').waitFor();
         const hints = await p
           .locator(
             'head link[rel="preload"][as="image"][href*="/art/arcade/atlas/"]',
           )
           .evaluateAll((els) =>
-            els.map((el) => el.getAttribute('href')).sort(),
+            els
+              .filter((el) => !el.media || matchMedia(el.media).matches)
+              .map((el) => el.getAttribute('href'))
+              .sort(),
           );
         check(
           JSON.stringify(hints) === JSON.stringify(urls),
@@ -147,6 +187,23 @@ async function arcade(page) {
           urls,
         );
         check(images.every(Boolean), id + ' missing or duplicate image');
+        const unwanted = await p.evaluate(
+          (paths) =>
+            performance
+              .getEntriesByType('resource')
+              .map((entry) => new URL(entry.name).pathname)
+              .filter(
+                (path) =>
+                  /\/atlas\/(web\/)?(equinox|opera|liner|regatta(-\d+)?|seasons(-\d+)?)\.webp$/.test(
+                    path,
+                  ) && !paths.includes(path),
+              ),
+          urls,
+        );
+        check(
+          !unwanted.length,
+          id + ' unused size or scene ' + unwanted.join(', '),
+        );
       }
       check(errors.length === 0, errors.join(', '));
       results.push(width);

@@ -437,7 +437,7 @@ html[data-theme='tech'] .life-bad {
 }
 @media (prefers-reduced-motion: no-preference) {
   .garden-bloom path {
-    animation: bloom-cycle 2.4s step-end infinite;
+    animation: bloom-cycle 2.4s step-end 1;
   }
   .garden-bloom path:nth-of-type(2) {
     animation-delay: 0.8s;

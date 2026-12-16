@@ -1,5 +1,6 @@
 import { GamePageFrame } from '@/components/games/game-room';
 import { BazaarGame } from '@/components/games/bazaar/local';
+import { preloadScene } from '@/components/games/table-art';
 import { getGame } from '@/lib/games/catalog';
 
 export const metadata = {
@@ -14,6 +15,7 @@ export default async function Page({
   searchParams: Promise<{ from?: string }>;
 }) {
   const { from } = await searchParams;
+  preloadScene('bazaar');
   return (
     <GamePageFrame game={getGame('bazaar')} fromExplore={from === 'explore'}>
       <BazaarGame fromExplore={from === 'explore'} />

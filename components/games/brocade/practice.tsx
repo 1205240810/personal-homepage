@@ -100,9 +100,7 @@ export function SilkPractice() {
               type="button"
               key={g}
               disabled={grade === true || used[g] >= p.tokens[g]}
-              aria-label={
-                '放入' + name + '，剩 ' + (p.tokens[g] - used[g]) + ' 枚'
-              }
+              aria-label={`放入${name}，还剩 ${p.tokens[g] - used[g]} 枚`}
               onClick={() => {
                 put([...pick, g]);
                 mark(null);

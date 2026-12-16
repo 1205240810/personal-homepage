@@ -134,10 +134,36 @@ async function exercise(
         (await at(p, '.game-rules-panel').getAttribute('id')),
       'rules button does not point to the displayed panel',
     );
+    check(
+      await at(p, '.game-rules-panel').evaluate(
+        (el) =>
+          el.matches(':modal') &&
+          el.contains(document.activeElement) &&
+          el.scrollWidth <= el.clientWidth + 1,
+      ),
+      'rules panel focus or width',
+    );
     await layout(p);
     if (p.viewportSize().width < 640) await hit(p, '.game-rules-close');
     else await p.keyboard.press('Escape');
     await at(p, '.game-rules-panel').waitFor({ state: 'hidden' });
+    await wait(
+      () => trigger.evaluate((el) => document.activeElement === el),
+      'rules did not restore focus',
+    );
+    await p.keyboard.press('?');
+    await at(p, '.game-rules-panel[open]').waitFor();
+    await p.keyboard.press('?');
+    await at(p, '.game-rules-panel').waitFor({ state: 'hidden' });
+    await wait(
+      () =>
+        trigger.evaluate(
+          (el) =>
+            el.getAttribute('aria-expanded') === 'false' &&
+            document.activeElement === el,
+        ),
+      'rules shortcut did not restore focus',
+    );
     await layout(p);
   }
   async function lesson(p) {
