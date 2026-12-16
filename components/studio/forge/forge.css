@@ -1,0 +1,321 @@
+.forge-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1.57fr) minmax(340px, 1fr);
+  gap: clamp(30px, 5vw, 82px);
+  align-items: start;
+}
+.forge-work {
+  min-width: 0;
+}
+.forge-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #eeede9;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, #ffffffcf, transparent 67%),
+    radial-gradient(#cbc9c3 0.75px, transparent 0.95px);
+  background-size:
+    auto,
+    19px 19px;
+  border-radius: 8px;
+  aspect-ratio: 1.16;
+  min-height: 502px;
+  max-height: min(690px, 72vh);
+}
+html[data-theme='tech'] .forge-stage {
+  background-color: #101d2e;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, #28435a, transparent 73%),
+    radial-gradient(#30465a 1px, transparent 1.1px);
+}
+.forge-shadow {
+  position: absolute;
+  top: 83%;
+  left: 22%;
+  height: 11%;
+  width: 56%;
+  background: radial-gradient(ellipse, #14223045, transparent 70%);
+  pointer-events: none;
+}
+html[data-theme='tech'] .forge-shadow {
+  background: radial-gradient(ellipse, #030b15dd, transparent 70%);
+}
+.forge-stage[data-split='true'] .forge-shadow {
+  top: 85%;
+  width: 70%;
+  left: 15%;
+}
+.studio .forge-viewport {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.forge-viewport:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+.forge-viewport:active {
+  cursor: grabbing;
+}
+.forge-viewport canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.forge-tag {
+  position: absolute;
+  top: 24px;
+  left: 25px;
+  pointer-events: none;
+  display: grid;
+  gap: 4px;
+}
+.forge-tag span {
+  font: 600 15px/1.5 var(--font-mono);
+  letter-spacing: 0.025em;
+}
+.forge-tag small,
+.forge-turn span {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.forge-scale {
+  display: grid;
+  gap: 6px;
+  position: absolute;
+  right: 17px;
+  top: 18px;
+}
+.forge-scale .st-btn {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--paper) 80%, transparent);
+  box-shadow: var(--shadow-1);
+}
+.forge-turn {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  white-space: nowrap;
+}
+.forge-turn button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.forge-turn button:hover {
+  color: var(--accent);
+}
+.forge-wait {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--ink-soft);
+  background: var(--surface);
+}
+.forge-actions {
+  margin: 18px 0 12px;
+}
+.forge-controls {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+.forge-controls h2 {
+  font-size: clamp(22px, 2vw, 28px);
+}
+.forge-controls :is(fieldset, label) {
+  font-size: 14px;
+  color: var(--ink-soft);
+  font-weight: 550;
+  min-width: 0;
+}
+.forge-controls legend {
+  padding: 0;
+  margin: 0 0 9px;
+}
+.forge-modules,
+.forge-details {
+  display: grid;
+  gap: 19px;
+}
+.forge-details {
+  grid-template-columns: minmax(0, 1fr) 95px;
+}
+.forge-details .st-input {
+  margin-top: 9px;
+  font-family: var(--font-mono);
+  text-align: center;
+  font-weight: 600;
+}
+:is(.forge-modules, .forge-details) fieldset > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+:is(.forge-modules, .forge-details) button {
+  font-size: 14px;
+  font-weight: 500;
+  padding: 9px 2px;
+  min-height: 42px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  transition: background var(--dur-fast);
+}
+:is(.forge-modules, .forge-details) button:hover {
+  border-color: var(--ink-faint);
+}
+:is(.forge-modules, .forge-details) button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 650;
+}
+.forge-paint {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.forge-paint fieldset > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.forge-paint button {
+  display: grid;
+  place-items: center;
+  width: clamp(30px, 2.8vw, 40px);
+  aspect-ratio: 1;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+}
+.forge-paint i {
+  width: 78%;
+  aspect-ratio: 1;
+  display: block;
+  box-shadow: inset 0 0 0 1px #0002;
+  border-radius: 50%;
+}
+.forge-paint button:hover {
+  border-color: var(--line-strong);
+}
+.forge-paint button[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+.forge-paint fieldset:last-child i {
+  width: 63%;
+}
+@media (max-width: 1080px) {
+  .forge-room {
+    grid-template-columns: minmax(0, 1.32fr) minmax(330px, 1fr);
+    gap: 26px;
+  }
+  .forge-actions {
+    gap: 8px;
+  }
+}
+@media (max-width: 895px) {
+  .forge-room {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .forge-stage {
+    min-height: 0;
+    aspect-ratio: 1.27;
+    max-height: 565px;
+    width: 100%;
+  }
+  .forge-modules {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 22px;
+  }
+  .forge-paint button {
+    width: 39px;
+  }
+  .forge-details {
+    max-width: 510px;
+  }
+}
+@media (max-width: 690px) {
+  .forge-modules {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .forge-stage {
+    aspect-ratio: 0.93;
+  }
+  .forge-tag {
+    left: 14px;
+    top: 12px;
+    gap: 0;
+  }
+  .forge-tag span {
+    font-size: 13px;
+  }
+  .forge-scale {
+    right: 9px;
+    top: 9px;
+    gap: 5px;
+  }
+  .forge-scale .st-btn {
+    min-height: 36px;
+    width: 36px;
+  }
+  .forge-turn {
+    bottom: 0;
+    gap: 6px;
+  }
+  .forge-turn button {
+    height: 34px;
+  }
+  .forge-actions .st-btn {
+    padding-inline: 10px;
+  }
+  .forge-paint button {
+    width: clamp(26px, 8vw, 40px);
+  }
+  .forge-controls {
+    gap: 14px;
+  }
+  .forge-details {
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+}
+@media (max-width: 370px) {
+  .forge-paint {
+    flex-wrap: wrap;
+  }
+  .forge-paint button {
+    width: 38px;
+  }
+  .forge-actions .st-btn {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .forge-actions .st-actions {
+    gap: 4px;
+  }
+}

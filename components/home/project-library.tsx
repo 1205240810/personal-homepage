@@ -1,5 +1,6 @@
 /* oxlint-disable nextjs/no-html-link-for-pages -- Use full-document navigation to avoid Vinext prefetch failures. */
 'use client';
+import { WorkNav } from '@/components/studio/work-nav';
 import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
@@ -290,6 +291,7 @@ export function ProjectWorkbench({
     >
       <header className="bench-title">
         <h1 id="project-library-title">工作台</h1>
+        <WorkNav current="workbench" />
         <a className="b-text-link" href="/projects">
           全部作品 <ArrowUpRight size={14} />
         </a>

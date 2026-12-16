@@ -1,0 +1,40 @@
+.exp-inline,
+.reading-article > a.exp-callout {
+  margin: 18px 0 32px;
+}
+.reading-article .exp-callout {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 18px;
+  background: var(--surface);
+  font: 550 15px/1.5 var(--font-sans);
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--ink);
+  list-style: none;
+}
+.exp-callout::-webkit-details-marker {
+  display: none;
+}
+.exp-callout span,
+.exp-callout svg:first-child {
+  color: var(--accent);
+}
+.exp-callout svg:last-child {
+  margin-left: auto;
+}
+.exp-inline[open] .exp-callout svg:last-child {
+  transform: rotate(180deg);
+}
+.reading-article .exp-inline .studio {
+  width: auto;
+  padding: 0 0 22px;
+}
+@media (max-width: 580px) {
+  .reading-article .exp-callout {
+    font-size: 14px;
+    gap: 7px;
+    padding: 14px 12px;
+  }
+}

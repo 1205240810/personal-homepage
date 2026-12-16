@@ -52,6 +52,7 @@ import { useCue } from './atlas/sound';
 import { TRACKS } from '@/lib/games/tracks';
 import { TrackPicker, useTrack } from './atlas/track';
 import './atlas/puzzle.css';
+import { MazeReview } from './atlas/review';
 import { paintMaze } from './atlas/maze-paint';
 import './maze.css';
 import { focusResultBoard, GameResult } from './result';
@@ -136,10 +137,35 @@ export function MazeRace({
   const [pos, setPos] = useState(0);
   const [route, setRoute] = useState([0]);
   const [dash, setDash] = useState(true);
-  const [distance, setDistance] = useState(0);
+  const [walk, setWalk] = useState([0]);
+  const distance = walk.length - 1;
   const [bump, setBump] = useState('');
   const stop = pick.kind === 'random' ? pick.stop : undefined;
   const [trail, setTrail] = useState<number[]>([0]);
+  // The live trail erases backtracking. Keep the exact walk for the finish screen.
+  const [reviewAt, setReviewAt] = useState<number | null>(null);
+  const [requested, setPlaying] = useState(false);
+  const playing = requested && reviewAt !== null && reviewAt < distance;
+  function seek(n: number | null) {
+    setPlaying(false);
+    setReviewAt(n);
+  }
+  function replay() {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (reviewAt === distance || reviewAt === null) setReviewAt(0);
+    setPlaying(true);
+  }
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(
+      () => setReviewAt((step) => Math.min((step ?? 0) + 1, distance)),
+      Math.max(43, Math.min(180, 11500 / distance)),
+    );
+    return () => window.clearInterval(id);
+  }, [playing, distance]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [result, setResult] = useState<number | null>(null);
@@ -165,10 +191,19 @@ export function MazeRace({
     const started = clock();
     const duration =
       route.length < 2 || reduced ? 0 : Math.min(445, 65 + route.length * 18);
-    const answer = showPath ? solve(maze, 0, goal) : [];
+    const answer = showPath || reviewAt !== null ? solve(maze, 0, goal) : [];
     let raf = 0;
     const draw = () => {
       const ms = clock() - started;
+      if (reviewAt !== null) {
+        paintMaze(canvas, maze, theme === 'tech', {
+          trail: walk.slice(0, reviewAt + 1),
+          answer,
+          route: [walk[reviewAt]],
+          progress: 1,
+        });
+        return;
+      }
       if (phase === 'building') {
         built.current = Math.min(
           steps.length,
@@ -212,7 +247,20 @@ export function MazeRace({
       obs?.disconnect();
       window.removeEventListener('resize', fresh);
     };
-  }, [cue, goal, maze, phase, route, reduced, showPath, steps, theme, trail]);
+  }, [
+    cue,
+    goal,
+    maze,
+    phase,
+    route,
+    reduced,
+    showPath,
+    steps,
+    theme,
+    trail,
+    reviewAt,
+    walk,
+  ]);
 
   function load(next: Pick) {
     focusResultBoard(canvasRef.current);
@@ -222,10 +270,11 @@ export function MazeRace({
     setAlg(g.alg);
     setSize(g.size);
     setBump('');
-    setDistance(0);
     setRoute([0]);
     setPos(0);
     setTrail([0]);
+    setWalk([0]);
+    seek(null);
     setStartedAt(null);
     setElapsed(0);
     setResult(null);
@@ -270,8 +319,8 @@ export function MazeRace({
     setBump('');
     setRoute(path);
     const hops = path.slice(1);
+    setWalk((previous) => previous.concat(hops));
     if (to !== goal) cue(hops.length > 1 ? 'lift' : 'move', to % 5);
-    setDistance((t) => t + hops.length);
     setTrail((t) => {
       let next = t;
       for (const c of hops) {
@@ -495,6 +544,14 @@ export function MazeRace({
             tone="win"
             title={`到达终点！用时 ${fmt(result)}`}
             actions={[
+              ...(distance
+                ? [
+                    {
+                      label: reviewAt === null ? '路线复盘' : '收起复盘',
+                      onClick: () => seek(reviewAt === null ? distance : null),
+                    },
+                  ]
+                : []),
               {
                 label: '再来一局',
                 primary: true,
@@ -513,6 +570,14 @@ export function MazeRace({
             tone="lose"
             title="已显示最短路"
             actions={[
+              ...(distance
+                ? [
+                    {
+                      label: reviewAt === null ? '路线复盘' : '收起复盘',
+                      onClick: () => seek(reviewAt === null ? distance : null),
+                    },
+                  ]
+                : []),
               {
                 label: '再来一局',
                 primary: true,
@@ -524,39 +589,58 @@ export function MazeRace({
             这局不计成绩。
           </GameResult>
         )}
+        {reviewAt !== null && (
+          <MazeReview
+            maze={maze}
+            walk={walk}
+            finished={phase === 'done'}
+            step={reviewAt}
+            playing={playing}
+            seek={seek}
+            toggle={replay}
+          />
+        )}
         <canvas
           ref={canvasRef}
           className="kit-canvas"
           tabIndex={0}
-          aria-label={`迷宫，从左上角走到右下角。当前在第 ${Math.floor(pos / maze.width) + 1} 行第 ${(pos % maze.width) + 1} 列。方向键移动，Shift+方向键快跑到岔路`}
+          aria-label={
+            reviewAt !== null
+              ? '迷宫复盘，第 ' +
+                reviewAt +
+                ' 步。实线是本局路线，虚线是最短路。'
+              : `迷宫，从左上角走到右下角。当前在第 ${Math.floor(pos / maze.width) + 1} 行第 ${(pos % maze.width) + 1} 列。方向键移动，Shift+方向键快跑到岔路`
+          }
           onPointerDown={onDown}
           onPointerUp={onUp}
           onPointerCancel={() => {
             swipe.current = null;
           }}
         />
-        <fieldset className="maze-pad" aria-label="方向键">
-          {(
-            [
-              [N, ArrowUp, '上', 'n'],
-              [W, ArrowLeft, '左', 'w'],
-              [S, ArrowDown, '下', 's'],
-              [E, ArrowRight, '右', 'e'],
-            ] as const
-          ).map(([d, Icon, name, cls]) => (
-            <button
-              key={d}
-              type="button"
+        {reviewAt === null && (
+          <fieldset className="maze-pad" aria-label="方向键">
+            {(
+              [
+                [N, ArrowUp, '上', 'n'],
+                [W, ArrowLeft, '左', 'w'],
+                [S, ArrowDown, '下', 's'],
+                [E, ArrowRight, '右', 'e'],
+              ] as const
+            ).map(([d, Icon, name, cls]) => (
+              <button
+                key={d}
+                type="button"
 
-              className={`is-${cls}`}
-              data-open={phase !== 'building' && !!(maze.cells[pos] & d)}
-              onClick={() => go(d, dash)}
-              aria-label={`向${name}${dash ? '跑' : '走'}`}
-            >
-              <Icon size={18} aria-hidden="true" />
-            </button>
-          ))}
-        </fieldset>
+                className={`is-${cls}`}
+                data-open={phase !== 'building' && !!(maze.cells[pos] & d)}
+                onClick={() => go(d, dash)}
+                aria-label={`向${name}${dash ? '跑' : '走'}`}
+              >
+                <Icon size={18} aria-hidden="true" />
+              </button>
+            ))}
+          </fieldset>
+        )}
       </div>
       <p className="kit-help">
         方向键或 WASD 一步一格，按住 Shift

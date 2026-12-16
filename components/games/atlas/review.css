@@ -1,0 +1,102 @@
+.kit .game-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.65;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.maze .game-review {
+  max-width: 520px;
+}
+.kit .game-review p {
+  margin: 0;
+}
+.review-top,
+.review-steps,
+.review-ranks {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.review-top,
+.review-ranks {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.kit .review-top h3,
+.review-top a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.kit .review-top a {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 500;
+}
+.kit .review-steps button,
+.kit .review-top button {
+  padding: 6px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  background: var(--paper);
+}
+.kit .review-steps span {
+  font: 12px var(--font-mono);
+  white-space: nowrap;
+}
+.review-steps input {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--desk-color, var(--accent));
+  height: 30px;
+}
+.game-review summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: max-content;
+  max-width: 100%;
+}
+.game-review summary:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.game-review details[open] summary {
+  margin-bottom: 7px;
+}
+.review-ranks span {
+  font-variant-numeric: tabular-nums;
+}
+.review-ranks b {
+  color: var(--ink);
+}
+.review-ranks span[data-played='true'],
+.review-ranks span[data-played='true'] b {
+  color: var(--accent);
+}
+@media (max-width: 560px) {
+  .kit .game-review {
+    padding: 10px;
+  }
+  .kit .review-steps {
+    gap: 5px;
+  }
+  .kit .review-steps button {
+    min-width: 33px;
+  }
+}

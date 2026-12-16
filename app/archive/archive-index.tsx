@@ -1,3 +1,4 @@
+/* oxlint-disable nextjs/no-html-link-for-pages -- Open the lab in a dedicated document. */
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, ChevronDown, Search, X } from 'lucide-react';
@@ -95,6 +96,9 @@ export function ArchiveIndex({
       >
         <header className="ed-title">
           <h1>文章与笔记</h1>
+          <a href="/lab" className="quiet-link">
+            算法实验室 <ArrowUpRight size={14} />
+          </a>
         </header>
         <div className="ed-search">
           <button type="submit" aria-label="搜索文章">

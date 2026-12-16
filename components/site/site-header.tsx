@@ -7,6 +7,7 @@ import './site-header.css';
 export type SiteSection =
   | 'workbench'
   | 'projects'
+  | 'videos'
   | 'archive'
   | 'about'
   | 'games'
@@ -36,6 +37,7 @@ export function SiteHeader({
   const links: { id: SiteSection; href: string; text: string }[] = [
     { id: 'workbench', href: '/workbench', text: '工作台' },
     { id: 'projects', href: '/projects', text: '作品' },
+    { id: 'videos', href: '/videos', text: '影像' },
     { id: 'archive', href: '/archive', text: '文章' },
     { id: 'games', href: games, text: '游戏室' },
     { id: 'about', href: '/about', text: '关于' },

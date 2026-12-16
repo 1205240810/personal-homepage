@@ -1,0 +1,14 @@
+# Include inside the public HTTPS server. Only versioned web encodes go here.
+location ^~ /media/films/ {
+    if ($uri !~ "^/media/films/[a-z0-9-]+-[a-f0-9]{10}\.mp4$") { return 404; }
+    alias /srv/personal-homepage/media/films/;
+    disable_symlinks on;
+    autoindex off;
+    types { video/mp4 mp4; }
+    default_type application/octet-stream;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    max_ranges 1;
+    sendfile on;
+    gzip off;
+}

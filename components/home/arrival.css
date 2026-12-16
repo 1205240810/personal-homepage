@@ -35,8 +35,38 @@
   gap: clamp(20px, 2.6vw, 40px);
   margin-top: clamp(26px, 2.65vw, 42px);
 }
-.folio-copy .sunny-link {
+.folio-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 clamp(15px, 1.6vw, 28px);
   margin-top: clamp(14px, 1.6vw, 24px);
+}
+.folio-short {
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.folio-short span {
+  color: var(--ink-soft);
+  font: 12px var(--font-mono);
+}
+.folio-short:hover,
+.folio-short svg {
+  color: var(--accent);
+}
+@media (max-width: 399px), (min-width: 721px) and (max-width: 921px) {
+  .folio-short span {
+    display: none;
+  }
+}
+@media (max-width: 352px) {
+  .folio-shortcuts .sunny-link span {
+    display: none;
+  }
 }
 .folio-actions a,
 .folio-section a,
@@ -584,7 +614,7 @@ html[data-theme='tech'] :is(.folio-picks, .folio-reading) {
     width: min(100%, 490px);
     justify-self: center;
   }
-  .folio-copy .sunny-link {
+  .folio-shortcuts {
     margin-top: 8px;
   }
   .folio-samples,

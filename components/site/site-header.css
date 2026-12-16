@@ -123,6 +123,21 @@
 .site-menu-trigger {
   display: none;
 }
+@media (min-width: 901px) and (max-width: 1090px) {
+  .site-header {
+    gap: 14px;
+    font-size: 14px;
+  }
+  .site-nav {
+    gap: 16px;
+  }
+  .site-tools {
+    gap: 6px;
+  }
+  .site-tools .music-controls button {
+    width: 32px !important;
+  }
+}
 @media (max-width: 900px) {
   .site-header {
     min-height: 66px;

@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 const games = {
   sudoku: [
     'SudokuGame.tsx',
+    'review.tsx',
     'logic.ts',
     'storage.ts',
     'progress.ts',
