@@ -1,9 +1,11 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RoomBack } from '../../../components/games/room-back';
 import GoPage from '../../../app/games/go/online/page';
 import BlackjackPage from '../../../app/games/blackjack/online/page';
 import HoldemPage from '../../../app/games/holdem-lab/online/page';
 import GomokuPage from '../../../app/games/gomoku/online/page';
+import HanamiPage from '../../../app/games/hanami/online/page';
 import QuoridorPage from '../../../app/games/quoridor/online/page';
 import ExpeditionPage from '../../../app/games/expedition/online/page';
 import BazaarPage from '../../../app/games/bazaar/online/page';
@@ -31,14 +33,58 @@ vi.mock('../../../components/play/use-room', () => ({
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('online game return navigation', () => {
+  it('only goes back to the exact previous list entry for an ordinary click', () => {
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {});
+    const list = location.origin + '/games?mode=online';
+    const previous = { url: list };
+    const navigation = {
+      currentEntry: { index: 1 },
+      entries: () => [previous],
+    };
+    vi.stubGlobal('navigation', navigation);
+    render(<RoomBack mode="online" fromExplore={false} />);
+    const link = screen.getByRole('link', { name: '返回游戏室' });
+    // Stop the native navigation after React so skipped clicks can be checked, too.
+    const click = (init: MouseEventInit = {}) => {
+      let intercepted = false;
+      window.addEventListener(
+        'click',
+        (event) => {
+          intercepted = event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true },
+      );
+      fireEvent.click(link, init);
+      return intercepted;
+    };
+    expect(click({ ctrlKey: true })).toBe(false);
+    expect(click({ metaKey: true })).toBe(false);
+    expect(click({ shiftKey: true })).toBe(false);
+    previous.url = list + '&room=K7M2QX';
+    expect(click()).toBe(false);
+    previous.url = list;
+    navigation.currentEntry.index = 0;
+    expect(click()).toBe(false);
+    navigation.currentEntry.index = 1;
+    expect(click()).toBe(true);
+    vi.stubGlobal('navigation', undefined);
+    expect(click()).toBe(false);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(link.getAttribute('href')).toBe('/games?mode=online');
+  });
+
   for (const [game, Page] of [
     ['go', GoPage],
     ['blackjack', BlackjackPage],
     ['holdem-lab', HoldemPage],
     ['gomoku', GomokuPage],
+    ['hanami', HanamiPage],
     ['quoridor', QuoridorPage],
     ['expedition', ExpeditionPage],
     ['bazaar', BazaarPage],

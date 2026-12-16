@@ -144,7 +144,7 @@ export function BoardView({
                 type="button"
                 className={`gz-line${ok ? ' can-drop' : ''}`}
                 disabled={!ok}
-                aria-label={`料架第 ${r + 1} 层（${l.n}/${r + 1}${l.color !== null ? ` ${COLORS[l.color].name}` : ''}）${ok ? '：放这里，' + tips + '，' + text : ''}`}
+                aria-label={`料架第 ${r + 1} 层，${l.n}/${r + 1}${l.color !== null ? ` ${COLORS[l.color].name}` : ''}${ok ? '：放这里，' + tips + '，' + text : ''}`}
                 title={text || tips || undefined}
                 onClick={() => ok && onLine!(r)}
               >
@@ -208,7 +208,11 @@ export function BoardView({
         className={`gz-floor${pick != null && onLine ? ' can-drop' : ''}`}
         disabled={pick == null || !onLine}
         onClick={() => onLine?.(-1)}
-        aria-label={`碎瓷区（${b.floor.length} 块）${pick != null && onLine ? '：直接扔这里' : ''}`}
+        aria-label={
+          floorDrop && onLine
+            ? `全弃，本手新增扣分 ${-floorDrop.extra}，碎瓷区已有 ${b.floor.length} 块`
+            : `碎瓷区已有 ${b.floor.length} 块`
+        }
       >
         {!small && (
           <span className="gz-shards">

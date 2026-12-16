@@ -127,6 +127,56 @@ async function arcade(page) {
       await p.goto(gameRoom + '#online');
       await ready();
       await count(11);
+      await p.goto(gameRoom);
+      await ready();
+      await count(28);
+      const lastCard = p.locator('a.arcade-open').last();
+      await lastCard.scrollIntoViewIfNeeded();
+      const before = await p.evaluate(() => ({
+        top: scrollY,
+        canRestore: !!window.navigation?.currentEntry,
+      }));
+      const lastGame = await lastCard.getAttribute('href');
+      await press(lastCard);
+      await p.waitForURL(site.origin + lastGame);
+      const back = p.locator('.games-breadcrumb');
+      await p.waitForFunction(
+        (url) => document.querySelector('.games-breadcrumb')?.href === url,
+        gameRoom,
+      );
+      await press(back);
+      await p.waitForURL(gameRoom);
+      await ready();
+      if (before.canRestore) {
+        await p.waitForFunction((y) => Math.abs(scrollY - y) <= 2, before.top);
+        check(before.top > 0, 'last card should require scrolling');
+      }
+      const filters = p.locator('.arcade-filters');
+      if (mobile) {
+        const position = await filters.boundingBox();
+        check(position && Math.abs(position.y) <= 1, 'lost mobile categories');
+      }
+      await press(filters.getByRole('button', { name: /模拟/ }));
+      await count(3);
+      const first = p.locator('a.arcade-open').first();
+      await p.waitForFunction(() => {
+        const link = document
+          .querySelector('a.arcade-open')
+          .getBoundingClientRect();
+        return link.top >= 0 && link.bottom <= innerHeight;
+      });
+      check(
+        (await first.getAttribute('href')) === '/games/life?from=explore',
+        'first simulation after switching category',
+      );
+      if (mobile) {
+        const position = await filters.boundingBox();
+        const title = await first.boundingBox();
+        check(
+          position && title && title.y >= position.y + position.height,
+          'category bar overlaps first title',
+        );
+      }
       const variant = mobile ? 'web/' : '';
       const art = {
         blackjack: ['web/astrolabe', variant + 'equinox'],

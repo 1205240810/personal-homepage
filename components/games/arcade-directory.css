@@ -470,6 +470,23 @@ html[data-theme='tech'] .arcade-cover {
     width: min(54%, 410px);
   }
 }
+/* Keep the category shortcuts in reach on long lists. In landscape the
+   extra row costs too much of the viewport, so let it scroll away. */
+@media (max-width: 1040px) and (min-height: 530px) {
+  .arcade-filters {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    align-self: start;
+    background: var(--games-paper);
+    box-shadow: 0 1px 0 var(--line);
+  }
+  .arcade-grid a,
+  .arcade-print {
+    /* Allow room for two rows when text is enlarged. */
+    scroll-margin-top: 100px;
+  }
+}
 @media (max-width: 840px) {
   .arcade-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -514,6 +531,13 @@ html[data-theme='tech'] .arcade-cover {
   }
 }
 @media (max-width: 680px) {
+  .arcade-filters fieldset {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .arcade-filters button {
+    padding-inline: 4px;
+  }
   .arcade-tools {
     flex-direction: column-reverse;
     align-items: stretch;
@@ -603,13 +627,8 @@ html[data-theme='tech'] .arcade-cover {
     gap: 0;
     padding-top: 3px;
   }
-  .arcade-filters fieldset {
-    gap: 0;
-    justify-content: space-between;
-  }
   .arcade-filters button {
     min-width: 40px;
-    padding: 0 4px;
     font-size: 13px;
   }
   .arcade-filters button:first-of-type {
@@ -660,13 +679,15 @@ html[data-theme='tech'] .arcade-cover {
     font-size: 12px;
   }
 }
-@media (max-width: 384px) {
+@media (max-width: 440px) {
   .arcade-filters .arcade-short {
     display: inline;
   }
   .arcade-filters .arcade-full {
     display: none;
   }
+}
+@media (max-width: 384px) {
   .arcade-modes a {
     font-size: 14px;
   }
