@@ -82,7 +82,11 @@ export function GomokuBoard({
       ref={board}
       className="go-board gomoku-board"
       style={{ '--n': size } as React.CSSProperties}
-      aria-label={`${label}。方向键移动，回车或空格落子。`}
+      aria-label={
+        disabled
+          ? label + '。方向键查看棋盘。'
+          : `${label}。方向键移动，回车或空格落子。`
+      }
     >
       <StoneLines size={size} />
       {cells.map((c, i) => {

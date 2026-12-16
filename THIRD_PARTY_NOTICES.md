@@ -10,6 +10,10 @@ Phaser、React、TypeScript、KaTeX、Marked、sanitize-html、lucide-react 以�
 
 博客原文著作权归原作者，来源链接显示于各篇正文末尾。
 
+## 机甲制造局
+
+机甲装配与渲染使用 Three.js 0.180.0 及其 RoomEnvironment、RoundedBoxGeometry 和 BufferGeometryUtils 模块，遵循 MIT 许可。完整[许可文本](public/licenses/three.js.txt)随网站分发于 `/licenses/three.js.txt`。勘测机甲的外形、零件、标识和装配由本站代码生成。
+
 ## 背景音乐
 
 **Morning — Kevin MacLeod (incompetech.com)**，ISRC USUAN2300003，使用 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)。

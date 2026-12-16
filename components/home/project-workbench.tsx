@@ -25,7 +25,6 @@ export function NetworkPreview() {
           <button
             key={node.id}
             className="demo-node"
-            aria-label={`查看 ${node.id} 配置`}
             aria-pressed={selected === i}
             onClick={() => setSelected(i)}
           >
@@ -36,7 +35,8 @@ export function NetworkPreview() {
               {i === 0 || i === 3 ? <span /> : <Network size={21} />}
             </span>
             <strong>{node.id}</strong>
-            <small>{node.ip}</small>
+            <small aria-hidden="true">{node.ip}</small>
+            <span className="sr-only">{node.ip}，查看配置</span>
           </button>
         ))}
         <span className="demo-subnet">FRR 互联 · 10.255.1.0/30 · AREA 0</span>

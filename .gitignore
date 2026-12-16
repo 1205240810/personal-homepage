@@ -44,6 +44,8 @@ next-env.d.ts
 /lib/private-vault/archive.encrypted.json
 
 /output/
+# Published MP4 copies are hosted independently from the application.
+/public/media/films/
 /.playwright-cli/
 
 /.dev.vars*

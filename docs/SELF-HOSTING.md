@@ -170,7 +170,7 @@ sudo journalctl -u personal-homepage.service -n 80 --no-pager
 sudo tail -n 50 /var/log/nginx/error.log
 ```
 
-日常更新重复“构建一个版本”的步骤，验证新发布目录后，用上述 `current.next` 与 `mv -Tf` 命令切换链接，再执行：
+日常更新重复“构建一个版本”的步骤。验证新发布目录后，已启用联机的站点先检查 `curl -fsS http://127.0.0.1:3100/play/health`，确认房间数为零再切换。用上述 `current.next` 与 `mv -Tf` 命令切换链接。下方单服务命令用于未启用联机的实例，启用联机后请按[联机对战服务](#联机对战服务)同时重启两个服务，回滚时也一样。
 
 ```bash
 sudo systemctl restart personal-homepage.service
@@ -189,6 +189,25 @@ sudo systemctl restart personal-homepage.service
 ```
 
 回滚前确认目标目录内有完整 `server.js` 及其运行依赖；回滚后重新验证本机和公网页面。构建源码可以在发布稳定后按需清理，当前与上一版运行目录应保留。
+
+## 影像文件
+
+网页与海报随版本发布，视频独立存放在 `/srv/personal-homepage/media/films/`。这个目录只放已确认发布的 MP4，禁止放入私有素材、原片和符号链接。在 [片单](../lib/studio/films.ts) 中核对相对路径。每个文件名使用小写字母、数字和短横线，最后加上短横线和 SHA-256 前 10 位，例如 `bare-hands-1080-1ca5ec2631.mp4`。替换内容时换文件名，回滚窗口内保留旧文件。
+
+首次配置时，在项目根目录执行下列命令。先上传对应的网页文件并核对完整 SHA-256，再启用站点引用。
+
+```bash
+sudo install -d -m 755 /srv/personal-homepage/media/films
+sudo install -m 644 deploy/personal-homepage-films.conf.example /etc/nginx/snippets/personal-homepage-films.conf
+```
+
+在域名对应的 HTTPS `server` 内加入 `include /etc/nginx/snippets/personal-homepage-films.conf;`，运行 `sudo nginx -t && sudo systemctl reload nginx`。保留已有的游戏、WebSocket 与主站配置。确认无目录列表，MP4 路径返回 `video/mp4`，以下请求返回 206、`Content-Length: 16` 和正确的 `Content-Range`。
+
+```bash
+curl -fsS -D - -o /dev/null --range 64-79 https://tscjj.com/media/films/bare-hands-1080-1ca5ec2631.mp4
+```
+
+以后增加影片无需更改代理。先传各档成片，验完文件再发布引用它们的网页。详见[增加一部公开作品](STUDIO.md#增加一部公开作品)。
 
 ## 联机对战服务
 

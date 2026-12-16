@@ -1,0 +1,126 @@
+.behind-nav {
+  display: flex;
+  gap: clamp(16px, 4vw, 66px);
+  border-bottom: 1px solid var(--line);
+}
+.behind-nav a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 50px;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft);
+}
+.behind-nav a[aria-current] {
+  color: var(--accent);
+  border-color: var(--signal);
+  font-weight: 650;
+}
+.behind-nav a:hover {
+  color: var(--accent);
+}
+.behind-nav span {
+  font: 12px var(--font-mono);
+}
+.behind-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: clamp(24px, 3.6vw, 55px) 0 28px;
+}
+.behind-intro p {
+  color: var(--ink-soft);
+  margin-top: 8px;
+  max-width: 44em;
+}
+.studio .backstage-pair,
+.studio .behind-sudoku .sg-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(315px, 1fr);
+  align-items: start;
+  gap: clamp(22px, 5vw, 80px);
+  max-width: none;
+  width: 100%;
+  margin: 0;
+}
+.backstage-pair > canvas,
+.backstage-pair .gomoku-board {
+  width: 100%;
+  max-width: 550px;
+  aspect-ratio: 1;
+  justify-self: center;
+  border-radius: 10px;
+}
+.backstage-pair .gomoku-board {
+  grid-row: 1;
+  grid-column: 1;
+}
+.backstage-pair .game-review {
+  font-size: 15px;
+  padding: clamp(16px, 2vw, 30px);
+  gap: 18px;
+}
+.backstage-pair .game-review h3 {
+  font-size: 19px;
+}
+.studio .behind-sudoku {
+  padding: 0;
+  background: none;
+  min-height: auto;
+  border: none;
+  max-width: none;
+}
+.behind-sudoku .sg-review-heading,
+.behind-sudoku > p {
+  display: none;
+}
+.behind-sudoku .sg-replay-grid {
+  width: 100%;
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  max-width: 500px;
+  justify-self: center;
+}
+.behind-sudoku .sg-review-info {
+  padding: 20px;
+  border-radius: 8px;
+  background: var(--sg-paper);
+  border: 1px solid var(--sg-line);
+}
+.behind-sudoku .sg-review-info h3 {
+  margin: 12px 0;
+}
+.behind-sudoku .sg-review-info p {
+  font-size: 15px;
+  margin: 6px 0 12px;
+  line-height: 1.75;
+}
+.studio p.behind-note {
+  margin-top: 24px;
+}
+@media (max-width: 760px) {
+  .studio .backstage-pair,
+  .studio .behind-sudoku .sg-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .behind-nav {
+    justify-content: space-between;
+  }
+  .behind-nav a {
+    font-size: 14px;
+  }
+  .behind-nav span {
+    display: none;
+  }
+  .behind-intro p {
+    font-size: 14px;
+  }
+  .backstage-pair .game-review {
+    font-size: 14px;
+    gap: 10px;
+  }
+  .behind-sudoku .sg-replay-grid {
+    width: 100%;
+  }
+}

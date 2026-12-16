@@ -14,6 +14,7 @@
 - **[首页与画集](docs/design/folio-art.md)** 以《山脊上的相遇》为主图。点图可放大细节、翻看机甲头部拆解图和五幅旧作。精选作品可直达相册分析、网络实验与游戏室。旧版封面见[设计记录](docs/design/forest-giant.md)和[改版前存档](https://github.com/1205240810/personal-homepage/tree/archive/pre-redesign-20261209)。
 - **黑白主题**分别以暖橙落日和蓝色星体衬托机甲。黑色主题采用深蓝底色和冰蓝色控件，保留橙色点缀。按钮显示当前的「白色」或「黑色」，点击切换，刷新和跨页后保留选择。
 - **工作台**提供六个项目，可按网络工程、数据与算法、效率工具筛选。四个交互示例涵盖地址规划、相册筛选、配送路径与日均成本，另有两个源码流程导览。下方可阅读文章或进入游戏室与庭院。
+- **[工作台新分区与影像](docs/STUDIO.md)** 包含五个可交互的算法实验、可拆解并导出设计图的机甲和十一件本地工具。「影像」首映《徒手拆机甲》和《世末歌者 · 回应版》，可按镜头放映、沿声波定位并保存纪念票根。关于页可以按年份回看经历，游戏室提供迷宫、五子棋、数独的复盘示例。
 - **[云上庭院](docs/design/expedition.md)** 包括庭院、航迹室、旧纸库、试作间和需独立验证的私藏室。点地面行走，点标记自动走近互动，按 M 打开地图。手机可展开摇杆，键盘可用方向键或 WASD 移动，Shift 快走，空格、回车或 E 互动，Esc 停步或关闭面板。点「收集回声」查看线索，找齐后回庭院唤醒机甲。
 - **音乐**由访客手动开启。探索页的原创配乐《云上回声》随场景变化，阅读时降低音量，进入后台暂停。首页另有 11 首配乐，可查看作者、原曲和许可链接，浏览器会保存曲目、进度与音量。
 - **[游戏室](docs/GAMES.md)** 的 28 款游戏中，11 款支持好友联机，9 款提供今日挑战。可按分类筛选、搜索练习名，或在当前结果里随机开局。每款游戏都有带图解的上手题、规则与可选配乐。首页和游戏室另有入口通往独立部署的[《晴空尸潮》](https://tscjj.com/sunny/)。
@@ -47,6 +48,7 @@ npm run dev
 ```sh
 npm --prefix standalone/blackjack ci
 npm --prefix standalone/stud ci  # 完整检查需要独立牌桌的测试依赖
+npm run check:studio   # 算法、工具、装配、视频清单与游戏复盘
 npm run check          # 编译内容、类型检查、世界/文章/项目/游戏、21 点与梭哈回归
 npm run build          # Sites / Cloudflare 正式构建，仅含已发布文章
 npm run build:preview  # 私有审阅构建，可包含本地草稿
@@ -79,6 +81,12 @@ npm run dev
 | -------------------------- | ---------------------- | -------------------------------------------------------------------- |
 | `/`                        | 机甲画集、作品与选读   | `components/home/arrival.tsx`、`components/home/mechanism.tsx`       |
 | `/workbench`               | 直接阅读与项目试用     | `components/home/project-library.tsx`                                |
+| `/lab`                     | 五个算法实验           | `components/studio/lab/`、`lib/studio/algorithms.ts`                   |
+| `/forge`                   | 机甲装配与设计图       | `components/studio/forge/`、`lib/studio/forge.ts`                     |
+| `/tools`                   | 十一件本机工具         | `components/studio/tools/`、`lib/studio/tools.ts`                     |
+| `/videos`                  | 影像作品与本机预览     | `components/studio/videos/`、`lib/studio/films.ts`                    |
+| `/journey`                 | 人生航迹与赛场回顾     | `components/studio/journey/`                                         |
+| `/games/behind`            | 游戏幕后与交互复盘     | `components/studio/behind/`、`components/games/atlas/review.tsx`       |
 | `/archive`、`/posts/:slug` | 文章目录与独立正文     | `lib/content/source.ts`、`content/`                                  |
 | `/projects`                | 项目列表与源链接       | `content/data/projects.json`                                         |
 | `/about`                   | 简介、教育、经历与荣誉 | `content/data/profile.json`、`awards.json`                           |
@@ -151,6 +159,8 @@ flowchart LR
 app/                         页面与服务端接口
 components/home/             首页、机甲画集、工作台、项目预览、灯阵小游戏
 components/games/            游戏室、独立游戏界面与计算 Worker
+components/studio/           工作台分区、影像、航迹与游戏复盘示例
+lib/studio/                  算法、图像、工具、机甲配置与作品清单
 components/world/            探索界面、回声线索与阅读面板
 lib/content/                 内容读取接口；generated.json 由脚本生成
 lib/games/                   游戏目录、扑克规则、牌力评估与策略复盘

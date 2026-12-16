@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { IcpFilingLink } from '@/components/icp-filing-link';
 import type { Article } from '@/lib/content/source';
+import { ArticleExperiment } from '@/components/studio/article-experiment';
 import profile from '@/content/data/profile.json';
 import awards from '@/content/data/awards.json';
 
@@ -116,6 +117,9 @@ export function ArticleView({
           ),
         )}
       </div>
+      {!embedded && (
+        <ArticleExperiment key={article.slug} slug={article.slug} />
+      )}
       <div
         className={headings.length > 2 && !embedded ? 'ed-with-toc' : undefined}
       >
@@ -194,6 +198,15 @@ export function ProfileView({
             <p className="profile-intro">
               本科时，我把这里当成算法笔记本。后来有了比赛复盘、工程实践和一些生活随笔。以前的文章也都留着。
             </p>
+            {standalone && (
+              <a
+                className="quiet-link"
+                style={{ marginRight: 24 }}
+                href="/journey"
+              >
+                人生航迹 <ArrowUpRight size={14} />
+              </a>
+            )}
             <a
               className="quiet-link"
               href={profile.blogURL}

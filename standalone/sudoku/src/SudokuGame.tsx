@@ -21,6 +21,7 @@ import {
   type Difficulty,
   type Snapshot,
 } from './logic';
+import { SudokuReview } from './review';
 import { readProgress, readSave, writeProgress, writeSave } from './storage';
 import {
   emptyProgress,
@@ -113,7 +114,9 @@ export function SudokuGame({
     [hidden, setHidden] = useState(false),
     [seconds, setSeconds] = useState(initial?.seconds ?? 0),
     [assisted, setAssisted] = useState(initial?.assisted ?? false),
-    [modal, setModal] = useState<'new' | 'replace' | 'help' | null>(null),
+    [modal, setModal] = useState<'new' | 'replace' | 'help' | 'review' | null>(
+      null,
+    ),
     [level, setLevel] = useState<Difficulty>(puzzle.difficulty as Difficulty),
     [notice, setNotice] = useState(initial ? '已恢复上次的练习。' : ''),
     [storageOK, setStorageOK] = useState(true);
@@ -954,6 +957,16 @@ export function SudokuGame({
                       ? '你和教练一起，走完了这段推理。'
                       : '这一局的每一步，都由你完成。'}
                   </p>
+                  <button
+                    type="button"
+                    className="sg-open-review"
+                    onClick={(e) => {
+                      lastFocus.current = e.currentTarget;
+                      setModal('review');
+                    }}
+                  >
+                    逐步推理
+                  </button>
                   {nextUnsolved ? (
                     <button
                       type="button"
@@ -1139,7 +1152,7 @@ export function SudokuGame({
         <div className="sg-modal-backdrop">
           <dialog
             ref={dialog}
-            className={`sg-modal ${modal === 'new' ? 'sg-library-modal' : ''}`}
+            className={`sg-modal ${modal === 'new' || modal === 'review' ? 'sg-library-modal' : ''}`}
             onCancel={(event) => {
               event.preventDefault();
               setModal(modal === 'replace' ? 'new' : null);
@@ -1147,7 +1160,13 @@ export function SudokuGame({
             aria-modal="true"
             aria-labelledby={`${uniqueId}-modal-title`}
           >
-            {modal === 'new' ? (
+            {modal === 'review' && complete ? (
+              <SudokuReview
+                givens={puzzle.grid}
+                titleId={uniqueId + '-modal-title'}
+                close={() => setModal(null)}
+              />
+            ) : modal === 'new' ? (
               <>
                 <p className="sg-eyebrow">九间数独 · 八景</p>
                 <h2 id={`${uniqueId}-modal-title`}>选择练习题</h2>

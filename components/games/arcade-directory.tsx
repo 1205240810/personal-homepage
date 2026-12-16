@@ -62,7 +62,11 @@ const shelves: Record<GameId, [Exclude<Group, '全部'>, string, string?]> = {
     '要牌还是停牌？从星图的 24 道练习开始。',
     '二十一点 21点 Hi-Lo 记牌 观测台',
   ],
-  sudoku: ['解谜', '240 道唯一解，记下候选数，逐格推理。'],
+  sudoku: [
+    '解谜',
+    '240 道唯一解，记下候选数，通关后逐步复盘。',
+    '逐步推理 幕后',
+  ],
   yahtzee: ['牌桌与骰子', '五颗骰子，十三轮对弈，另有 16 道留骰练习。'],
   stud: ['牌桌与骰子', '先从 16 道读牌题热身，再与夜莺交手。'],
   'signal-pulse': ['解谜', '挑战 30 关和 12 幅星图，让相邻的灯归零。'],
@@ -79,12 +83,20 @@ const shelves: Record<GameId, [Exclude<Group, '全部'>, string, string?]> = {
   laser: ['解谜', '摆放反射镜与分光镜，让光线照亮所有目标。'],
   flow: ['解谜', '连接同色圆点，用互不交叉的线铺满棋盘。', '城市灯带'],
   hashi: ['解谜', '看数字搭桥，让所有小岛连成一片。', '群岛航线'],
-  maze: ['解谜', '看迷宫现场生成，找出通往出口的捷径。', '逐风赛道'],
+  maze: [
+    '解谜',
+    '看迷宫现场生成，找出通往出口的捷径。',
+    '逐风赛道 路线复盘 幕后',
+  ],
   rulewords: ['解谜', '推动文字，改写墙壁、机甲和终点的规则。'],
   timeloop: ['解谜', '回到起点，和上几轮的自己配合开门。'],
   chess: ['棋类', '十档对手，另有战术题与残局练习。', '西洋棋'],
   go: ['棋类', '从九路到十九路，练习死活，也能完整对局。'],
-  gomoku: ['棋类', '抢先连成五子，可选禁手或同屏对弈。'],
+  gomoku: [
+    '棋类',
+    '抢先连成五子，可选禁手或同屏对弈。',
+    '落点评分 逐手复盘 幕后',
+  ],
   hanami: ['策略桌游', '从 12 道分礼练习入门，争取七席青睐。', '花见小路'],
   quoridor: ['棋类', '向前走一步，或放一堵墙改变对手的路线。'],
   junqi: [
@@ -418,6 +430,11 @@ export function ArcadeDirectory({
               );
             })}
           </fieldset>
+          {mode === 'solo' && (
+            <a className="arcade-behind" href="/games/behind">
+              游戏幕后 <ArrowUpRight size={15} />
+            </a>
+          )}
         </div>
         <section aria-label={modes[mode].name}>
           {matches.length > 0 && mode === 'online' && (

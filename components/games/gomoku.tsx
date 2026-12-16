@@ -22,6 +22,7 @@ import {
 } from '@/lib/games/gomoku-ai';
 import { GomokuStudy, StudyStart } from './atlas/gomoku-study';
 import { useCue } from './atlas/sound';
+import { GomokuReview } from './atlas/review';
 import { GomokuBoard } from './gomoku-board';
 import { useLocalRecords } from './kit';
 import './kit.css';
@@ -123,6 +124,7 @@ function requestAi(
 }
 
 export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
+  const [review, setReview] = useState(false);
   const [study, setStudy] = useState<number | null>(null);
   const [numbers, setNumbers] = useState(false);
   const [blocked, setBlocked] = useState('');
@@ -231,6 +233,7 @@ export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
 
   const save = (s: Settings) => saveSettings(s);
   const start = (color: Player) => {
+    setReview(false);
     setHuman(color);
     setBlocked('');
     cue('reset');
@@ -462,6 +465,15 @@ export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
           >
             <Flag size={15} aria-hidden="true" /> 认输
           </button>
+          {state.winner !== null && state.moves.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={review}
+              onClick={() => setReview(!review)}
+            >
+              {review ? '收起复盘' : '逐手复盘'}
+            </button>
+          )}
           {state.winner !== null && (
             <button
               type="button"
@@ -480,20 +492,24 @@ export function GomokuGame({ fromExplore = false }: { fromExplore?: boolean }) {
             </button>
           )}
         </div>
-        <GomokuBoard
-          cells={state.cells}
-          marks={numbers ? state.moves : undefined}
-          onForbidden={(i) => {
-            setBlocked(coord(i) + ' 是黑棋禁手，不能在这里落子。');
-            cue('block');
-          }}
-          last={last}
-          line={state.line}
-          forbidden={forbidden}
-          hint={hint}
-          disabled={aiTurn || state.winner !== null}
-          onPlay={onPlay}
-        />
+        {review && state.winner !== null ? (
+          <GomokuReview state={state} numbers={numbers} />
+        ) : (
+          <GomokuBoard
+            cells={state.cells}
+            marks={numbers ? state.moves : undefined}
+            onForbidden={(i) => {
+              setBlocked(coord(i) + ' 是黑棋禁手，不能在这里落子。');
+              cue('block');
+            }}
+            last={last}
+            line={state.line}
+            forbidden={forbidden}
+            hint={hint}
+            disabled={aiTurn || state.winner !== null}
+            onPlay={onPlay}
+          />
+        )}
         {blocked && <output className="kit-brief">{blocked}</output>}
         {hint !== null && hint >= 0 && (
           <p className="kit-brief">

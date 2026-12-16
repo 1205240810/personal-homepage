@@ -1,6 +1,6 @@
 /* oxlint-disable nextjs/no-img-element -- Static, pre-encoded local artwork. */
 /* oxlint-disable nextjs/no-html-link-for-pages -- Demos and games have independent document lifecycles. */
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CirclePlay } from 'lucide-react';
 import { SiteHeader } from '@/components/site/site-header';
 import { MusicControl } from '@/components/world/music-control';
 import { IcpFilingLink } from '@/components/icp-filing-link';
@@ -58,7 +58,16 @@ export default function Arrival({
                 <ArrowUpRight size={18} />
               </a>
             </div>
-            <SunnyLink />
+            <div className="folio-shortcuts">
+              <SunnyLink />
+              <a
+                href="/videos?film=bare-hands"
+                className="folio-short"
+                aria-label="同名短片 徒手拆机甲，40 秒"
+              >
+                <CirclePlay size={18} /> 同名短片 <span>00:40</span>
+              </a>
+            </div>
           </div>
           <Mechanism />
         </section>
@@ -129,6 +138,15 @@ export default function Arrival({
           <a href="/workbench#lab">
             {WORKBENCH_PROJECTS.length} 项交互实验
             <ArrowUpRight size={15} />
+          </a>
+          <a href="/forge">
+            机甲制造局 <ArrowUpRight size={15} />
+          </a>
+          <a href="/lab">
+            算法实验室 <ArrowUpRight size={15} />
+          </a>
+          <a href="/tools">
+            工具箱 <ArrowUpRight size={15} />
           </a>
           <IcpFilingLink />
         </footer>
