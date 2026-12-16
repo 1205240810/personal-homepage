@@ -210,7 +210,7 @@ export function BoardView({
         onClick={() => onLine?.(-1)}
         aria-label={
           floorDrop && onLine
-            ? `全弃，本手新增扣分 ${-floorDrop.extra}，碎瓷区已有 ${b.floor.length} 块`
+            ? `全弃 ${floorDrop.extra || '±0'} 分，碎瓷区已有 ${b.floor.length} 块`
             : `碎瓷区已有 ${b.floor.length} 块`
         }
       >
@@ -222,7 +222,7 @@ export function BoardView({
         {FLOOR.map((p, k) => (
           <span key={k} className="gz-floor-slot">
             {b.floor[k] !== undefined ? <Tile c={b.floor[k]} /> : null}
-            <i>{p}</i>
+            <i aria-hidden="true" data-penalty={p} />
           </span>
         ))}
       </button>

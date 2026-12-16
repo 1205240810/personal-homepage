@@ -1018,14 +1018,13 @@ export function StudGame({
             <button
               className="st-music-toggle"
               aria-label={music ? '关闭背景音乐' : '打开背景音乐'}
+              aria-busy={audioBusy}
               aria-pressed={music}
               disabled={audioBusy || (!music && (paused || hidden))}
               onClick={() => void toggleAudio('music', !music)}
             >
               <span aria-hidden="true">♫</span>
-              <span aria-hidden="true">
-                {audioBusy ? '正在开启' : music ? '音乐 开' : '音乐 关'}
-              </span>
+              <span aria-hidden="true">{audioBusy ? '正在开启' : '音乐'}</span>
             </button>
             <button
               aria-label={sfx ? '关闭牌桌音效' : '打开牌桌音效'}
@@ -1034,7 +1033,7 @@ export function StudGame({
               aria-pressed={sfx}
               onClick={() => void toggleAudio('sfx', !sfx)}
             >
-              <span aria-hidden="true">音效 {sfx ? '开' : '关'}</span>
+              <span aria-hidden="true">音效</span>
             </button>
             <label htmlFor={musicId}>音量</label>
             <input

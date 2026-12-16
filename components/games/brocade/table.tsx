@@ -33,18 +33,25 @@ export function Chip({
   g,
   n,
   small,
+  labeled,
 }: {
   g: number;
   n?: number;
   small?: boolean;
+  labeled?: boolean;
 }) {
   return (
     <span
       className={`bc-chip g${g}${small ? ' is-small' : ''}${!small && n === undefined ? ' is-spool' : ''}`}
-      aria-label={`${gemName(g)}${n !== undefined ? ` ${n}` : ''}`}
+      aria-hidden={labeled}
+      aria-label={
+        labeled ? undefined : `${gemName(g)}${n !== undefined ? ` ${n}` : ''}`
+      }
     >
       {!small && n === undefined && <Spool />}
-      <b>{n !== undefined ? n : g === GOLD ? '金' : GEMS[g].glyph}</b>
+      {!labeled && (
+        <b>{n !== undefined ? n : g === GOLD ? '金' : GEMS[g].glyph}</b>
+      )}
     </span>
   );
 }

@@ -86,8 +86,6 @@ export function GomokuBoard({
     >
       <StoneLines size={size} />
       {cells.map((c, i) => {
-        const x = i % size;
-        const y = Math.floor(i / size);
         const cls = [
           'go-pt',
           STARS.has(i) && 'is-star',
@@ -117,16 +115,6 @@ export function GomokuBoard({
             onKeyDown={(e) => onKey(e, i)}
             onFocus={() => setFocus(i)}
           >
-            {x === 0 && (
-              <i className="go-number" aria-hidden="true">
-                {size - y}
-              </i>
-            )}
-            {y === size - 1 && (
-              <i className="go-letter" aria-hidden="true">
-                {coord(i, size)[0]}
-              </i>
-            )}
             {c !== 0 && (
               <span
                 className={`go-stone ${c === 1 ? 'is-black' : 'is-white'}${i === last && !win.size ? ' is-last' : ''}${win.has(i) ? ' is-win' : ''}`}

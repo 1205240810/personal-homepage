@@ -204,8 +204,14 @@ html[data-theme='tech'] .stud-game {
   padding: 0;
   gap: 8px;
 }
-.stud-game .st-soundbar span:first-child {
+.stud-game .st-soundbar span:first-child:not(:last-child) {
   margin-right: 4px;
+}
+.stud-game .st-music-toggle:not([aria-busy='true']) span:last-child::after {
+  content: ' 关';
+}
+.stud-game .st-music-toggle[aria-pressed='true']:not([aria-busy='true']) span:last-child::after {
+  content: ' 开';
 }
 .stud-game .st-soundbar input {
   width: 96px;

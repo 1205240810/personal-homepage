@@ -183,26 +183,36 @@ html[data-theme='tech'] .kit .go-kaya {
     0 6px 0 #64462b,
     0 16px 34px -16px #000a;
 }
-.go-letter,
-.go-number {
+.go-letters,
+.go-numbers {
   position: absolute;
+  display: grid;
+  place-items: center;
   font:
     600 clamp(8px, 1.94cqi, 12px)/1.04 ui-monospace,
     monospace;
   color: var(--ink-line);
   pointer-events: none;
 }
-.go-number {
-  top: 50%;
+.go-lines > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.go-lines i {
+  font-style: normal;
+}
+.go-numbers {
+  inset-block: 0;
   right: 100%;
-  transform: translate(0, -50%);
-  text-align: center;
+  grid-template-rows: repeat(var(--n), 1fr);
   width: clamp(12px, 2.9cqi, 18px);
 }
-.go-letter {
-  left: 50%;
+.go-letters {
+  inset-inline: 0;
   top: 100%;
-  transform: translate(-50%, 4%);
+  grid-template-columns: repeat(var(--n), 1fr);
+  transform: translateY(4%);
 }
 .kit .go-board .go-pt:disabled {
   opacity: 1;

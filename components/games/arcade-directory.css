@@ -159,6 +159,9 @@ html[data-theme='tech'] .arcade-cover {
   cursor: default;
 }
 .arcade-summary {
+  /* New local history appears in the gap, without moving the other link. */
+  flex: 1;
+  justify-content: flex-end;
   gap: clamp(16px, 2vw, 30px);
   min-height: 44px;
   font-size: 14px;
@@ -545,8 +548,12 @@ html[data-theme='tech'] .arcade-cover {
   }
   .arcade-summary {
     justify-content: space-between;
+    reading-flow: flex-visual;
     gap: 8px;
     font-size: 13px;
+  }
+  .room-history {
+    order: 1;
   }
   .arcade-tools .sunny-link span {
     display: inline;

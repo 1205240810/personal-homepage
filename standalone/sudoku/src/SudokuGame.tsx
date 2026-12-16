@@ -575,12 +575,10 @@ export function SudokuGame({
               className="sg-new"
               aria-label="题库 · 开启新一局"
               aria-describedby={`${uniqueId}-progress`}
+              data-progress={`${completedCount}/${bank.length}`}
               onClick={openLibrary}
             >
-              题库{' '}
-              <span aria-hidden="true">
-                {completedCount}/{bank.length}
-              </span>
+              题库
             </button>
             <button
               type="button"
@@ -847,9 +845,9 @@ export function SudokuGame({
                   aria-pressed={repeat ? ink === d : undefined}
                   aria-label={`${repeat ? '连填' : '填入'} ${d}`}
                   aria-describedby={`${uniqueId}-left-${d}`}
+                  data-remaining={remaining[d]}
                 >
                   <span>{d}</span>
-                  <small aria-hidden="true">{remaining[d]}</small>
                 </button>
               ))}
             </fieldset>

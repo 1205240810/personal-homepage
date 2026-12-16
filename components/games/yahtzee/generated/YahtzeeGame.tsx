@@ -818,16 +818,15 @@ export function YahtzeeGame({
               className="yd-training"
               aria-label="留骰练习"
               aria-describedby={`${dialogTitle}-completed`}
+              data-progress={`${done.length}/${courses.length}`}
               disabled={!ready}
               onClick={(event) => openDialog('school', event.currentTarget)}
             >
-              留骰练习{' '}
-              <small>
-                {done.length}/{courses.length}
-              </small>
+              留骰练习
             </button>
             {onExit && (
               <button
+                className="yd-exit"
                 onClick={() => {
                   pauseRef.current = true;
                   audio.current?.pause();

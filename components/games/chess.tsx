@@ -1005,10 +1005,18 @@ export function ChessGame() {
                         </span>
                       )}
                       {f === files[0] && (
-                        <i className="chess-coord is-rank">{r}</i>
+                        <i
+                          className="chess-coord is-rank"
+                          aria-hidden="true"
+                          data-axis={r}
+                        />
                       )}
                       {r === ranks[7] && (
-                        <i className="chess-coord is-file">{f}</i>
+                        <i
+                          className="chess-coord is-file"
+                          aria-hidden="true"
+                          data-axis={f}
+                        />
                       )}
                     </button>
                   );

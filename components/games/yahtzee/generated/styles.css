@@ -140,8 +140,10 @@ html[data-theme='tech'] .yd-game {
   font-size: 13px;
   white-space: nowrap;
 }
-.yd-game .yd-training small {
+.yd-game .yd-training::after {
+  content: attr(data-progress);
   margin-left: 5px;
+  font-size: smaller;
   font-weight: 600;
 }
 .yd-game .yd-restore-note {
@@ -1089,7 +1091,7 @@ html[data-theme='tech'] .yd-game {
     width: 29px;
   }
   .yd-game h1 span,
-  .yd-game .yd-training small {
+  .yd-game .yd-training::after {
     display: none;
   }
   .yd-game .yd-header-actions {
@@ -1257,10 +1259,7 @@ html[data-theme='tech'] .yd-game {
   }
 }
 @media (max-width: 366px) {
-  .standalone-room
-    .yd-game
-    .yd-header-actions:has(button:nth-child(4))
-    button:nth-child(2) {
+  .standalone-room .yd-game .yd-exit {
     display: none;
   }
   .yd-game .yd-round {

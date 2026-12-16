@@ -200,9 +200,10 @@ html[data-theme='tech'] .sg {
   padding-inline: 16px;
   font-weight: 650;
 }
-.sg-new span {
+.sg-new::after {
+  content: attr(data-progress);
   font-weight: 450;
-  padding-left: 4px;
+  padding-left: 7px;
   font-size: 13px;
 }
 .sg .sg-layout {
@@ -461,7 +462,8 @@ html[data-theme='tech'] .sg {
   line-height: 1.15;
   font-weight: 600;
 }
-.sg .sg-keypad button small {
+.sg .sg-keypad button::after {
+  content: attr(data-remaining);
   color: var(--sg-muted);
   font-size: 11px;
 }
@@ -477,7 +479,7 @@ html[data-theme='tech'] .sg {
   color: var(--sg-on);
   border-color: transparent;
 }
-.sg .sg-keypad button[data-repeat='true'] small,
+.sg .sg-keypad button[data-repeat='true']::after,
 .sg .sg-tools .sg-active span {
   color: var(--sg-on);
 }
@@ -1155,7 +1157,7 @@ html[data-theme='tech'] .sg {
   }
 }
 @media (max-width: 395px) {
-  .sg .sg-header-actions .sg-new span {
+  .sg .sg-header-actions .sg-new::after {
     display: none;
   }
   .sg .sg-tools button:nth-child(4) > span {

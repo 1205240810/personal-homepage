@@ -364,6 +364,7 @@ export function ArcadeDirectory({
           })}
         </nav>
         <div className="arcade-summary">
+          <RecentGames fromExplore={fromExplore} />
           <output
             className={terms.length || group !== '全部' ? undefined : 'sr-only'}
           >
@@ -379,7 +380,6 @@ export function ArcadeDirectory({
             ) : (
               <SunnyLink />
             ))}
-          <RecentGames fromExplore={fromExplore} />
         </div>
       </div>
       <div className="arcade-collection">

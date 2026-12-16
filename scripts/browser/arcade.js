@@ -255,6 +255,53 @@ async function arcade(page) {
           id + ' unused size or scene ' + unwanted.join(', '),
         );
       }
+      if (mobile) {
+        await p.setViewportSize({ width: 320, height: 740 });
+        await p.goto(site.origin + '/games/yahtzee');
+        const practice = p.getByRole('button', {
+          name: '留骰练习',
+          exact: true,
+        });
+        await press(practice);
+        const school = p.locator('.yd-practice[open]');
+        await school.waitFor();
+        check(
+          await school.evaluate(
+            (el) =>
+              el.scrollWidth <= el.clientWidth + 1 &&
+              el.contains(document.activeElement),
+          ),
+          '320px practice dialog overflows or lacks focus',
+        );
+        await press(school.getByRole('button', { name: '返回对局' }));
+        await school.waitFor({ state: 'hidden' });
+        check(
+          await practice.evaluate((el) => el === document.activeElement),
+          '320px practice did not restore focus',
+        );
+        await p.setViewportSize({ width: 844, height: 390 });
+      }
+      // Recent games arrive after hydration. Simulate a storage change in another tab.
+      await p.goto(gameRoom);
+      await ready();
+      await historyButton.waitFor();
+      await p.evaluate(() => document.fonts.ready);
+      const sunnyLink = p.locator('.arcade-tools .sunny-link');
+      const sunnyBefore = await sunnyLink.boundingBox();
+      await p.evaluate(() => {
+        const key = 'tscjj:games:recent:v1';
+        localStorage.removeItem(key);
+        window.dispatchEvent(new StorageEvent('storage', { key }));
+      });
+      await historyButton.waitFor({ state: 'detached' });
+      const sunnyAfter = await sunnyLink.boundingBox();
+      check(
+        sunnyBefore &&
+          sunnyAfter &&
+          Math.abs(sunnyBefore.x - sunnyAfter.x) < 1 &&
+          Math.abs(sunnyBefore.y - sunnyAfter.y) < 1,
+        'recent games moved sunny link',
+      );
       check(errors.length === 0, errors.join(', '));
       results.push(width);
     } finally {
