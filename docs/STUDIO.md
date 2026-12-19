@@ -36,7 +36,7 @@
 
 ## 本地检查
 
-安装主站依赖后执行 `npm run check:studio`，检查路径、片单、算法、装配配置、工具和复盘逻辑。该检查也在 `npm run check` 中运行。要检查放映交互，在 Playwright CLI 中打开包含网页版视频的本地生产构建，再执行 `playwright-cli run-code --filename=scripts/browser/films.js`，覆盖手机和桌面宽度的分镜起播、三档切换、票根生成与退出释放。使用 `npm run build:node` 生成公开内容的本地构建，启动方式见[主站说明](../README.md#快速开始)。
+在全新的代码目录先安装主站依赖，执行 `npm run precheck` 生成文章索引，再运行 `npm run check:studio`，检查路径、片单、算法、装配配置、工具和复盘逻辑。该检查也在 `npm run check` 中运行。要检查放映交互，在 Playwright CLI 中打开包含网页版视频的本地生产构建，再执行 `playwright-cli run-code --filename=scripts/browser/films.js`，覆盖手机和桌面宽度的分镜起播、三档切换、票根生成与退出释放。使用 `npm run build:node` 生成公开内容的本地构建，启动方式见[主站说明](../README.md#快速开始)。
 
 数独回看的源文件在 [standalone/sudoku/src](../standalone/sudoku/src/)。改动后执行 `node scripts/sync-standalone-games.mjs` 和 `npm --prefix standalone/sudoku run build:portable`。在独立项目安装依赖后，运行 `npm --prefix standalone/sudoku test` 验证题库和回看。
 

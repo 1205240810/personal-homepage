@@ -71,3 +71,11 @@ POSSIBILITY OF SUCH DAMAGE.
 - **Danse Morialta** — Kevin MacLeod，ISRC USUAN1200026，[原曲与授权页](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200026)
 - **Promises to Keep** — Kevin MacLeod，ISRC USUAN1200004，[原曲与授权页](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200004)
 - **Gymnopedie No. 1** — Kevin MacLeod，ISRC USUAN1100787，[原曲与授权页](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100787)
+
+## 键盘乐队
+
+页面使用 SIL Open Font License 1.1 授权的字体。字体原文和版权声明随文件一起发布。
+
+- Barlow Condensed ExtraBold · [bc-OFL.txt](public/art/band/bc-OFL.txt)
+- IBM Plex Mono SemiBold · [ibm-OFL.txt](public/art/band/ibm-OFL.txt)
+- Space Grotesk Bold · [sg-OFL.txt](public/art/band/sg-OFL.txt)

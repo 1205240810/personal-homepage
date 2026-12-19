@@ -85,6 +85,7 @@ async function edition(page) {
         ['world execute', '/videos?film=world-execute'],
         ['世界执行', '/videos?film=world-execute'],
         ['Mili 回车', '/videos?film=world-execute'],
+        ['键盘乐队', '/band'],
         ['Sunny', 'https://tscjj.com/sunny/'],
       ]) {
         await input.fill(term);

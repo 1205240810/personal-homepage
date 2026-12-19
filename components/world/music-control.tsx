@@ -106,8 +106,17 @@ export function MusicControl({ reading }: { reading: boolean }) {
         player.pause();
       } else if (intent.current) void start();
     };
+    function pauseForBand() {
+      if (!player) return;
+      intent.current = false;
+      ++playRequest.current;
+      player.pause();
+      setMessage('');
+    }
+    window.addEventListener('keyboard-band-play', pauseForBand);
     document.addEventListener('visibilitychange', visible);
     return () => {
+      window.removeEventListener('keyboard-band-play', pauseForBand);
       document.removeEventListener('visibilitychange', visible);
       player?.pause();
     };

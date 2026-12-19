@@ -38,6 +38,13 @@ export async function GET() {
       keywords: '视频 电影 放映',
     },
     {
+      kind: '作品',
+      title: '键盘乐队',
+      href: '/band',
+      detail: '敲四个音，让鸭子接唱',
+      keywords: 'Keyboard Jam BAND 演奏 旋律 音乐',
+    },
+    {
       kind: '页面',
       title: '游戏室',
       href: '/games',
