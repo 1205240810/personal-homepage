@@ -38,7 +38,7 @@ export async function GET() {
       keywords: '视频 电影 放映',
     },
     {
-      kind: '作品',
+      kind: '页面',
       title: '键盘乐队',
       href: '/band',
       detail: '敲四个音，让鸭子接唱',

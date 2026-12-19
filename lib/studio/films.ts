@@ -98,7 +98,7 @@ export const films: readonly Film[] = [
     duration: 212,
     description:
       '青色光标是我，琥珀色光标是你。换了四个系统，我还在等你回一个字节。',
-    credits: '原曲 Mili · 作词 momocashew · 非官方 MV',
+    credits: '原曲 Mili · 词 momocashew · 非官方 MV',
     poster: '/art/studio/films/execute-cover.jpg',
     art: '/art/studio/films/world-execute.webp',
     previewArt: '/art/folio/world-execute-1120.webp',

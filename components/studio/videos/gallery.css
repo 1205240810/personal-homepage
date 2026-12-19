@@ -712,6 +712,10 @@ html:has(:is(.cinema-player, .cinema-ticket)[open]) {
   }
 }
 @media (max-width: 380px) {
+  .cinema-creditline {
+    letter-spacing: normal;
+    text-wrap: balance;
+  }
   .cinema-chapters > div[data-count='6'] {
     grid-template-columns: 1fr;
   }
