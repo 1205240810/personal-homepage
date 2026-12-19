@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
+import { searchItems, type SearchItem } from '../lib/site-search.ts';
+import { readingCopy } from '../lib/content/reader.ts';
+import type { Article } from '../lib/content/source.ts';
 import {
   anneal,
   bridges,
@@ -39,6 +42,7 @@ import {
   startingQuality,
   filmById,
   films,
+  screenings,
   isVideo,
   timecode,
 } from '../lib/studio/films.ts';
@@ -46,6 +50,102 @@ import { rollBuild, standard, validBuild } from '../lib/studio/forge.ts';
 import { gomokuReview, mazeReview } from '../lib/games/review.ts';
 import { newGame, play, isForbidden, resign } from '../lib/games/gomoku.ts';
 import { generateMaze, solve } from '../lib/games/maze.ts';
+
+void test('全站搜索区分单机与联机，支持组合关键词和全角字母', () => {
+  const items: SearchItem[] = [
+    { kind: '联机', title: '围棋对战', href: '/games/go/online' },
+    { kind: '游戏', title: '围棋', href: '/games/go' },
+    { kind: '作品', title: 'OSPF 网络实验', href: '/workbench' },
+    {
+      kind: '影像',
+      title: '世末歌者 · 回应版',
+      href: '/videos',
+      keywords: '黑胶 红伞',
+    },
+    {
+      kind: '文章',
+      title: '博弈论',
+      href: '/posts/game-theory',
+      keywords: 'SG 函数',
+    },
+  ];
+  assert.equal(searchItems(items, '围棋')[0].kind, '游戏');
+  assert.deepEqual(searchItems(items, '围棋 联机'), [items[0]]);
+  assert.deepEqual(searchItems(items, 'ｏｓｐｆ'), [items[2]]);
+  assert.deepEqual(searchItems(items, '世末歌者回应版'), [items[3]]);
+  assert.deepEqual(searchItems(items, '黑胶'), [items[3]]);
+  assert.deepEqual(searchItems(items, 'SG 函数'), [items[4]]);
+  assert.deepEqual(searchItems(items, '围棋 文章'), []);
+  assert.deepEqual(searchItems(items, ' '), items);
+});
+
+void test('阅读副本保留旧文锚点和代码，补绘仅用于已核对的旧文', () => {
+  const { posts } = JSON.parse(
+    readFileSync('lib/content/generated.json', 'utf8'),
+  ) as { posts: Article[] };
+  const copy = (slug: string) => {
+    const source = posts.find((p) => p.slug === slug);
+    assert.ok(source, slug);
+    const body = source.html;
+    const result = readingCopy(source);
+    assert.equal(source.html, body);
+    assert.deepEqual(
+      result.body.match(/<pre\b[\s\S]*?<\/pre>/g),
+      body.match(/<pre\b[\s\S]*?<\/pre>/g),
+    );
+    for (const h of result.headings) {
+      assert.ok(h.title.trim());
+      assert.ok(result.body.includes('id="' + h.id + '"'));
+    }
+    return result;
+  };
+  const sample = (slug: string) => {
+    const source = posts.find((p) => p.slug === slug);
+    assert.ok(source);
+    const { body, titleId } = readingCopy(source);
+    const text = (value: string) =>
+      value
+        .replace(/<[^>]+>/g, '')
+        .replaceAll('Copy', '')
+        .replace(/\s+/g, '');
+    const plain = body.replace(/<div class="code-bar">[\s\S]*?<\/div>/g, '');
+    assert.equal(
+      text((titleId ? source.title : '') + plain),
+      text(source.html),
+    );
+    return body;
+  };
+  assert.match(sample('cnblogs-13702448'), /255<\/pre><p>翻译来源于/);
+  assert.match(sample('cnblogs-13702387'), /<\/pre><p>之后我们使用指针/);
+  assert.match(sample('cnblogs-13703164'), /<pre>4<\/pre><p>题意/);
+  assert.doesNotMatch(sample('cnblogs-13703037'), /input-output-copier/);
+  assert.equal(
+    sample('knapsack-dp').match(/class="reading-problem"/g)?.length,
+    7,
+  );
+  const game = copy('game-theory');
+  assert.ok(game.titleId);
+  assert.equal(game.contentsId, '目录');
+  assert.doesNotMatch(game.body, /<h1\b/);
+  assert.match(copy('cnblogs-14861205').body, /<span id="_"><\/span>/);
+  const matrix = copy('cnblogs-14630466');
+  assert.doesNotMatch(
+    matrix.body,
+    /t_70\)|missing-source-image|!\[在这里插入图片描述/,
+  );
+  assert.equal(matrix.body.match(/class="reading-figure"/g)?.length, 7);
+  assert.match(matrix.body, /data-copy-code/);
+  assert.equal(
+    copy('cnblogs-14665308').body.match(/class="reading-figure"/g)?.length,
+    4,
+  );
+  const table = copy('cnblogs-14877238').body;
+  assert.match(table, /class="counting-example"/);
+  assert.deepEqual(
+    [...table.matchAll(/<td><strong>(\d+)<span/g)].map((m) => +m[1]),
+    [17, 21, 27, 35],
+  );
+});
 
 void test('paths for the five interactive essays, public video metadata, and all toolbox entries', () => {
   const articles = JSON.parse(
@@ -63,6 +163,12 @@ void test('paths for the five interactive essays, public video metadata, and all
   assert.equal(getTool('__proto__').id, 'image');
   assert.equal(films.length, new Set(films.map((f) => f.id)).size);
   assert.equal(filmById('missing'), films[0]);
+  assert.equal(filmById(), films.at(-1));
+  assert.deepEqual(screenings, [...films].reverse());
+  assert.deepEqual(
+    films.slice(0, 3).map((film) => film.id),
+    ['bare-hands', 'last-singer', 'world-execute'],
+  );
   for (const film of films) {
     assert.match(film.id, /^[a-z0-9-]+$/);
     assert.doesNotMatch(film.id, /^local-/);
@@ -100,8 +206,38 @@ void test('paths for the five interactive essays, public video metadata, and all
       assert.match(asset, /^\/art\/studio\/films\/[a-z0-9-]+\.(webp|svg|jpg)$/);
       assert.ok(readFileSync('public' + asset).length > 0);
     }
-    if (film.captions)
-      assert.match(readFileSync('public' + film.captions, 'utf8'), /^WEBVTT/);
+    for (const asset of [
+      film.previewArt,
+      ...film.chapters.map((c) => c.still),
+    ]) {
+      if (!asset) continue;
+      assert.match(asset, /^\/art\/folio\/[a-z0-9-]+\.webp$/);
+      assert.ok(readFileSync('public' + asset).length > 0);
+    }
+    if (film.captions) {
+      assert.equal(film.captions, '/captions/' + film.id + '.zh.vtt');
+      const track = readFileSync('content' + film.captions, 'utf8');
+      assert.match(track, /^WEBVTT\n\n/);
+      const timestamp = (text: string) => {
+        const [h, m, s] = text.split(':').map(Number);
+        return h * 3600 + m * 60 + s;
+      };
+      let lastStart = -1;
+      const cues = track.trim().split(/\n\n+/).slice(1);
+      assert.ok(cues.length);
+      for (const cue of cues) {
+        const [range, ...lines] = cue.split('\n');
+        const [start, end] = range.split(' --> ').map(timestamp);
+        assert.ok(
+          start >= 0 &&
+            start >= lastStart &&
+            start < end &&
+            end <= film.duration,
+        );
+        assert.ok(lines.join('').trim());
+        lastStart = start;
+      }
+    }
   }
   assert.equal(timecode(0), '');
   assert.equal(timecode(59.98), '00:59');

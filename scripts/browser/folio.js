@@ -25,6 +25,8 @@ async function folio(page) {
       });
     const p = await ctx.newPage();
     const issues = [];
+    const requested = new Set();
+    p.on('request', (request) => requested.add(request.url()));
     const check = (ok, reason) => {
       if (!ok) throw Error(width + 'px — ' + reason);
     };
@@ -60,9 +62,42 @@ async function folio(page) {
     };
     try {
       await p.goto(site.origin);
-      await l('.folio img').evaluateAll((art) =>
+      // Narrow layouts hide the two decorative film stills. Hidden lazy
+      // images never start decoding, so verify the rendered art separately.
+      await l('.folio img:visible').evaluateAll((art) =>
         Promise.all(art.map((img) => img.decode())),
       );
+      check(
+        await p.evaluate(() =>
+          performance
+            .getEntriesByType('resource')
+            .every(
+              (r) =>
+                !/\/media\/films\/|\/api\/discover|\/art\/disassembly\.webp/.test(
+                  r.name,
+                ),
+            ),
+        ),
+        'unexpected preload of player, search or error artwork',
+      );
+      // WebKit can set currentSrc on a hidden lazy image without fetching it.
+      // Check the requests made by this page, including after scrolling.
+      if (width <= 1000) {
+        const stills = l('.film-stills img');
+        const urls = await stills.evaluateAll((images) =>
+          images.map((img) => img.src),
+        );
+        await l('.folio-film').scrollIntoViewIfNeeded();
+        await p.waitForLoadState('networkidle');
+        check(
+          !(await l('.film-stills:visible').count()) &&
+            urls.every((url) => !requested.has(url)),
+          'hidden film stills fetched on a narrow screen',
+        );
+        await p.evaluate(() =>
+          window.scrollTo({ top: 0, behavior: 'instant' }),
+        );
+      }
       check((await l('.folio-samples a').count()) === 3, 'missing work');
       check(
         (await l('.sunny-link').getAttribute('href')) === target,

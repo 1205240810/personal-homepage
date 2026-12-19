@@ -1,6 +1,6 @@
 /* oxlint-disable nextjs/no-img-element -- Pre-sized local WebP variants are served directly on both deployment targets. */
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowUpRight, Network, Images, Check, RotateCcw } from 'lucide-react';
 import { addressPlan } from '@/lib/project-preview';
 import photos from '@/content/data/album-preview.json';
@@ -94,7 +94,10 @@ export function NetworkPreview() {
           <span>{device.id} 配置</span>
           <span>{dirty ? '输入已修改，请重新生成' : '点击上方节点切换'}</span>
         </div>
-        <pre aria-label={`${device.id} 生成配置`}>{device.config}</pre>
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard access to the scrollable configuration at narrow widths. */}
+        <pre tabIndex={0} aria-label={`${device.id} 生成配置`}>
+          {device.config}
+        </pre>
       </div>
       <div className="demo-acceptance">
         <button
@@ -129,6 +132,27 @@ export function AlbumPreview() {
     [season, setSeason] = useState('全部'),
     [type, setType] = useState('全部'),
     [selected, setSelected] = useState<number | null>(null);
+  useEffect(() => {
+    function readPhoto() {
+      const photo = photos.find((p) => '#photo-' + p.id === location.hash);
+      if (!photo) return;
+      setTime('全部');
+      setSeason('全部');
+      setType('全部');
+      setSelected(photo.id);
+    }
+    readPhoto();
+    window.addEventListener('hashchange', readPhoto);
+    return () => window.removeEventListener('hashchange', readPhoto);
+  }, []);
+  function selectPhoto(id: number | null) {
+    setSelected(id);
+    const url = new URL(location.href);
+    if (url.hash.startsWith('#photo-')) {
+      url.hash = id === null ? 'lab' : 'photo-' + id;
+      history.replaceState(history.state, '', url);
+    }
+  }
   const visible = photos.filter(
     (p) =>
       (time === '全部' || p.time === time) &&
@@ -174,7 +198,7 @@ export function AlbumPreview() {
               value={f.value}
               onChange={(e) => {
                 f.set(e.target.value);
-                setSelected(null);
+                selectPhoto(null);
               }}
             >
               {f.options.map((v) => (
@@ -190,9 +214,10 @@ export function AlbumPreview() {
             <button
               key={p.id}
               className="demo-photo"
-              aria-label={`查看照片 ${p.id} 的规则标签`}
+              id={'photo-' + p.id}
+              aria-label={`${p.type} ${p.season} · ${p.time}，查看照片 ${p.id} 的规则标签`}
               aria-pressed={selected === p.id}
-              onClick={() => setSelected(selected === p.id ? null : p.id)}
+              onClick={() => selectPhoto(selected === p.id ? null : p.id)}
             >
               <img
                 src={`/art/album/preview/${p.id}-480.webp`}
@@ -250,7 +275,7 @@ export function AlbumPreview() {
           <a href={current.url} target="_blank" rel="noreferrer">
             查看原图 ↗
           </a>
-          <button onClick={() => setSelected(null)}>收起</button>
+          <button onClick={() => selectPhoto(null)}>收起</button>
         </div>
       ) : (
         <p className="demo-photo-hint">

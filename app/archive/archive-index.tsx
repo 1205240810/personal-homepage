@@ -1,10 +1,21 @@
 /* oxlint-disable nextjs/no-html-link-for-pages -- Open the lab in a dedicated document. */
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronDown, Search, X } from 'lucide-react';
+import {
+  ArrowUp,
+  ArrowUpRight,
+  ChevronDown,
+  FlaskConical,
+  Search,
+  X,
+} from 'lucide-react';
+import { experiments } from '@/lib/studio/experiments';
 import type { ArticleSummary } from '@/lib/content/source';
 
-const empty = { q: '', year: '', chapter: '', tag: '' };
+const interactive = new Set<string>(
+  experiments.map((item) => item.article).filter(Boolean),
+);
+const empty = { q: '', year: '', chapter: '', tag: '', lab: '' };
 type Filters = typeof empty;
 const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
 
@@ -27,9 +38,10 @@ export function ArchiveIndex({
   );
   const [filters, setFilters] = useState<Filters>(() => ({
     q: initial.q,
+    lab: initial.lab,
     year: years.includes(initial.year) ? initial.year : '',
     tag: tags.includes(initial.tag) ? initial.tag : '',
-    chapter: chapters.some((c) => c.id === initial.chapter)
+    chapter: posts.some((post) => post.chapter === initial.chapter)
       ? initial.chapter
       : '',
   }));
@@ -37,6 +49,7 @@ export function ArchiveIndex({
   const input = useRef<HTMLInputElement>(null);
   const terms = normalize(filters.q).split(/\s+/).filter(Boolean);
   const visible = posts.filter((p) => {
+    if (filters.lab && !interactive.has(p.slug)) return false;
     if (filters.chapter && p.chapter !== filters.chapter) return false;
     if (filters.year && !p.date.startsWith(filters.year)) return false;
     if (filters.tag && !p.tags.includes(filters.tag)) return false;
@@ -58,6 +71,7 @@ export function ArchiveIndex({
       year: value('year'),
       chapter: value('chapter'),
       tag: value('tag'),
+      lab: value('lab'),
     };
     setFilters(next);
     const url = new URL(location.href);
@@ -65,6 +79,8 @@ export function ArchiveIndex({
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
+    if (url.href !== location.href && url.hash.startsWith('#year-'))
+      url.hash = '';
     if (url.href !== location.href)
       history.replaceState(history.state, '', url);
   }
@@ -85,6 +101,7 @@ export function ArchiveIndex({
       <form
         ref={form}
         className="ed-filter"
+        id="archive-search"
         aria-label="查找文章"
         action="/archive"
         method="get"
@@ -139,12 +156,26 @@ export function ArchiveIndex({
             <select name="chapter" defaultValue={filters.chapter}>
               <option value="">全部章节</option>
               {chapters.map((c) => (
-                <option value={c.id} key={c.id}>
+                <option
+                  value={c.id}
+                  key={c.id}
+                  disabled={!posts.some((post) => post.chapter === c.id)}
+                >
                   {c.title} · {c.subtitle}
                 </option>
               ))}
             </select>
             <ChevronDown size={15} aria-hidden="true" />
+          </label>
+          <label className="ed-lab-only">
+            <input
+              type="checkbox"
+              name="lab"
+              value="1"
+              defaultChecked={!!filters.lab}
+            />
+            <FlaskConical size={16} aria-hidden="true" />
+            只看交互文章
           </label>
         </div>
         <div className="ed-tally">
@@ -154,6 +185,11 @@ export function ArchiveIndex({
               onClick={() => {
                 if (!form.current || !input.current) return;
                 input.current.value = '';
+                const lab =
+                  form.current.querySelector<HTMLInputElement>(
+                    'input[name="lab"]',
+                  );
+                if (lab) lab.checked = false;
                 for (const select of form.current.querySelectorAll('select'))
                   select.value = '';
                 readForm(form.current);
@@ -179,11 +215,34 @@ export function ArchiveIndex({
           </p>
         )}
         {Array.from(groups, ([year, entries]) => (
-          <section key={year} className="ed-year" aria-label={year + ' 年'}>
-            <h2>
-              {year}
-              <small>{entries.length} 篇</small>
-            </h2>
+          <section
+            key={year}
+            className="ed-year"
+            id={'year-' + year}
+            aria-label={year + ' 年'}
+          >
+            <div className="ed-year-head">
+              <h2>
+                {year}
+                <small>{entries.length} 篇</small>
+              </h2>
+              <nav aria-label={year + ' 年文章导航'}>
+                {Array.from(groups.keys())
+                  .filter((other) => other !== year)
+                  .map((other) => (
+                    <a
+                      key={other}
+                      href={'#year-' + other}
+                      aria-label={'跳至 ' + other + ' 年'}
+                    >
+                      {other}
+                    </a>
+                  ))}
+                <a href="#archive-search" aria-label="回到筛选">
+                  <ArrowUp size={16} aria-hidden="true" />
+                </a>
+              </nav>
+            </div>
             <div>
               {entries.map((post) => (
                 <a
@@ -196,7 +255,15 @@ export function ArchiveIndex({
                     {post.date.slice(5).replace('-', '.')}
                   </time>
                   <div className="ed-excerpt">
-                    <h3>{post.title}</h3>
+                    <h3>
+                      {post.title}
+                      {interactive.has(post.slug) && (
+                        <span className="ed-has-lab">
+                          <FlaskConical aria-hidden="true" size={15} />
+                          可交互
+                        </span>
+                      )}
+                    </h3>
                     <p>{post.summary}</p>
                   </div>
                   <span className="ed-meta">

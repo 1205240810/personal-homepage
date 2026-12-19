@@ -66,16 +66,17 @@ export function Quest({
   const count = echoes(snapshot) ?? 0;
   const full = count === DISCOVERIES.length;
   const home = snapshot?.sceneId === 'hub';
+  const action = full ? (home ? '机甲已苏醒' : '回声已齐') : '收集回声';
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         disabled={disabled}
         className="exp-quest"
         data-complete={full}
-        aria-label={'唤醒守望机甲，已收集 ' + count + ' 段回声'}
+        aria-label={`${action} ${count}/${DISCOVERIES.length}，唤醒守望机甲`}
       >
         <Orbit size={17} strokeWidth={1.6} />
-        <span>{full ? (home ? '机甲已苏醒' : '回声已齐') : '收集回声'}</span>
+        <span>{action}</span>
         <b>
           {count}/{DISCOVERIES.length}
         </b>

@@ -14,7 +14,13 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
-import { filmById, films, timecode, type Film } from '@/lib/studio/films';
+import {
+  filmById,
+  films,
+  screenings,
+  timecode,
+  type Film,
+} from '@/lib/studio/films';
 import { StudioShell } from '../studio-shell';
 import { Theatre, type Projection } from './theatre';
 import { makeTicket } from './ticket';
@@ -94,7 +100,9 @@ export function FilmGallery({ initial }: { initial?: string }) {
   const [copied, setCopied] = useState('');
   const theatre = useRef<Projection>(null);
   const showcase = useRef<HTMLElement>(null);
-  const items = films.filter((work) => !filter || filter === work.category);
+  const items = screenings.filter(
+    (work) => !filter || filter === work.category,
+  );
   const next = items[(items.indexOf(film) + 1) % items.length];
   const play = (at = 0) => theatre.current?.play(at);
 
@@ -224,7 +232,7 @@ export function FilmGallery({ initial }: { initial?: string }) {
             onChange={(e) => {
               const genre = e.target.value;
               setFilter(genre);
-              const first = films.find((work) => work.category === genre);
+              const first = screenings.find((work) => work.category === genre);
               if (first && film.category !== genre) select(first);
             }}
           >

@@ -29,7 +29,9 @@ const drawings = [
 function GuardianSky() {
   return (
     <>
-      <span className="guardian-sun" aria-hidden="true" />
+      <span className="guardian-sun" aria-hidden="true">
+        <span className="sun-scale" />
+      </span>
       <svg
         aria-hidden="true"
         className="guardian-birds"
@@ -50,6 +52,11 @@ export function Mechanism() {
     stage = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<number | null>(null);
   const [zoom, setZoom] = useState(false);
+  const [cover, setCover] = useState(0);
+  const print = drawings[cover];
+  const first = cover === 0;
+  const turn = (by: number) =>
+    setCover((i) => (i + by + drawings.length) % drawings.length);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const plate = current === null ? null : drawings[current];
@@ -96,32 +103,63 @@ export function Mechanism() {
   }, [step, zoom]);
   return (
     <>
-      <button
-        type="button"
-        className="folio-figure"
-        aria-label="查看机甲画集，从《山脊上的相遇》开始"
-        aria-haspopup="dialog"
-        title="打开机甲画集"
-        onClick={() => {
-          setCurrent(0);
-          setZoom(false);
-          gallery.current?.showModal();
-        }}
-      >
-        <GuardianSky />
-        <img
-          src={drawings[0].src}
-          srcSet="/art/guardian-960.webp 960w, /art/guardian.webp 1536w"
-          sizes="(max-width: 720px) min(89vw, 490px), min(48vw, 680px)"
-          width={1536}
-          height={1024}
-          fetchPriority="high"
-          alt={drawings[0].alt}
-        />
-        <span className="guardian-zoom" aria-hidden="true">
-          <Maximize2 size={17} strokeWidth={1.65} />
-        </span>
-      </button>
+      <figure className="folio-edition" aria-label="机甲画集">
+        <button
+          type="button"
+          className="folio-figure"
+          data-framed={cover > 1 || undefined}
+          aria-label={`查看机甲画集，从《${print.title}》开始`}
+          aria-haspopup="dialog"
+          title="打开机甲画集"
+          onClick={() => {
+            setCurrent(cover);
+            setZoom(false);
+            gallery.current?.showModal();
+          }}
+        >
+          {first && <GuardianSky />}
+          <img
+            key={print.id}
+            src={print.src}
+            srcSet={
+              first
+                ? '/art/guardian-960.webp 960w, /art/guardian.webp 1536w'
+                : undefined
+            }
+            sizes="(max-width: 720px) min(89vw, 490px), min(48vw, 680px)"
+            width={1536}
+            height={1024}
+            fetchPriority="high"
+            alt={print.alt}
+          />
+          <span className="guardian-zoom" aria-hidden="true">
+            <Maximize2 size={17} strokeWidth={1.65} />
+          </span>
+        </button>
+        <figcaption>
+          <span className="edition-note" aria-live="polite" aria-atomic="true">
+            <span className="edition-count">
+              {String(cover + 1).padStart(2, '0')} /{' '}
+              {String(drawings.length).padStart(2, '0')}
+            </span>
+            <span>{print.title}</span>
+          </span>
+          <button
+            type="button"
+            aria-label="首页画集上一幅"
+            onClick={() => turn(-1)}
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            aria-label="首页画集下一幅"
+            onClick={() => turn(1)}
+          >
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+        </figcaption>
+      </figure>
       <dialog
         ref={gallery}
         className="folio-gallery"

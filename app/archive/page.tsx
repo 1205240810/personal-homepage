@@ -1,7 +1,7 @@
 import { SiteHeader } from '@/components/site/site-header';
 import { contentSource, isPrivatePreview } from '@/lib/content/source';
 import { CHAPTERS } from '@/lib/world/registry';
-import { IcpFilingLink } from '@/components/icp-filing-link';
+import { SiteFooter } from '@/components/site/site-footer';
 import { ArchiveIndex } from './archive-index';
 import '@/components/world/editorial.css';
 
@@ -31,11 +31,10 @@ export default async function Archive({
             year: read('year'),
             chapter: read('chapter'),
             tag: read('tag'),
+            lab: read('lab') === '1' ? '1' : '',
           }}
         />
-        <footer className="reading-footer">
-          <IcpFilingLink />
-        </footer>
+        <SiteFooter back={{ href: '/', label: '首页' }} />
       </main>
     </>
   );

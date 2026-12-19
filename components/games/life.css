@@ -559,9 +559,6 @@ html[data-theme='tech'] .life-bad {
     flex: none;
     scroll-snap-align: start;
   }
-  .life-challenge-list button[aria-pressed='true'] {
-    order: -1;
-  }
   .life-patterns {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

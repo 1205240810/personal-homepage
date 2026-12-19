@@ -2,6 +2,11 @@
 /* oxlint-disable nextjs/no-img-element -- Pre-sized local WebP variants are served directly on both deployment targets. */
 'use client';
 import { useEffect, useRef } from 'react';
+import { readingCopy } from '@/lib/content/reader';
+import { ReadingContents } from './reading-contents';
+import { bindCodeCopy } from './reading-code';
+import './reading-figures.css';
+import 'katex/dist/katex.min.css';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { IcpFilingLink } from '@/components/icp-filing-link';
 import type { Article } from '@/lib/content/source';
@@ -12,30 +17,64 @@ import awards from '@/content/data/awards.json';
 export function ArticleBody({ html }: { html: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
     let canceled = false;
-    void import('katex/contrib/auto-render').then(({ default: renderMath }) => {
-      if (!canceled && ref.current)
-        renderMath(ref.current, {
-          delimiters: [
-            { left: '$$', right: '$$', display: true },
-            { left: '\\[', right: '\\]', display: true },
-            { left: '\\(', right: '\\)', display: false },
-            { left: '$', right: '$', display: false },
-          ],
-          throwOnError: false,
-          ignoredTags: [
-            'script',
-            'noscript',
-            'style',
-            'textarea',
-            'pre',
-            'code',
-          ],
-          trust: false,
+    const unbind = bindCodeCopy(root);
+    const sizeBlocks = (blocks: Iterable<Element>) => {
+      for (const block of blocks) {
+        if (block.scrollWidth > block.clientWidth + 1)
+          block.setAttribute('tabindex', '0');
+        else block.removeAttribute('tabindex');
+      }
+    };
+    const overflow = new ResizeObserver((entries) =>
+      sizeBlocks(entries.map(({ target }) => target)),
+    );
+    const refresh = () =>
+      sizeBlocks(root.querySelectorAll('pre,table,.katex-display'));
+    for (const block of root.querySelectorAll('pre, table'))
+      overflow.observe(block);
+    // Web fonts may change the ink width without changing the block's box.
+    document.fonts?.addEventListener('loadingdone', refresh);
+    if (/\$|\\[[(]/.test(html)) {
+      void import('katex/contrib/auto-render')
+        .then(({ default: renderMath }) => {
+          if (canceled) return;
+          renderMath(root, {
+            delimiters: [
+              { left: '$$', right: '$$', display: true },
+              { left: '\\[', right: '\\]', display: true },
+              { left: '\\(', right: '\\)', display: false },
+              { left: '$', right: '$', display: false },
+            ],
+            // One imported set uses spaced LaTeX braces after \left and \right.
+            preProcess: (formula: string) =>
+              formula.replace(/(\\(?:left|right)\\)\s+([{}])/g, '$1$2'),
+            throwOnError: false,
+            ignoredTags: [
+              'script',
+              'noscript',
+              'style',
+              'textarea',
+              'pre',
+              'code',
+            ],
+            trust: false,
+          });
+          for (const block of root.querySelectorAll('.katex-display'))
+            overflow.observe(block);
+          refresh();
+        })
+        .catch(() => {
+          /* On a lost connection the original math stays readable. */
         });
-    });
+    }
     return () => {
       canceled = true;
+      unbind();
+      overflow.disconnect();
+      document.fonts?.removeEventListener('loadingdone', refresh);
     };
   }, [html]);
   return (
@@ -53,29 +92,7 @@ export function ArticleView({
   article: Article;
   embedded?: boolean;
 }) {
-  const toc = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (
-      toc.current &&
-      !embedded &&
-      window.matchMedia('(min-width: 961px)').matches
-    )
-      toc.current.open = true;
-  }, [article.id, embedded]);
-  // Some imported posts include their own title as the first heading. Keep
-  // its original fragment identifier on the visible title for incoming links.
-  const first = article.headings[0];
-  const opening =
-    first && first.title === article.title
-      ? `<h${first.level} id="${first.id}">${first.title}</h${first.level}>`
-      : '';
-  const repeatedTitle =
-    !!opening && article.html.trimStart().startsWith(opening);
-  const body = repeatedTitle
-    ? article.html.trimStart().slice(opening.length).trimStart()
-    : article.html.trimStart();
-  const headings = repeatedTitle ? article.headings.slice(1) : article.headings;
-  const minLevel = Math.min(...headings.map((h) => h.level));
+  const { body, headings, titleId, contentsId } = readingCopy(article);
   const hasSummary =
     article.summary && !body.startsWith('<p>' + article.summary);
   return (
@@ -101,7 +118,7 @@ export function ArticleView({
           · {article.readingMinutes} 分钟
         </span>
       </div>
-      <h1 id={repeatedTitle ? first.id : undefined}>{article.title}</h1>
+      <h1 id={titleId}>{article.title}</h1>
       {hasSummary && <p className="reading-summary">{article.summary}</p>}
       {article.status === 'draft' && (
         <p className="draft-notice">编辑草稿 · 等待本人核对，尚未公开发布。</p>
@@ -124,20 +141,11 @@ export function ArticleView({
         className={headings.length > 2 && !embedded ? 'ed-with-toc' : undefined}
       >
         {headings.length > 2 && (
-          <details className="reading-toc" ref={toc}>
-            <summary>文章目录 · {headings.length} 节</summary>
-            <nav aria-label="文章目录">
-              {headings.map((h) => (
-                <a
-                  key={h.id}
-                  href={`#${encodeURIComponent(h.id)}`}
-                  style={{ paddingLeft: (h.level - minLevel) * 12 }}
-                >
-                  {h.title}
-                </a>
-              ))}
-            </nav>
-          </details>
+          <ReadingContents
+            headings={headings}
+            embedded={embedded}
+            id={contentsId}
+          />
         )}
         <ArticleBody html={body} />
       </div>
@@ -174,6 +182,9 @@ export function ProfileView({
   standalone?: boolean;
   onArticle?: (id: string) => void;
 }) {
+  const SectionTitle = standalone ? 'h2' : 'h3';
+  const StageTitle = standalone ? 'h3' : 'h4';
+  const CompetitionTitle = standalone ? 'h4' : 'h5';
   return (
     <div className="profile-view">
       {section === 'profile' && (
@@ -217,28 +228,54 @@ export function ProfileView({
             </a>
           </div>
           {standalone && (
-            <a
-              href="/workbench?project=intelligent-album-demo#lab"
-              className="ed-bio-photo"
-            >
-              <img
-                src="/art/album/preview/68-1280.webp"
-                srcSet="/art/album/preview/68-480.webp 480w, /art/album/preview/68-1280.webp 1280w"
-                sizes="(max-width: 760px) 90vw, (max-width: 1352px) 40vw, 540px"
-                width="1280"
-                height="960"
-                alt="海面与远山"
-              />
-              <span>
-                相册里的春天 <ArrowUpRight size={15} aria-hidden="true" />
-              </span>
-            </a>
+            <figure className="ed-album">
+              <div>
+                {[
+                  { id: 68, alt: '海面与远山' },
+                  { id: 31, alt: '沿山崖延伸的栈道' },
+                  { id: 8, alt: '夜里亮起的纸伞' },
+                ].map(({ id, alt }) => (
+                  <a
+                    href={
+                      '/workbench?project=intelligent-album-demo#photo-' + id
+                    }
+                    key={id}
+                    aria-label={alt + '，查看照片分析'}
+                  >
+                    <img
+                      src={'/art/album/preview/' + id + '-480.webp'}
+                      srcSet={
+                        id === 68
+                          ? '/art/album/preview/68-480.webp 480w, /art/album/preview/68-1280.webp 1280w'
+                          : undefined
+                      }
+                      sizes={
+                        id === 68
+                          ? '(max-width: 760px) 59vw, min(26vw,370px)'
+                          : undefined
+                      }
+                      width="480"
+                      height="360"
+                      alt={alt}
+                    />
+                  </a>
+                ))}
+              </div>
+              <figcaption>
+                <span>镜头里的日常</span>
+                <a href="/workbench?project=intelligent-album-demo#lab">
+                  打开智能相册 <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+              </figcaption>
+            </figure>
           )}
         </div>
       )}
       {['profile', 'education', 'graduate-log'].includes(section) && (
         <section>
-          <h3 className="profile-section-heading">学习经历</h3>
+          <SectionTitle className="profile-section-heading">
+            学习经历
+          </SectionTitle>
           <div className="profile-education">
             {profile.education
               .filter(
@@ -267,7 +304,9 @@ export function ProfileView({
       )}
       {['profile', 'experience'].includes(section) && (
         <section>
-          <h3 className="profile-section-heading">一起训练的日子</h3>
+          <SectionTitle className="profile-section-heading">
+            一起训练的日子
+          </SectionTitle>
           <p className="profile-intro">
             本科时，有不少时间是在集训队度过的。除了自己做题、参加比赛，也参与集训组织和算法教学，给校赛出题，整理校内
             OJ 的题面与数据。
@@ -297,15 +336,17 @@ export function ProfileView({
       )}
       {['profile', 'honors'].includes(section) && (
         <section>
-          <h3 className="profile-section-heading">赛场上的记录</h3>
+          <SectionTitle className="profile-section-heading">
+            赛场上的记录
+          </SectionTitle>
           <p className="profile-intro">
             这些是求学期间留下的几项成绩。比奖项多一点的细节，写在当时的笔记和比赛总结里。
           </p>
           {(['undergraduate', 'graduate'] as const).map((stage) => (
             <div className="award-group" key={stage}>
-              <h4 className="award-group-title">
+              <StageTitle className="award-group-title">
                 {stage === 'undergraduate' ? '本科' : '研究生'}
-              </h4>
+              </StageTitle>
               {awards
                 .filter((a) => a.chapter === stage)
                 .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
@@ -317,7 +358,7 @@ export function ProfileView({
                       <span className="award-stage">研一</span>
                     )}
                     <div>
-                      <h5>{a.competition}</h5>
+                      <CompetitionTitle>{a.competition}</CompetitionTitle>
                       {a.relatedContentIds.length > 0 &&
                         (onArticle ? (
                           <button
@@ -342,7 +383,7 @@ export function ProfileView({
           ))}
         </section>
       )}
-      {section === 'profile' && (
+      {!standalone && section === 'profile' && (
         <footer className="reading-footer">
           <IcpFilingLink />
         </footer>
