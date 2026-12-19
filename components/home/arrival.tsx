@@ -1,7 +1,6 @@
 /* oxlint-disable nextjs/no-img-element -- Static, pre-encoded local artwork. */
 /* oxlint-disable nextjs/no-html-link-for-pages -- Demos and games have independent document lifecycles. */
 import { ArrowRight, ArrowUpRight, CirclePlay } from 'lucide-react';
-import { KeyboardBand } from '@/components/band/keyboard-band';
 import { SiteHeader } from '@/components/site/site-header';
 import { MusicControl } from '@/components/world/music-control';
 import { SiteFooter } from '@/components/site/site-footer';
@@ -108,7 +107,6 @@ export default function Arrival({
           </div>
         </section>
         <Screening />
-        <KeyboardBand inline />
         <section className="folio-reading" aria-labelledby="reading-title">
           <div className="folio-section">
             <h2 id="reading-title">文章选读</h2>
