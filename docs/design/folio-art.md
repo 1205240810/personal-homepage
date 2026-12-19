@@ -27,11 +27,11 @@
 
 ## 浏览器验收
 
-按[浏览器验收说明](../GAMES-BROWSER.md)准备 Playwright CLI。把下方端口换成本地预览端口。脚本使用新浏览器会话，检查两种主题、画集、作品入口和游戏搜索，仅核对独立游戏的链接地址，不连接正式游戏服。
+按[浏览器验收说明](../GAMES-BROWSER.md)准备 Playwright CLI。把下方端口换成本地预览端口。示例使用 Playwright 自带的 WebKit，请先在测试目录安装对应的浏览器。脚本在独立会话中检查两种主题、画集、作品入口和游戏搜索。窄屏测试滚动到影像栏，根据网络请求确认没有下载隐藏的剧照。独立游戏仅核对链接地址，不连接正式游戏服。
 
 ```sh
 mkdir -p output/playwright/folio
-"$PLAYWRIGHT_CLI" -s=folio open http://127.0.0.1:3495/ --browser msedge
+"$PLAYWRIGHT_CLI" -s=folio open http://127.0.0.1:3495/ --browser webkit
 "$PLAYWRIGHT_CLI" -s=folio run-code --filename scripts/browser/folio.js
 "$PLAYWRIGHT_CLI" -s=folio run-code --filename scripts/browser/edition.js
 "$PLAYWRIGHT_CLI" -s=folio close

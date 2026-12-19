@@ -25,6 +25,8 @@ async function folio(page) {
       });
     const p = await ctx.newPage();
     const issues = [];
+    const requested = new Set();
+    p.on('request', (request) => requested.add(request.url()));
     const check = (ok, reason) => {
       if (!ok) throw Error(width + 'px — ' + reason);
     };
@@ -78,13 +80,24 @@ async function folio(page) {
         ),
         'unexpected preload of player, search or error artwork',
       );
-      if (width < 1000)
+      // WebKit can set currentSrc on a hidden lazy image without fetching it.
+      // Check the requests made by this page, including after scrolling.
+      if (width <= 1000) {
+        const stills = l('.film-stills img');
+        const urls = await stills.evaluateAll((images) =>
+          images.map((img) => img.src),
+        );
+        await l('.folio-film').scrollIntoViewIfNeeded();
+        await p.waitForLoadState('networkidle');
         check(
-          await l('.film-stills img').evaluateAll((images) =>
-            images.every((img) => !img.currentSrc),
-          ),
+          !(await l('.film-stills:visible').count()) &&
+            urls.every((url) => !requested.has(url)),
           'hidden film stills fetched on a narrow screen',
         );
+        await p.evaluate(() =>
+          window.scrollTo({ top: 0, behavior: 'instant' }),
+        );
+      }
       check((await l('.folio-samples a').count()) === 3, 'missing work');
       check(
         (await l('.sunny-link').getAttribute('href')) === target,
