@@ -1,4 +1,4 @@
-import { bareHands, lastSinger } from './film-levels.ts';
+import { bareHands, lastSinger, worldExecute } from './film-levels.ts';
 
 export type Chapter = {
   at: number;
@@ -20,6 +20,7 @@ export type Film = {
   thumbnail: string;
   description: string;
   credits?: string;
+  aliases?: string;
   duration: number;
   captions?: string;
   ticketCode?: string;
@@ -85,7 +86,65 @@ export const films: readonly Film[] = [
       },
     ],
   },
+  {
+    id: 'world-execute',
+    title: 'world.execute(me);',
+    category: 'MV',
+    aliases: '世界执行 相位版 LAST PROCESS 代码动画',
+    src: '/media/films/world-execute-1080p60-bd4e23730f.mp4',
+    lowSrc: '/media/films/world-execute-720-c4cc70ad9e.mp4',
+    economySrc: '/media/films/world-execute-480-cd6a469656.mp4',
+    fps: 60,
+    duration: 212,
+    description:
+      '青色光标是我，琥珀色光标是你。换了四个系统，我还在等你回一个字节。',
+    credits: '原曲 Mili · 作词 momocashew · 非官方 MV',
+    poster: '/art/studio/films/execute-cover.jpg',
+    art: '/art/studio/films/world-execute.webp',
+    previewArt: '/art/folio/world-execute-1120.webp',
+    thumbnail: '/art/studio/films/execute-thumb.webp',
+    ticketCode: '/art/studio/films/world-execute.svg',
+    captions: '/captions/world-execute.zh.vtt',
+    waveform: worldExecute,
+    chapters: [
+      {
+        at: 0,
+        title: '创建世界',
+        image: '/art/studio/films/execute-planet.webp',
+        still: '/art/folio/execute-planet-540.webp',
+      },
+      {
+        at: 55,
+        title: '海面之下',
+        image: '/art/studio/films/execute-whale.webp',
+      },
+      {
+        at: 99,
+        title: '回车蝶变',
+        image: '/art/studio/films/execute-butterfly.webp',
+      },
+      {
+        at: 133,
+        title: '四次检索',
+        image: '/art/studio/films/execute-null.webp',
+      },
+      {
+        at: 168,
+        title: '事件视界',
+        image: '/art/studio/films/execute-gravity.webp',
+      },
+      {
+        at: 192,
+        title: '代码之城',
+        image: '/art/studio/films/execute-city.webp',
+        still: '/art/folio/execute-city-540.webp',
+      },
+    ],
+  },
 ];
+
+// Keep ticket numbers in release order, even when browsing newest first.
+export const screenings = [...films].reverse();
 
 export type Quality = 'HD' | 'SD' | 'ECO';
 export type NetworkHint = {
@@ -113,6 +172,7 @@ export function startingQuality(
 }
 
 export function filmById(id?: string) {
+  if (!id) return screenings[0];
   return films.find((film) => film.id === id) ?? films[0];
 }
 

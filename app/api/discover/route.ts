@@ -120,6 +120,7 @@ export async function GET() {
         '视频',
         movie.id,
         movie.credits,
+        movie.aliases,
         ...movie.chapters.map((chapter) => chapter.title),
       ].join(' '),
     });

@@ -1,10 +1,10 @@
 /* oxlint-disable nextjs/no-html-link-for-pages -- A film opens in its own gallery. */
 /* oxlint-disable nextjs/no-img-element -- Reuse the public, pre-encoded chapter stills. */
 import { ArrowUpRight, Play } from 'lucide-react';
-import { films, timecode } from '@/lib/studio/films';
+import { screenings, timecode } from '@/lib/studio/films';
 
 export function Screening() {
-  const film = films[films.length - 1];
+  const film = screenings[0];
   if (!film) return null;
   const first = film.chapters[0];
   return (
@@ -15,7 +15,11 @@ export function Screening() {
           全部影像 <ArrowUpRight size={17} aria-hidden="true" />
         </a>
       </div>
-      <a className="folio-film" href={'/videos?film=' + film.id}>
+      <a
+        className="folio-film"
+        data-film={film.id}
+        href={'/videos?film=' + film.id}
+      >
         <div className="film-negative">
           <img
             src={film.previewArt ?? film.art}

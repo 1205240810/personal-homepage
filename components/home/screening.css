@@ -45,6 +45,13 @@
   letter-spacing: 0.012em;
   text-wrap: balance;
 }
+.folio-film[data-film='world-execute'] .film-sleeve h3 {
+  font: 600 clamp(20px, 2.3vw, 32px)/1.4 var(--font-mono);
+  letter-spacing: -0.055em;
+}
+.folio-film[data-film='world-execute'] .film-open svg {
+  color: #8af4d7;
+}
 .film-sleeve p {
   font-size: clamp(14px, 1.06vw, 16px);
   max-width: 23em;
@@ -152,6 +159,9 @@ html[data-theme='tech'] .folio-film:focus-visible {
   .film-sleeve h3 {
     font-size: clamp(22px, 6.2vw, 28px);
     margin-block: 7px 6px;
+  }
+  .folio-film[data-film='world-execute'] .film-sleeve h3 {
+    font-size: clamp(19px, 5.9vw, 28px);
   }
   .film-sleeve p {
     font-size: 14px;

@@ -30,6 +30,69 @@ async function films(page) {
     };
     const press = (locator) => (mobile ? locator.tap() : locator.click());
     try {
+      await p.goto(site.origin + '/videos');
+      await p.locator('.cinema-feature').waitFor();
+      await p.waitForLoadState('networkidle');
+      check(
+        media.length === 0,
+        'featured film fetched before user interaction',
+      );
+      check(
+        (await p
+          .locator('.cinema-works button')
+          .first()
+          .getAttribute('aria-current')) === 'true',
+        'latest film first',
+      );
+      await p.getByLabel('按影片类型筛选').selectOption('MV');
+      await press(
+        p
+          .locator('.cinema-works button')
+          .filter({ hasText: 'world.execute(me);' }),
+      );
+      check(
+        new URL(p.url()).searchParams.get('film') === 'world-execute' &&
+          (await p
+            .locator('.cinema-credit')
+            .innerText()
+            .then((text) => text.includes('Nº 03'))),
+        'phase edition link and ticket number',
+      );
+      await press(
+        p.locator('.cinema-chapters button').filter({ hasText: '回车蝶变' }),
+      );
+      await p.waitForFunction(() => {
+        const v = document.querySelector('video');
+        return (
+          !v.paused &&
+          v.currentTime >= 99 &&
+          v.currentTime < 106 &&
+          v.textTracks[0]?.cues?.length === 92
+        );
+      });
+      check(
+        await p
+          .locator('video')
+          .evaluate(
+            (v) =>
+              Math.abs(v.duration - 212) < 0.15 &&
+              v.textTracks[0]?.language === 'zh',
+          ),
+        'phase edition duration and captions',
+      );
+      await press(p.locator('.cinema-cues button').last());
+      await p.waitForFunction(
+        () => document.querySelector('video').currentTime >= 192,
+      );
+      await p.locator('video').evaluate((v) => {
+        v.currentTime = v.duration - 0.4;
+      });
+      await press(p.getByText('看看下一部', { exact: true }));
+      check(
+        new URL(p.url()).searchParams.get('film') === 'last-singer',
+        'next MV',
+      );
+      media.length = 0;
       await p.goto(site.origin + '/videos?film=last-singer');
       await p.locator('.cinema-feature').waitFor();
       await p.waitForLoadState('networkidle');

@@ -82,6 +82,9 @@ async function edition(page) {
         ['围棋 联机', '/games/go/online'],
         ['SG 函数', '/posts/game-theory'],
         ['黑胶', '/videos?film=last-singer'],
+        ['world execute', '/videos?film=world-execute'],
+        ['世界执行', '/videos?film=world-execute'],
+        ['Mili 回车', '/videos?film=world-execute'],
         ['Sunny', 'https://tscjj.com/sunny/'],
       ]) {
         await input.fill(term);

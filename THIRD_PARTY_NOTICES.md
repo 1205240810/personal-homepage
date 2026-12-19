@@ -14,6 +14,10 @@ Phaser、React、TypeScript、KaTeX、Marked、sanitize-html、lucide-react 以�
 
 机甲装配与渲染使用 Three.js 0.180.0 及其 RoomEnvironment、RoundedBoxGeometry 和 BufferGeometryUtils 模块，遵循 MIT 许可。完整[许可文本](public/licenses/three.js.txt)随网站分发于 `/licenses/three.js.txt`。勘测机甲的外形、零件、标识和装配由本站代码生成。
 
+## 影像作品
+
+《world.execute(me);》相位版为非官方代码动画 MV。[原曲](https://www.youtube.com/watch?v=ESx_hy1n7HA)由 Mili 创作，作词为 momocashew，收录于 [Miracle Milk](https://projectmili.com/miracle-milk-cn)。音乐及录音归相关权利人所有。片中系统标志取自 [Simple Icons](https://simpleicons.org/)，地球海岸线基于 [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) 数据。
+
 ## 背景音乐
 
 **Morning — Kevin MacLeod (incompetech.com)**，ISRC USUAN2300003，使用 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/)。

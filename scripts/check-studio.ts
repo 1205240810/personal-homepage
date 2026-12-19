@@ -42,6 +42,7 @@ import {
   startingQuality,
   filmById,
   films,
+  screenings,
   isVideo,
   timecode,
 } from '../lib/studio/films.ts';
@@ -162,6 +163,12 @@ void test('paths for the five interactive essays, public video metadata, and all
   assert.equal(getTool('__proto__').id, 'image');
   assert.equal(films.length, new Set(films.map((f) => f.id)).size);
   assert.equal(filmById('missing'), films[0]);
+  assert.equal(filmById(), films.at(-1));
+  assert.deepEqual(screenings, [...films].reverse());
+  assert.deepEqual(
+    films.slice(0, 3).map((film) => film.id),
+    ['bare-hands', 'last-singer', 'world-execute'],
+  );
   for (const film of films) {
     assert.match(film.id, /^[a-z0-9-]+$/);
     assert.doesNotMatch(film.id, /^local-/);
@@ -207,8 +214,30 @@ void test('paths for the five interactive essays, public video metadata, and all
       assert.match(asset, /^\/art\/folio\/[a-z0-9-]+\.webp$/);
       assert.ok(readFileSync('public' + asset).length > 0);
     }
-    if (film.captions)
-      assert.match(readFileSync('public' + film.captions, 'utf8'), /^WEBVTT/);
+    if (film.captions) {
+      assert.equal(film.captions, '/captions/' + film.id + '.zh.vtt');
+      const track = readFileSync('content' + film.captions, 'utf8');
+      assert.match(track, /^WEBVTT\n\n/);
+      const timestamp = (text: string) => {
+        const [h, m, s] = text.split(':').map(Number);
+        return h * 3600 + m * 60 + s;
+      };
+      let lastStart = -1;
+      const cues = track.trim().split(/\n\n+/).slice(1);
+      assert.ok(cues.length);
+      for (const cue of cues) {
+        const [range, ...lines] = cue.split('\n');
+        const [start, end] = range.split(' --> ').map(timestamp);
+        assert.ok(
+          start >= 0 &&
+            start >= lastStart &&
+            start < end &&
+            end <= film.duration,
+        );
+        assert.ok(lines.join('').trim());
+        lastStart = start;
+      }
+    }
   }
   assert.equal(timecode(0), '');
   assert.equal(timecode(59.98), '00:59');
