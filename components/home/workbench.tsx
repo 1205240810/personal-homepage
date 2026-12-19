@@ -2,7 +2,7 @@
 import { SiteHeader } from '@/components/site/site-header';
 import { ProjectWorkbench } from './project-library';
 import { ArrowUpRight, Compass, Gamepad2 } from 'lucide-react';
-import { IcpFilingLink } from '@/components/icp-filing-link';
+import { SiteFooter } from '@/components/site/site-footer';
 import type { ArticleSummary } from '@/lib/content/source';
 import './workbench.css';
 import './project-workbench.css';
@@ -60,10 +60,11 @@ export default function Workbench({
             </a>
           </aside>
         </div>
-        <footer className="b-footer">
-          <a href="/about">关于徒手拆机甲 ↗</a>
-          <IcpFilingLink />
-        </footer>
+        <SiteFooter back={{ href: '/', label: '首页' }}>
+          <a href="/about">
+            关于徒手拆机甲 <ArrowUpRight size={15} />
+          </a>
+        </SiteFooter>
       </main>
     </>
   );

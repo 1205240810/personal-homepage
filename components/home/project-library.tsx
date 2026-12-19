@@ -1,5 +1,7 @@
 /* oxlint-disable nextjs/no-html-link-for-pages -- Use full-document navigation to avoid Vinext prefetch failures. */
+/* oxlint-disable nextjs/no-img-element -- Small local project covers shared with the gallery. */
 'use client';
+import { projectCovers } from '@/lib/project-covers';
 import { WorkNav } from '@/components/studio/work-nav';
 import { useEffect, useState } from 'react';
 import {
@@ -266,6 +268,7 @@ export function ProjectWorkbench({
     setSelectedId(id);
     const url = new URL(location.href);
     url.searchParams.set('project', id);
+    if (url.hash.startsWith('#photo-')) url.hash = '#lab';
     history.replaceState(history.state, '', url);
   }
   const [desktop, setDesktop] = useState(false);
@@ -327,11 +330,16 @@ export function ProjectWorkbench({
       >
         <TabsList aria-label="选择工作台项目" className="library-project-list">
           {visible.map((p) => {
-            const ItemIcon = ICONS[p.kind];
             return (
               <TabsTrigger value={p.id} key={p.id} data-project-kind={p.kind}>
                 <span className="library-item-mark" aria-hidden="true">
-                  <ItemIcon size={23} strokeWidth={1.5} />
+                  <img
+                    src={'/art/folio/' + projectCovers[p.kind] + '-192.webp'}
+                    loading="lazy"
+                    width={72}
+                    height={48}
+                    alt=""
+                  />
                 </span>
                 <span className="library-item-copy">
                   <strong>{p.title}</strong>
@@ -360,7 +368,7 @@ export function ProjectWorkbench({
                     <span />
                     {presentation.stack}
                   </span>
-                  <h3>{selected.title}</h3>
+                  <h2>{selected.title}</h2>
                 </div>
                 <span className="library-project-emblem" aria-hidden="true">
                   <Icon size={30} strokeWidth={1.2} />

@@ -309,6 +309,28 @@ export function LifeSandbox({
       : challengeId === 'daily' && daily
         ? daily
         : (CHALLENGES.find((c) => c.id === challengeId) ?? CHALLENGES[0]);
+  // Preserve the order of the challenges as the player switches between them.
+  // Scroll only the horizontal list, never the page or the game board.
+  const challengeList = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    const list = challengeList.current;
+    if (!list) return;
+    const reveal = () => {
+      if (list.scrollWidth <= list.clientWidth) return;
+      const button = list.querySelector('button[aria-pressed="true"]');
+      if (!button) return;
+      const outer = list.getBoundingClientRect();
+      const inner = button.getBoundingClientRect();
+      if (inner.left < outer.left || inner.right > outer.right)
+        list.scrollLeft +=
+          (inner.left + inner.right - outer.left - outer.right) / 2;
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [mode, challengeId]);
   const effectiveWrap = mode === 'challenge' ? false : wrap;
   const dailyDone = ready && records.daily.includes(dailyKey(today));
   const editable = mode === 'sandbox' || counts.generation === 0;
@@ -1161,7 +1183,22 @@ export function LifeSandbox({
         )}
         {mode === 'challenge' && (
           <section className="life-challenges" aria-label="挑战题">
-            <fieldset className="life-challenge-list" aria-label="选择挑战">
+            <fieldset
+              ref={challengeList}
+              className="life-challenge-list"
+              aria-label="选择挑战"
+            >
+              <button
+                type="button"
+                aria-pressed={challengeId === 'daily'}
+                disabled={!daily}
+                onClick={() => switchMode('challenge', 'daily')}
+              >
+                <strong>
+                  <CalendarDays size={14} aria-hidden="true" /> 今日引线
+                </strong>
+                <small>{dailyDone ? '今日已完成' : '每天一题'}</small>
+              </button>
               {CHALLENGES.map((c) => (
                 <button
                   key={c.id}
@@ -1175,17 +1212,6 @@ export function LifeSandbox({
                   </small>
                 </button>
               ))}
-              <button
-                type="button"
-                aria-pressed={challengeId === 'daily'}
-                disabled={!daily}
-                onClick={() => switchMode('challenge', 'daily')}
-              >
-                <strong>
-                  <CalendarDays size={14} aria-hidden="true" /> 今日引线
-                </strong>
-                <small>{dailyDone ? '今日已完成' : '每天一题'}</small>
-              </button>
             </fieldset>
             {challenge && (
               <div className="life-brief">

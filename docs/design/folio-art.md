@@ -2,22 +2,28 @@
 
 旅人的黄风衣和机甲的琥珀色目镜在两种主题下保持原色。白色主题里，远处是一轮暖橙色落日。切到黑色主题，落日变成一颗带刻度环的蓝色星体。两种天空共用透明底主图，星体和飞鸟由 [CSS](../../components/home/arrival.css) 和 [SVG](../../components/home/mechanism.tsx) 分层绘制。
 
-点主图打开画集，左右键或触屏横滑翻页。放大后，鼠标拖动、触屏平移或按方向键查看细节。Esc 关闭画集。
+主图下方的箭头可以手动换画。点击当前画作会从这一幅打开画集，左右键或触屏横滑翻页。放大后，鼠标拖动、触屏平移或按方向键查看细节。Esc 关闭画集。
 
 精选作品用相机、交换机和摇杆区分三个入口。电脑上三幅并排，手机上图片与说明左右排列。两种布局的整块图文都可点击。首页和游戏室的小太阳入口共用 [SunnyLink](../../components/games/sunny-link.tsx)。游戏搜索另有手绘的[灯塔与海浪](../../public/art/arcade/sunny.svg)矢量封面。
 
 ## 图像资源
 
-四张原画均使用内置图像生成工具（ImageGen）从文字生成，使用 Sharp 编码为 WebP。下表列出仓库中的交付文件，页面通过 `srcset` 按实际显示尺寸和设备像素比选择，画集按需加载大图。
+首页主图与最初的三张封面用 ImageGen 根据文字生成。作品页的四张新封面用同样的工具，参照原有相机与交换机的工业插画风格生成。图片用 Sharp 编码为 WebP。下表列出仓库中的交付文件，页面通过 `srcset` 按实际显示尺寸和设备像素比选择，画集按需加载大图。
 
-| 用途          | 小图                                                | 大图                                                |
-| ------------- | --------------------------------------------------- | --------------------------------------------------- |
-| 山脊上的相遇  | [960 × 640](../../public/art/guardian-960.webp)     | [1536 × 1024](../../public/art/guardian.webp)       |
-| 智能相册分析  | [480 × 320](../../public/art/folio/album-480.webp)  | [960 × 640](../../public/art/folio/album-960.webp)  |
-| OSPF 网络实验 | [480 × 320](../../public/art/folio/lab-480.webp)    | [960 × 640](../../public/art/folio/lab-960.webp)    |
-| 游戏室        | [480 × 320](../../public/art/folio/arcade-480.webp) | [960 × 640](../../public/art/folio/arcade-960.webp) |
+| 用途           | 小图                                                  | 大图                                                  |
+| -------------- | ----------------------------------------------------- | ----------------------------------------------------- |
+| 山脊上的相遇   | [960 × 640](../../public/art/guardian-960.webp)       | [1536 × 1024](../../public/art/guardian.webp)         |
+| 智能相册分析   | [480 × 320](../../public/art/folio/album-480.webp)    | [960 × 640](../../public/art/folio/album-960.webp)    |
+| OSPF 网络实验  | [480 × 320](../../public/art/folio/lab-480.webp)      | [960 × 640](../../public/art/folio/lab-960.webp)      |
+| 游戏室         | [480 × 320](../../public/art/folio/arcade-480.webp)   | [960 × 640](../../public/art/folio/arcade-960.webp)   |
+| 校园配送调度   | [480 × 320](../../public/art/folio/delivery-480.webp) | [960 × 640](../../public/art/folio/delivery-960.webp) |
+| 资产日均成本   | [480 × 320](../../public/art/folio/cost-480.webp)     | [960 × 640](../../public/art/folio/cost-960.webp)     |
+| OSPF 网络仿真  | [480 × 320](../../public/art/folio/bridge-480.webp)   | [960 × 640](../../public/art/folio/bridge-960.webp)   |
+| 内容创作工作流 | [480 × 320](../../public/art/folio/workflow-480.webp) | [960 × 640](../../public/art/folio/workflow-960.webp) |
 
-主图两档质量为 88 和 91，保留透明通道。三幅作品封面的两档质量为 84 和 86。编码统一使用 `effort: 6` 和 `smartSubsample: true`。
+工作台用 192 × 128 缩略图。[封面映射](../../lib/project-covers.ts)把封面和演示项目对应起来。作品页可以随时换回图解，保留路网、拓扑、成本曲线和相册样片。
+
+首页影像栏按[片单](../../lib/studio/films.ts)收录顺序展示最后一部作品。在 `previewArt` 中指定 1120 像素宽的主图，首尾章节的 `still` 可指定 540 像素宽的小图。两者留空时使用片单原图。少于三个章节的作品沿用两栏布局，手机只加载主图。视频文件独立存放，进入首页时不会请求 MP4。
 
 ## 浏览器验收
 
@@ -27,10 +33,13 @@
 mkdir -p output/playwright/folio
 "$PLAYWRIGHT_CLI" -s=folio open http://127.0.0.1:3495/ --browser msedge
 "$PLAYWRIGHT_CLI" -s=folio run-code --filename scripts/browser/folio.js
+"$PLAYWRIGHT_CLI" -s=folio run-code --filename scripts/browser/edition.js
 "$PLAYWRIGHT_CLI" -s=folio close
 ```
 
-## 原始提示词
+第二项检查覆盖全站搜索与断网重试、中文输入法、键盘选取、相册直达、演示图解与选项卡切换、文章目录定位与公式。还会检查生命游戏的挑战栏能否保持当前题目可见，以及五子棋复盘中的手数标签。复制按键使用模拟的剪贴板，分别测试允许和拒绝写入的情况。
+
+## 首页原始提示词
 
 ### 山脊上的相遇
 

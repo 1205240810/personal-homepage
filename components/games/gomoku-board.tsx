@@ -90,6 +90,18 @@ export function GomokuBoard({
     >
       <StoneLines size={size} />
       {cells.map((c, i) => {
+        const rank = c ? ranks.get(i) : undefined;
+        const pointLabel = [
+          coord(i, size),
+          c === 1 ? '黑' : c === 2 ? '白' : '',
+          rank && '第 ' + rank + ' 手',
+          !c && forbidden?.has(i) && '禁手',
+          !c && hint === i && '候选落点',
+          !c && wins?.includes(i) && '赢点',
+          !c && miss === i && '上次尝试',
+        ]
+          .filter(Boolean)
+          .join(' ');
         const cls = [
           'go-pt',
           STARS.has(i) && 'is-star',
@@ -110,7 +122,7 @@ export function GomokuBoard({
             aria-disabled={
               disabled || c !== 0 || forbidden?.has(i) || undefined
             }
-            aria-label={`${coord(i, size)}${c === 1 ? ' 黑' : c === 2 ? ' 白' : ''}${!c && forbidden?.has(i) ? ' 禁手' : ''}`}
+            aria-label={pointLabel}
             onClick={() => {
               if (disabled || c !== 0) return;
               if (forbidden?.has(i)) onForbidden?.(i);
@@ -122,11 +134,11 @@ export function GomokuBoard({
             {c !== 0 && (
               <span
                 className={`go-stone ${c === 1 ? 'is-black' : 'is-white'}${i === last && !win.size ? ' is-last' : ''}${win.has(i) ? ' is-win' : ''}`}
-                data-n={ranks.get(i)}
-                data-marked={ranks.has(i)}
+                data-n={rank}
+                data-marked={rank !== undefined}
                 aria-hidden="true"
               >
-                {ranks.get(i)}
+                {rank}
               </span>
             )}
           </button>

@@ -1,0 +1,113 @@
+.prose-archive .inline-equation {
+  white-space: nowrap;
+}
+.prose-archive .section-title {
+  margin: 1.75em 0 0.65em;
+  color: var(--ink);
+  font-size: 1.08em;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.prose-archive .section-title + p {
+  margin-top: 0;
+}
+.prose-archive .sample-test .title {
+  color: var(--ink-soft);
+  font: 500 13px/1.5 var(--font-mono);
+  margin-top: 12px;
+}
+.prose-archive .sample-test .title + pre {
+  margin: 6px 0 16px;
+}
+.prose-archive .reading-figure {
+  display: block;
+  margin: 1.35em 0;
+  padding: 14px 0 4px;
+  border-block: 1px solid var(--line);
+  min-width: 0;
+  color: var(--ink);
+  font-size: 0.94em;
+}
+.prose-archive .reading-legend {
+  display: block;
+  font: 500 13px/1.5 var(--font-sans);
+  color: var(--ink-soft);
+  text-align: left;
+}
+.prose-archive table.counting-example {
+  display: table;
+  table-layout: fixed;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.prose-archive .counting-example .reading-legend {
+  display: table-caption;
+  padding-bottom: 12px;
+}
+.prose-archive .counting-example :is(th, td) {
+  padding: 6px 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.prose-archive .counting-example strong {
+  color: var(--accent);
+}
+.prose-archive .missing-source-image,
+main.editorial-page .prose-archive .missing-source-image {
+  color: var(--ink-soft);
+  background: var(--surface-sunk);
+  border-color: var(--signal);
+}
+.prose-archive img[width] {
+  background-color: white;
+}
+.prose-archive .reading-problem pre,
+.prose-archive .reading-problem pre code,
+main.editorial-page .prose-archive .reading-problem :is(pre, code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-sans);
+  font-size: 1em;
+  line-height: 1.85;
+}
+.prose-archive .reading-code {
+  margin-block: 24px;
+  background: var(--surface-sunk);
+  border-radius: 4px;
+}
+.prose-archive .code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 20px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  font: 500 13px/1.4 var(--font-mono);
+}
+.prose-archive .code-bar button {
+  min-height: 42px;
+  padding-inline: 10px;
+  font: 500 13px/1.4 var(--font-sans);
+}
+.prose-archive .code-bar button:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.prose-archive .reading-code pre {
+  margin-block: 0;
+}
+@media (max-width: 520px) {
+  .prose-archive .reading-figure {
+    font-size: 0.84em;
+  }
+  .prose-archive .counting-example :is(th, td) {
+    font-size: 13px;
+  }
+  .prose-archive .code-bar {
+    padding-inline: 14px 4px;
+  }
+}
+@media print, (scripting: none) {
+  .prose-archive .code-bar button {
+    display: none;
+  }
+}

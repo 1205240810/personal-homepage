@@ -1,6 +1,7 @@
 /* oxlint-disable nextjs/no-html-link-for-pages -- Full-document navigation releases each game's audio, timers and Workers, and avoids Vinext production prefetch errors. */
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { ThemeSwitcher } from '@/components/theme/theme-switcher';
+import { SiteSearch } from './site-search';
 import { HeaderMenu } from './header-menu';
 import './site-header.css';
 
@@ -43,7 +44,10 @@ export function SiteHeader({
     { id: 'about', href: '/about', text: '关于' },
   ];
   return (
-    <header className="site-header">
+    <header className="site-header" id="site-top">
+      <a className="site-skip" href="#content-start">
+        跳到正文
+      </a>
       <a className="site-brand" href="/" aria-label="TSCJJ 徒手拆机甲首页">
         <span className="site-brand-mark" aria-hidden="true" />
         <span>TSCJJ</span>
@@ -71,8 +75,10 @@ export function SiteHeader({
       </HeaderMenu>
       <div className="site-tools">
         {tools}
+        <SiteSearch />
         <ThemeSwitcher className="site-theme" />
       </div>
+      <span className="site-content-anchor" tabIndex={-1} id="content-start" />
     </header>
   );
 }

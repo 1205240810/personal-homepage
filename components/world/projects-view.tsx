@@ -1,5 +1,13 @@
-/* oxlint-disable nextjs/no-img-element -- The catalog uses an existing, locally encoded album preview. */
-import { ArrowUpRight, Code2, ExternalLink } from 'lucide-react';
+/* oxlint-disable nextjs/no-img-element -- Pre-encoded, responsive project illustrations. */
+/* oxlint-disable nextjs/no-html-link-for-pages -- Project demos have their own document lifecycle. */
+import {
+  ArrowUpRight,
+  Code2,
+  ExternalLink,
+  GalleryHorizontal,
+  Network,
+} from 'lucide-react';
+import { projectCovers } from '@/lib/project-covers';
 import projects from '@/content/data/projects.json';
 import {
   WORKBENCH_PROJECTS,
@@ -17,6 +25,7 @@ function ProjectFigure({ kind }: { kind: PreviewKind }) {
   if (kind === 'album')
     return (
       <img
+        loading="lazy"
         src="/art/album/preview/8-480.webp"
         alt="相册样片中的纸伞与灯光"
         width="480"
@@ -180,30 +189,75 @@ export function ProjectsView({ standalone = false }: { standalone?: boolean }) {
       ) : (
         github
       )}
+      {standalone && (
+        <fieldset className="project-display">
+          <legend className="sr-only">作品配图</legend>
+          <label>
+            <input
+              type="radio"
+              name="project-view"
+              value="cover"
+              defaultChecked
+            />
+            <GalleryHorizontal size={16} aria-hidden="true" /> 插画
+          </label>
+          <label>
+            <input type="radio" name="project-view" value="diagram" />
+            <Network size={16} aria-hidden="true" /> 图解
+          </label>
+        </fieldset>
+      )}
       <div className="project-list">
         {projects.map((project, index) => {
           const demo = WORKBENCH_PROJECTS.find(
             (item) => item.id === project.id,
           );
           const title = standalone && demo ? demo.title : project.title;
+          const preview =
+            '/workbench?project=' + encodeURIComponent(project.id) + '#lab';
+          const cover = demo && '/art/folio/' + projectCovers[demo.kind];
           return (
             <article className="project-item" key={project.id}>
               {standalone && demo && (
                 <div className="ed-figure">
-                  <ProjectFigure kind={demo.kind} />
+                  <img
+                    className="project-cover"
+                    src={cover + '-480.webp'}
+                    srcSet={
+                      cover + '-480.webp 480w, ' + cover + '-960.webp 960w'
+                    }
+                    sizes="(max-width: 680px) 89vw, (max-width: 1060px) 42vw, 411px"
+                    alt=""
+                    width={480}
+                    height={320}
+                    loading={index < 2 ? 'eager' : 'lazy'}
+                  />
+                  <div className="project-diagram">
+                    <ProjectFigure kind={demo.kind} />
+                  </div>
                 </div>
               )}
               <div className="ed-project-copy">
                 <div className="project-meta">
-                  <span>
-                    {String(index + 1).padStart(2, '0')} /{' '}
-                    {demo?.category ?? project.language}
-                  </span>
+                  <span>{demo?.category ?? project.language}</span>
                   <time dateTime={project.updatedAt}>
                     {project.updatedAt.slice(0, 10).replaceAll('-', '.')}
                   </time>
                 </div>
-                {standalone ? <h2>{title}</h2> : <h3>{title}</h3>}
+                {standalone ? (
+                  <h2>
+                    {demo ? (
+                      <a href={preview}>
+                        {title}
+                        <ArrowUpRight size={21} aria-hidden="true" />
+                      </a>
+                    ) : (
+                      title
+                    )}
+                  </h2>
+                ) : (
+                  <h3>{title}</h3>
+                )}
                 <p>{project.description}</p>
                 {standalone && demo && (
                   <small>{PROJECT_PRESENTATION[demo.kind].stack}</small>
@@ -211,19 +265,20 @@ export function ProjectsView({ standalone = false }: { standalone?: boolean }) {
               </div>
               <div className="project-actions">
                 {standalone && demo && (
-                  <a
-                    href={`/workbench?project=${encodeURIComponent(project.id)}#lab`}
-                  >
-                    在工作台试用 <ArrowUpRight size={15} />
+                  <a href={preview}>
+                    在工作台试用<span className="sr-only">{title}</span>{' '}
+                    <ArrowUpRight size={15} />
                   </a>
                 )}
                 {project.demoUrl && (
                   <a href={project.demoUrl} target="_blank" rel="noreferrer">
-                    打开演示 <ExternalLink size={13} />
+                    打开演示<span className="sr-only">{title}</span>{' '}
+                    <ExternalLink size={13} />
                   </a>
                 )}
                 <a href={project.url} target="_blank" rel="noreferrer">
-                  查看仓库 <ArrowUpRight size={14} />
+                  查看仓库<span className="sr-only">{title}</span>{' '}
+                  <ArrowUpRight size={14} />
                 </a>
               </div>
             </article>

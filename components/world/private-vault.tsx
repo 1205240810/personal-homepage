@@ -12,6 +12,8 @@ export function PrivateVault({
   onEnter?: () => void;
   onLock?: () => void;
 }) {
+  const embedded = Boolean(onEnter);
+  const DoorTitle = embedded ? 'h2' : 'h1';
   const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true),
     [error, setError] = useState('');
@@ -74,7 +76,7 @@ export function PrivateVault({
         }
         setAuthenticated(d.authenticated);
         scheduleExpiry(d.expiresAt);
-        if (d.authenticated && !onEnter) await loadRecords(ac.signal);
+        if (d.authenticated && !embedded) await loadRecords(ac.signal);
       })
       .catch((e) => {
         if (e.name !== 'AbortError' && mounted.current) setError(e.message);
@@ -117,14 +119,13 @@ export function PrivateVault({
       window.removeEventListener('pageshow', restore);
       window.removeEventListener('focus', verify);
     };
-  }, []);
+  }, [embedded]);
   async function unlock(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
     setError('');
-    const password = String(
-      new FormData(event.currentTarget).get('password') || '',
-    );
+    const input = new FormData(event.currentTarget).get('password');
+    const password = typeof input === 'string' ? input : '';
     form.current?.reset();
     try {
       const ac = new AbortController();
@@ -230,7 +231,7 @@ export function PrivateVault({
           <div className="vault-keyhole">
             <LockKeyhole size={26} />
           </div>
-          <h2>私藏室暂未开放</h2>
+          <DoorTitle>私藏室暂未开放</DoorTitle>
           <p>这里的私人记录没有公开。公开笔记可以在文章目录中阅读。</p>
           <a href="/archive">
             浏览公开文章 <ArrowUpRight size={16} />
@@ -241,7 +242,7 @@ export function PrivateVault({
           <div className="vault-keyhole">
             <KeyRound size={26} strokeWidth={1.2} />
           </div>
-          <h2>有些页，只留给自己。</h2>
+          <DoorTitle>有些页，只留给自己。</DoorTitle>
           <p>
             书柜后面，还有一间安静的房。
             <br />
@@ -275,7 +276,7 @@ export function PrivateVault({
           <div className="vault-keyhole">
             <KeyRound size={26} />
           </div>
-          <h2>欢迎回来。</h2>
+          <DoorTitle>欢迎回来。</DoorTitle>
           <p>门锁轻轻转了一圈。</p>
           <button className="vault-enter" onClick={onEnter}>
             推门进去 <ArrowUpRight size={16} />
@@ -292,7 +293,7 @@ export function PrivateVault({
         </article>
       ) : (
         <div className="vault-records">
-          <h2>私藏室</h2>
+          <DoorTitle>私藏室</DoorTitle>
           <p>旧时写下的话，在这里原样收好。</p>
           {records.map((p) => (
             <button key={p.id} onClick={() => read(p.id)} disabled={loading}>
@@ -308,7 +309,7 @@ export function PrivateVault({
           {error}
         </p>
       )}
-      {authenticated && loading && <p role="status">正在翻开记录…</p>}
+      {authenticated && loading && <output>正在翻开记录…</output>}
     </section>
   );
 }

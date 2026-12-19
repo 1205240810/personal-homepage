@@ -78,9 +78,12 @@ export function Nim() {
                   select(i);
                   choose(1);
                 }}
-                aria-label={'第 ' + (i + 1) + ' 堆，剩余 ' + v + ' 颗'}
               >
-                <span>{i + 1}</span>
+                <span>
+                  <span className="sr-only">第 </span>
+                  {i + 1}
+                  <span className="sr-only"> 堆，剩余 </span>
+                </span>
                 {Array.from({ length: setups[game][i] }, (_, j) => (
                   <i
                     key={j}
@@ -93,7 +96,10 @@ export function Nim() {
                     }
                   />
                 ))}
-                <strong>{v}</strong>
+                <strong>
+                  {v}
+                  <span className="sr-only"> 颗</span>
+                </strong>
               </button>
             ))}
             {winner && (

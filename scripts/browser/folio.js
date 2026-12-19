@@ -60,9 +60,31 @@ async function folio(page) {
     };
     try {
       await p.goto(site.origin);
-      await l('.folio img').evaluateAll((art) =>
+      // Narrow layouts hide the two decorative film stills. Hidden lazy
+      // images never start decoding, so verify the rendered art separately.
+      await l('.folio img:visible').evaluateAll((art) =>
         Promise.all(art.map((img) => img.decode())),
       );
+      check(
+        await p.evaluate(() =>
+          performance
+            .getEntriesByType('resource')
+            .every(
+              (r) =>
+                !/\/media\/films\/|\/api\/discover|\/art\/disassembly\.webp/.test(
+                  r.name,
+                ),
+            ),
+        ),
+        'unexpected preload of player, search or error artwork',
+      );
+      if (width < 1000)
+        check(
+          await l('.film-stills img').evaluateAll((images) =>
+            images.every((img) => !img.currentSrc),
+          ),
+          'hidden film stills fetched on a narrow screen',
+        );
       check((await l('.folio-samples a').count()) === 3, 'missing work');
       check(
         (await l('.sunny-link').getAttribute('href')) === target,

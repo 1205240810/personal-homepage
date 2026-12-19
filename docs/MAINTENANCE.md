@@ -100,7 +100,7 @@ OSPF 与相册预览在 `components/home/project-workbench.tsx`。OSPF 规划函
 
 首页播放列表在 `lib/music/playlist.ts`，音频放在 `public/audio/`（建议 96–128 kbps MP3）。音量保存在 `mecha-music-volume`，当前曲目与进度保存在 `mecha-music-state`。每次打开页面均由访客主动播放。只能加入允许网站使用的曲目（CC0、CC BY、公有领域录音等），增删曲目时同步 `THIRD_PARTY_NOTICES.md` 授权记录。
 
-公开抓取导入器：`node scripts/import-cnblogs-public.mjs 已审核目录`。它只接受本次核实的74篇公开清单，校验原文/图片SHA-256，将原始抓取另存ignored备份并输出迁移清单。不能对私人导出使用。6张源图无法取回，阅读页已放缺失说明；1篇源正文仅字母S，保持原状。3个旧链接404、25个403未能验证，原链接保留。私藏室规则见 PRIVATE-VAULT.md。
+公开抓取导入器：`node scripts/import-cnblogs-public.mjs 已审核目录`。它只接受本次核实的74篇公开清单，校验原文/图片SHA-256，将原始抓取另存ignored备份并输出迁移清单。不能对私人导出使用。6 张源图无法取回，原始存档仍保留缺失说明。阅读页用[带标记的补绘](../lib/content/reading-figures.ts)说明这 6 处及矩阵文章的 6 段损坏图片标记。另有两篇旧题解从存档中的 MathML 还原了 84 处行内公式，比赛题解中两处被旧版 KaTeX 样式隐藏的原图和公式也已恢复，见[导入处理](../scripts/article-math.mjs)。再次导入后请核对图例与段落顺序。另有 1 篇源正文仅字母 S，保持原状。3个旧链接404、25个403未能验证，原链接保留。私藏室规则见 PRIVATE-VAULT.md。
 
 ## 手机适配
 

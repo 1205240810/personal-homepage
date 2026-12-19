@@ -8,12 +8,12 @@
   grid-template-columns: 0.92fr 1.11fr;
   gap: 2%;
   align-items: center;
-  padding-block: clamp(46px, 4vw, 64px) clamp(52px, 4.4vw, 72px);
+  padding-block: clamp(44px, 4vw, 62px) clamp(20px, 2vw, 34px);
 }
 .folio-copy h1 {
   margin: 0 0 24px -0.05em;
   font: 750 clamp(42px, 7.1vw, 105px)/1.13 var(--font-sans);
-  letter-spacing: -0.068em;
+  letter-spacing: -0.06em;
   white-space: nowrap;
 }
 .folio-copy h1 span {
@@ -69,8 +69,7 @@
   }
 }
 .folio-actions a,
-.folio-section a,
-.folio-footer a {
+.folio-section a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -102,7 +101,7 @@
 .folio-samples h3 svg {
   transition: transform var(--dur) var(--ease);
 }
-.folio a:hover > svg.lucide,
+.folio a:not(.site-end a):hover > svg.lucide,
 .folio-samples a:hover h3 svg {
   transform: translate(2px, -2px);
 }
@@ -111,6 +110,53 @@
 }
 .folio a:is(:hover, :focus-visible) {
   color: var(--accent);
+}
+.folio-edition {
+  margin: 0;
+  min-width: 0;
+}
+.folio-edition figcaption,
+.edition-note {
+  display: flex;
+  align-items: center;
+  color: var(--ink-soft);
+}
+.folio-edition figcaption {
+  margin-top: clamp(8px, 1.05vw, 16px);
+}
+.edition-note {
+  min-width: 0;
+  gap: clamp(12px, 1.3vw, 20px);
+  flex: 1;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+}
+.edition-note:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  margin-right: 10px;
+  background: var(--line);
+}
+.edition-count {
+  font: 500 12px/1.4 var(--font-mono);
+  letter-spacing: 0;
+}
+.folio-edition figcaption button {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    background var(--dur),
+    color var(--dur);
+}
+.folio-edition figcaption button:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
 .folio-figure {
   position: relative;
@@ -131,8 +177,42 @@
   display: block;
   width: 100%;
   z-index: 1;
-  position: relative;
-  height: auto;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: contain;
+}
+.folio-figure[data-framed] img {
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}
+.folio-figure[data-framed] .guardian-zoom {
+  top: 12px;
+  right: 12px;
+  color: white;
+  border-color: #ffffff55;
+  background: #121a268f;
+}
+html:not([data-theme='tech']) .folio-figure .sun-scale {
+  position: absolute;
+  inset: -9%;
+  border: 1px solid #ed844653;
+  border-radius: 50%;
+  mask-image: linear-gradient(155deg, #000 32%, transparent 75%);
+}
+html:not([data-theme='tech']) .folio-figure .guardian-sun::after {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  background: repeating-conic-gradient(
+    #e475358a 0 0.45deg,
+    transparent 0.45deg 4deg
+  );
+  border-radius: 50%;
+  mask-image:
+    radial-gradient(closest-side, transparent 94%, #000 95%),
+    conic-gradient(black 3deg, transparent 34deg 279deg, black 302deg);
+  mask-composite: intersect;
 }
 .guardian-sun {
   position: absolute;
@@ -300,7 +380,11 @@ body:has(.folio-gallery[open]) {
 .folio-picks,
 .folio-reading {
   border-top: 1px solid var(--line-strong);
-  padding: clamp(28px, 2.8vw, 40px) 0 clamp(50px, 6vw, 88px);
+  padding: clamp(30px, 3.2vw, 48px) 0 clamp(50px, 5.7vw, 84px);
+}
+.folio-screening {
+  border-top: 1px solid var(--line-strong);
+  padding-top: clamp(30px, 3.2vw, 48px);
 }
 .folio-samples {
   display: grid;
@@ -314,7 +398,7 @@ body:has(.folio-gallery[open]) {
 .folio-sample {
   aspect-ratio: 1.5;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--surface-sunk);
 }
 .folio-sample img {
@@ -339,7 +423,7 @@ body:has(.folio-gallery[open]) {
   margin-top: 18px;
 }
 .folio-post h3 {
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 .folio-samples p {
   text-wrap: balance;
@@ -392,20 +476,32 @@ body:has(.folio-gallery[open]) {
 .folio-post svg {
   align-self: center;
 }
-.folio-footer {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  border-top: 1px solid var(--line);
-  padding: 20px 0 40px;
+.folio > .site-end {
+  margin-top: 0;
+  padding-bottom: 28px;
 }
-.folio-footer a {
-  color: var(--ink-soft);
-  font-size: 13px;
+@media (max-width: 980px) {
+  .folio .site-end .icp-filing-link {
+    flex: 1 0 100%;
+  }
 }
-.folio-footer a:last-child {
-  margin-left: auto;
+@media (max-width: 700px) {
+  .folio .site-end {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+  }
+  .folio .site-end a {
+    justify-content: space-between;
+    padding-right: 8px;
+  }
+  .folio .site-end .site-up {
+    margin-left: 0;
+  }
+  .folio .site-end .icp-filing-link {
+    grid-column: 1/-1;
+    margin-top: 12px;
+  }
 }
 /* Keep the two skies on the same transparent painting, including in the gallery. */
 html[data-theme='tech'] .guardian-sun {
@@ -595,9 +691,9 @@ html[data-theme='tech'] :is(.folio-picks, .folio-reading) {
     inset: -18% -5% -12%;
   }
   .folio-lead {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding-block: 38px 34px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding-block: 34px 14px;
   }
   .folio-copy h1 {
     font-size: clamp(48px, 14.4vw, 84px);
@@ -610,7 +706,7 @@ html[data-theme='tech'] :is(.folio-picks, .folio-reading) {
     margin-top: 24px;
     gap: 22px;
   }
-  .folio-figure {
+  .folio-edition {
     width: min(100%, 490px);
     justify-self: center;
   }
@@ -659,9 +755,6 @@ html[data-theme='tech'] :is(.folio-picks, .folio-reading) {
   }
   .folio-post time {
     grid-column: 1/-1;
-  }
-  .folio-footer a:last-child {
-    margin-left: 0;
   }
 }
 @media (max-width: 360px) {

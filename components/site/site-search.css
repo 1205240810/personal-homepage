@@ -1,0 +1,249 @@
+.site-find,
+.find-query button {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 44px;
+  color: var(--ink);
+  border-radius: var(--radius-md);
+  flex: none;
+  transition: background var(--dur-fast);
+}
+.site-find:is(:hover, :focus-visible),
+.find-query button:hover {
+  background: var(--surface-sunk);
+  color: var(--accent);
+}
+.site-find {
+  margin-inline: -6px;
+}
+html:has(.find-dialog[open]) {
+  overflow: hidden;
+}
+.find-dialog {
+  --edge: clamp(17px, 2.5vw, 28px);
+  position: fixed;
+  top: min(14dvh, 130px);
+  bottom: auto;
+  width: min(640px, 100vw - 36px);
+  max-width: none;
+  max-height: 78dvh;
+  max-height: min(78dvh, calc(100dvh - 60px));
+  margin: 0 auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 26px 86px -22px #0005;
+  font: 450 15px/1.5 var(--font-sans);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.find-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.find-dialog::backdrop {
+  background: rgb(11 19 32 / 42%);
+  backdrop-filter: blur(5px);
+}
+html[data-theme='tech'] .find-dialog::backdrop {
+  background: rgb(1 7 14 / 62%);
+}
+.find-dialog :is(button, a):focus-visible {
+  outline-offset: -3px;
+}
+.find-query,
+.find-note,
+.find-help {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding-inline: var(--edge);
+}
+.find-query {
+  min-height: 74px;
+  border-bottom: 1px solid var(--line);
+}
+.find-query > svg {
+  flex: none;
+  color: var(--ink-soft);
+}
+.find-query input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  outline: 0;
+  color: var(--ink);
+  font: 500 18px var(--font-sans);
+  background: transparent;
+  caret-color: var(--accent);
+}
+.find-query input:focus-visible {
+  outline: none;
+}
+.find-query:focus-within > svg {
+  color: var(--accent);
+}
+.find-query input::placeholder {
+  color: var(--ink-faint);
+  opacity: 1;
+}
+.find-query button:last-child {
+  margin-right: -10px;
+}
+.find-query .find-clear {
+  width: auto;
+  padding-inline: 6px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.find-query .find-clear + button:before {
+  position: absolute;
+  content: '';
+  height: 18px;
+  border-left: 1px solid var(--line-strong);
+  transform: translateX(-24px);
+}
+.find-note {
+  padding-block: 18px 12px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.find-note button {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.find-dialog ul {
+  margin: 0;
+  padding: 0 10px 12px;
+  list-style: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 8px;
+  max-height: min(450px, 52dvh);
+}
+.find-dialog li a {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto 18px;
+  align-items: center;
+  column-gap: 13px;
+  min-height: 57px;
+  padding: 10px calc(var(--edge) - 10px);
+  border-radius: 7px;
+}
+.find-dialog li a[aria-selected='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.find-dialog li a[aria-selected='true'] :is(span, small, svg) {
+  color: inherit;
+}
+.find-dialog li strong {
+  font-size: 16px;
+  font-weight: 570;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.find-dialog li :is(span, small, svg) {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.find-dialog li svg {
+  grid-column: 4;
+}
+.find-help {
+  min-height: 53px;
+  font-size: 12px;
+  gap: 22px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+.find-help span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.find-help kbd {
+  display: grid;
+  place-content: center;
+  min-width: 22px;
+  min-height: 22px;
+  padding-inline: 5px;
+  font: 12px var(--font-mono);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+@media (max-width: 900px) {
+  .site-find {
+    margin-inline: -4px;
+  }
+}
+@media (max-width: 640px), (max-height: 540px) {
+  .find-dialog {
+    top: max(12px, env(safe-area-inset-top));
+    width: calc(100vw - 22px);
+    max-height: calc(100dvh - 36px);
+  }
+  .find-query {
+    min-height: 60px;
+    gap: 8px;
+  }
+  .find-query input {
+    font-size: 16px;
+  }
+  .find-note {
+    padding-block: 13px 8px;
+  }
+  .find-dialog li a {
+    grid-template-columns: 32px minmax(0, 1fr) 16px;
+    gap: 2px 8px;
+    min-height: 55px;
+  }
+  .find-dialog li :is(span, small) {
+    font-size: 12px;
+  }
+  .find-dialog li strong {
+    font-size: 15px;
+  }
+  .find-dialog li small {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .find-dialog li svg {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .find-help {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .find-query > svg {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .find-help {
+    display: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .find-dialog::backdrop {
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .find-dialog[open] {
+    animation: find-open 180ms var(--ease);
+  }
+  @keyframes find-open {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+}

@@ -837,7 +837,6 @@ export default function WorldShell({
           </Popover>
           <button
             className="exp-map"
-            aria-label="探索地图"
             aria-keyshortcuts="M"
             disabled={!available}
             onClick={() => setBlueprint(true)}

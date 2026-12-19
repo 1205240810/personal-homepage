@@ -4,6 +4,13 @@
   --font-sans:
     'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
   --font-display: var(--font-sans);
+  --font-book:
+    'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun,
+    serif;
+  --section-size: clamp(36px, 4.6vw, 62px);
+  --section-space: clamp(32px, 4.2vw, 62px);
+  --section-gap: clamp(24px, 2.9vw, 42px);
+  --section-tracking: -0.045em;
   --font-mono: 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace;
   --text-2xs: 11px;
   --text-xs: 12px;

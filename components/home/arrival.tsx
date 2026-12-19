@@ -3,7 +3,9 @@
 import { ArrowRight, ArrowUpRight, CirclePlay } from 'lucide-react';
 import { SiteHeader } from '@/components/site/site-header';
 import { MusicControl } from '@/components/world/music-control';
-import { IcpFilingLink } from '@/components/icp-filing-link';
+import { SiteFooter } from '@/components/site/site-footer';
+import { Screening } from './screening';
+import './screening.css';
 import { Mechanism } from './mechanism';
 import { SunnyLink } from '@/components/games/sunny-link';
 import { GAMES } from '@/lib/games/catalog';
@@ -63,7 +65,7 @@ export default function Arrival({
               <a
                 href="/videos?film=bare-hands"
                 className="folio-short"
-                aria-label="同名短片 徒手拆机甲，40 秒"
+                aria-label="同名短片 00:40，徒手拆机甲"
               >
                 <CirclePlay size={18} /> 同名短片 <span>00:40</span>
               </a>
@@ -104,6 +106,7 @@ export default function Arrival({
             ))}
           </div>
         </section>
+        <Screening />
         <section className="folio-reading" aria-labelledby="reading-title">
           <div className="folio-section">
             <h2 id="reading-title">文章选读</h2>
@@ -130,7 +133,7 @@ export default function Arrival({
             ))}
           </div>
         </section>
-        <footer className="folio-footer">
+        <SiteFooter>
           <a href="/about">
             关于徒手拆机甲
             <ArrowUpRight size={15} />
@@ -148,8 +151,7 @@ export default function Arrival({
           <a href="/tools">
             工具箱 <ArrowUpRight size={15} />
           </a>
-          <IcpFilingLink />
-        </footer>
+        </SiteFooter>
       </main>
     </>
   );

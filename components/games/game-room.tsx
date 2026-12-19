@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import type { ReactNode, CSSProperties } from 'react';
 import type { GameDefinition } from '@/lib/games/catalog';
 import { IcpFilingLink } from '@/components/icp-filing-link';
+import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
 import { ArcadeDirectory } from './arcade-directory';
 import { GameRules } from './game-rules';
@@ -51,7 +52,11 @@ export function GameRoom({
           initialGroup={group}
           initialQuery={query}
         />
-        <GamesFooter />
+        <SiteFooter back={{ href: '/', label: '首页' }}>
+          <a href="/explore">
+            去机甲里走走 <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
+        </SiteFooter>
       </main>
     </>
   );

@@ -1,6 +1,11 @@
 import { bareHands, lastSinger } from './film-levels.ts';
 
-export type Chapter = { at: number; title: string; image: string };
+export type Chapter = {
+  at: number;
+  title: string;
+  image: string;
+  still?: string;
+};
 export type Film = {
   id: string;
   title: string;
@@ -11,6 +16,7 @@ export type Film = {
   fps: number;
   poster: string;
   art: string;
+  previewArt?: string;
   thumbnail: string;
   description: string;
   credits?: string;
@@ -58,14 +64,25 @@ export const films: readonly Film[] = [
     credits: '词曲  COP　 /　 演唱  乐正绫',
     poster: '/art/studio/films/singer.webp',
     art: '/art/studio/films/last-singer.webp',
+    previewArt: '/art/folio/last-singer-1120.webp',
     thumbnail: '/art/studio/films/rain.webp',
     ticketCode: '/art/studio/films/last-singer.svg',
     waveform: lastSinger,
     chapters: [
-      { at: 0, title: '雨城', image: '/art/studio/films/city.webp' },
+      {
+        at: 0,
+        title: '雨城',
+        image: '/art/studio/films/city.webp',
+        still: '/art/folio/city-540.webp',
+      },
       { at: 133, title: '游鱼', image: '/art/studio/films/fish.webp' },
       { at: 222, title: '黑胶', image: '/art/studio/films/vinyl.webp' },
-      { at: 292, title: '红伞', image: '/art/studio/films/umbrella.webp' },
+      {
+        at: 292,
+        title: '红伞',
+        image: '/art/studio/films/umbrella.webp',
+        still: '/art/folio/umbrella-540.webp',
+      },
     ],
   },
 ];

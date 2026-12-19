@@ -3,6 +3,8 @@ import path from 'node:path';
 import matter from 'gray-matter';
 import { marked } from 'marked';
 import sanitizeHtml from 'sanitize-html';
+import { articleImages } from './article-images.mjs';
+import { restoreArticleMath } from './article-math.mjs';
 export async function compileContent({
   preview = false,
   write = true,
@@ -86,12 +88,15 @@ export async function compileContent({
           const local =
             links.get(target.href) ||
             links.get(target.href.replace(/^http:/, 'https:'));
+          // A link to the article's source should lead out of the archive.
+          if (local === '/posts/' + p.slug && !hash) return target.href;
           return local ? local + hash : target.href + hash;
         } catch {
           return href;
         }
       };
-      const html = sanitizeHtml(p.html, {
+      const expressions = [];
+      const sanitized = sanitizeHtml(p.html, {
         allowedTags: sanitizeHtml.defaults.allowedTags.concat([
           'img',
           'h1',
@@ -113,6 +118,20 @@ export async function compileContent({
         },
         allowedSchemes: ['http', 'https', 'mailto'],
         transformTags: {
+          span: (tagName, attribs) => {
+            if (attribs.class === 'MathJax' && attribs['data-mathml'])
+              expressions.push(attribs['data-mathml']);
+            return { tagName, attribs };
+          },
+          img: (tagName, attrs) => {
+            const image = articleImages.get(attrs.src);
+            if (!image) return { tagName, attribs: attrs };
+            const alt =
+              !attrs.alt || /^(image|[^/]+\.gif)$/i.test(attrs.alt)
+                ? image.alt
+                : attrs.alt;
+            return { tagName, attribs: { ...attrs, ...image, alt } };
+          },
           a: (tag, attrs) => ({
             tagName: 'a',
             attribs: {
@@ -139,8 +158,16 @@ export async function compileContent({
           return `<h${level}${match ? attrs.replace(/\bid="[^"]*"/, `id="${id}"`) : `${attrs} id="${id}"`}>${title}</h${level}>`;
         },
       );
+      const html = restoreArticleMath(p.slug, sanitized, expressions);
+      // The auto-generated excerpt stopped in the middle of a repeated variable.
+      const summary =
+        p.slug === 'cnblogs-13745096' &&
+        p.summary.includes('nn piles of candies')
+          ? 'BThero is a powerful magician. He has got n piles of candies, the i-th pile initially contains aᵢ candies.'
+          : p.summary;
       return {
         ...p,
+        summary,
         html,
         headings,
         readingMinutes: Math.max(

@@ -160,6 +160,10 @@
 #workbench .demo-config > div > span:last-child {
   color: var(--b-console-muted);
 }
+#workbench .demo-config pre:focus-visible {
+  outline: 2px solid var(--b-action);
+  outline-offset: -3px;
+}
 #workbench .demo-config pre {
   min-height: 124px;
   max-height: 210px;
@@ -275,6 +279,9 @@
   display: block;
   font-size: 11px;
   color: var(--b-console-ink);
+}
+#workbench .demo-photo {
+  scroll-margin-top: min(14vh, 94px);
 }
 #workbench .demo-photo[aria-pressed='true'] {
   outline: 2px solid var(--b-action);
@@ -434,6 +441,9 @@
   }
   #workbench .demo-plan-button {
     grid-column: 1 / -1;
+    justify-self: stretch;
+    justify-content: center;
+    width: 100%;
   }
   #workbench .demo-config pre {
     font-size: 14px;
